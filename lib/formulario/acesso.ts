@@ -56,6 +56,8 @@ const LIMITES = {
   enviar: { pedidos: 10, janelaMs: 60_000 },
   // Busca de aparelho enquanto a cliente digita.
   aparelhos: { pedidos: 60, janelaMs: 60_000 },
+  // Conferência do CPF para corrigir depois de enviar; o limite que vale é o do formulário (5 erros).
+  liberar: { pedidos: 10, janelaMs: 60_000 },
 } as const;
 
 export type AcaoFormulario = keyof typeof LIMITES;

@@ -4,7 +4,7 @@ import { isManagedStorageReference, storageFileExists } from "@/lib/file-storage
 import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
 import { lerArquivos, type ArquivosFormulario } from "@/lib/formulario/arquivos";
 import { bloqueios, calcularPendencias, paraCliente } from "@/lib/formulario/pendencias";
-import { formularioTravado, lerResposta, visaoPublica } from "@/lib/formulario/visao";
+import { dadosDaCompra, formularioEnviado, formularioTravado, jaEnviado, lerResposta, visaoPublica } from "@/lib/formulario/visao";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,10 +31,12 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (formularioTravado(formulario)) {
       return NextResponse.json({ error: "A produção da sua pasta já começou." }, { status: 409 });
     }
+    // Reenviar sem corrigir regravaria a data do aceite só com o link.
+    if (formularioEnviado(formulario)) return jaEnviado();
 
     const resposta = lerResposta(formulario.resposta);
     const arquivos = await arquivosQueChegaram(formulario.id, lerArquivos(formulario.arquivos));
-    const pendencias = calcularPendencias(resposta, arquivos, formulario.compraVersao);
+    const pendencias = calcularPendencias(resposta, arquivos, dadosDaCompra(formulario));
     const travas = bloqueios(pendencias);
     if (travas.length) {
       return NextResponse.json(
@@ -44,8 +46,10 @@ export async function POST(req: NextRequest, { params }: Params) {
     }
 
     const agora = new Date();
-    const enviado = await prisma.formularioCliente.update({
-      where: { id: formulario.id },
+    // Grava só se nada mudou desde a conferência acima (resposta e arquivos são os
+    // mesmos que passaram pelas pendências) e se ainda é rascunho.
+    const { count } = await prisma.formularioCliente.updateMany({
+      where: { id: formulario.id, estado: "rascunho", pastaId: null, resposta: formulario.resposta, arquivos: formulario.arquivos },
       data: {
         estado: "enviada",
         enviadoEm: agora,
@@ -56,6 +60,14 @@ export async function POST(req: NextRequest, { params }: Params) {
         autorizaUso: typeof resposta.autoriza === "string" ? resposta.autoriza.slice(0, 40) : null,
       },
     });
+    if (!count) {
+      return NextResponse.json(
+        { error: "Suas respostas mudaram enquanto enviava. Clique em Enviar de novo." },
+        { status: 409, headers: SEM_CACHE }
+      );
+    }
+    const enviado = await prisma.formularioCliente.findUnique({ where: { id: formulario.id } });
+    if (!enviado) return naoEncontrado();
     return NextResponse.json(
       { ...visaoPublica(enviado), pendencias: paraCliente(pendencias) },
       { headers: SEM_CACHE }

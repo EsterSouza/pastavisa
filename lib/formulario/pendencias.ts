@@ -55,10 +55,13 @@ const PROFISSOES_SEM_COMPETENCIA = new Set(["Esteticista", "Outra", ""]);
 const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
- * `versao` é a versão que veio da compra; a cliente confirma ou escolhe no Cadastro. Pasta
- * impressa pede o endereço de entrega; só digital, não.
+ * `compra` é o que veio da venda: a versão (a cliente confirma ou escolhe no Cadastro; pasta
+ * impressa pede o endereço de entrega) e se há CPF (a cliente confere a máscara).
  */
-export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFormulario, versao?: string | null): Pendencia[] {
+export type DadosDaCompra = { versao?: string | null; temCpf?: boolean };
+
+export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFormulario, compra: DadosDaCompra = {}): Pendencia[] {
+  const versao = compra.versao;
   const r = obj(respostaBruta);
   const cad = obj(r.cad);
   const est = obj(r.est);
@@ -104,6 +107,10 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   else if (txt(cad.ativ) === "Outra" && !txt(cad.ativOutra)) falta("Falta escrever qual é a atividade.", E.cad);
   if (!txt(cad.func)) falta("Falta dizer se o espaço já funciona ou está em obra.", E.cad);
   else if (!obra && !txt(cad.horario)) falta("Falta o horário de funcionamento.", E.cad);
+  if (compra.temCpf) {
+    if (!txt(cad.cpfConfere)) falta("Falta conferir o CPF da compra.", E.cad);
+    else if (txt(cad.cpfConfere) === "nao") aviso("a cliente diz que o CPF da compra não é dela.");
+  }
   const versaoPasta = versaoEscolhida(cad.versao, versao);
   if (!versaoPasta) falta("Falta escolher a versão da pasta que você comprou.", E.cad);
   else if (pedeEntrega(versaoPasta)) {

@@ -41,6 +41,9 @@ describe("authorization", () => {
     expect(isAdminOnlyPath("/api/templates/123")).toBe(true);
     expect(isAdminOnlyPath("/legislacoes")).toBe(true);
     expect(isAdminOnlyPath("/api/pastas")).toBe(false);
+    expect(isAdminOnlyPath("/api/formularios")).toBe(true);
+    expect(isAdminOnlyPath("/api/formularios/f1/liberar")).toBe(true);
+    expect(isAdminOnlyPath("/api/formulario/abc/liberar")).toBe(false);
   });
 
   it("retorna 401 sem usuario confirmado", async () => {

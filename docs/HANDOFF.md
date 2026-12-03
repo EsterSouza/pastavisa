@@ -427,7 +427,7 @@ esta seção que diz se o card fechou.
 | PV-026 | Limpeza e retenção do Supabase Storage | **Parcial** | **P1 custo.** Em 19/08: faxina (bucket de 713,1 MB para 534,7 MB) **e** as duas torneiras fechadas — o arquivo passa a sair junto com a linha. Falta decidir a retenção de `output/` (426,9 MB), a terceira torneira (`DELETE /api/templates/[id]`) e a varredura do que nasce órfão em `/api/extrair`. |
 | PV-027 | Teto do planner é por IP, não por atendimento | Pendente | Achado no PV-012. Equipe atrás de um mesmo IP divide 10 requisições a cada 5 minutos. |
 | PV-036 | Formulário próprio: dados, gravação e link da cliente | **Parcial** | Código e testes prontos em 03/12 (`f0fd094`) e publicado em 03/12 (`74389f8`, Vercel `success`). Tabela `FormularioCliente` criada no Supabase de produção no mesmo dia, com RLS ligada e zero privilégio para `anon`, `authenticated` e `service_role` (em 03/12 a produção ainda gravava no Supabase; a saída para o servidor do Michel não tinha acontecido). Falta: a Ester confirmar as decisões 2 e 3 e o limite global no firewall. A tela da cliente (PV-037) foi publicada em 03/12 (`4a8f3b6`, Vercel `success`). |
-| PV-037 | Formulário próprio: tela da cliente | Publicado | Publicado em 03/12/2026 (`4a8f3b6`, Vercel `success`); busca Anvisa conferida em produção no mesmo dia (link de teste `teste8f34b0cfa1f4fed2`, vence em 10/12). |
+| PV-037 | Formulário próprio: tela da cliente | Publicado | Publicado em 03/12/2026 (`4a8f3b6`, Vercel `success`); busca Anvisa conferida em produção no mesmo dia (link de teste `teste8f34b0cfa1f4fed2`, vence em 10/12). CPF da compra e trava depois do envio em 03/12 (seção do PV-037). |
 | PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | Bloqueado | Depende do PV-037. |
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
@@ -3621,6 +3621,40 @@ sem campo de nome; cláusula de suporte não incluso no item 1; sem a pergunta d
   rolagem horizontal a 390 px.
 - Condicionais: sozinha não mostra "quem faz"; embelezamento esconde os itens de saúde; em obra troca
   fotos por projeto.
+
+### CPF da compra e trava depois do envio (03/12/2026)
+
+Pedido da Ester: o CPF vem da compra e aparece para a cliente conferir, com cuidado de LGPD; depois
+de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
+
+- **O CPF nunca é gravado em claro, logado nem devolvido.** `POST /api/formularios` aceita `cpf`
+  (texto; número ou inválido dá 400) e grava só `compraCpfMascara` (`***.***.*47-**`, dois dígitos) e
+  `compraCpfHash` (HMAC-SHA256, chave tirada do `PLANNER_SIGNING_SECRET` por HKDF com o rótulo
+  `pastavisa:formulario:cpf:v1`). `lib/formulario/cpf.ts`.
+- **Tela:** no Cadastro, "CPF de quem comprou" com a máscara e "Está certo" / "Não é o meu CPF"
+  (obrigatório quando a compra tem CPF; "não é" vira aviso interno). A máscara só sai na visão
+  enquanto o formulário é rascunho.
+- **Trava:** com o estado `enviada`, salvar, subir ou apagar arquivo e reenviar dão 409
+  `{enviado:true}`; as gravações exigem `estado:"rascunho"` no `where`, e o envio só grava se resposta
+  e arquivos ainda são os conferidos. Para corrigir, a cliente digita o CPF em
+  `POST /api/formulario/[token]/liberar`: a tentativa é gasta antes de comparar, numa gravação
+  condicionada (pedidos em paralelo não furam o limite); 5 erros travam por 24 h.
+- **Rotas internas só para administradora** (`ADMIN_PREFIXES` e `requireAdmin` em cada rota):
+  criar link, link novo (zera a trava) e `POST /api/formularios/[id]/liberar` (libera sem CPF e, com
+  `cpf`, troca máscara e hash). Compra sem CPF: só a Ester libera.
+- **Banco:** colunas `compraCpfHash`, `compraCpfMascara`, `liberarErros`, `liberarBloqueadoAte`
+  (`prisma/migrations/20261203180000_formulario_cpf`, `supabase/migrations/20261203180000_formulario_cpf.sql`).
+  A do Supabase precisa entrar ANTES do deploy, senão o Prisma quebra em produção.
+- **Auditoria (subagente, 03/12):** nenhum vazamento de CPF. Corrigidos: corrida no limite de
+  tentativas, máscara com 6 dígitos (deixava ~1000 CPFs possíveis), reenvio refazendo o aceite,
+  corrida no envio, rotas internas abertas a operador, CPF numérico aceito em silêncio.
+- **Pendente (LGPD e segurança):**
+  - apagar `compraCpfHash` e `compraCpfMascara` quando a produção começa (`pastaId`) ou na entrega;
+    entra com o PV-038;
+  - upload assinado pedido antes do envio ainda pode terminar depois; o arquivo fica órfão no
+    Storage, sem entrar na resposta (a gravação do caminho exige rascunho);
+  - trocar o `PLANNER_SIGNING_SECRET` invalida a conferência dos links já gerados (a Ester libera
+    pela rota interna ou gera link com o CPF de novo).
 
 ---
 

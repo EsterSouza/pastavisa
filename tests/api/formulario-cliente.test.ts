@@ -9,7 +9,13 @@ const banco = vi.hoisted(() => {
   const achar = (where: Record<string, unknown>) =>
     Array.from(linhas.values()).find((l) => Object.entries(where).every(([k, v]) => l[k] === v)) ?? null;
   const tocar = (l: Linha, data: Record<string, unknown>) => {
-    Object.assign(l, data, { atualizadoEm: new Date(l.atualizadoEm.getTime() + 1) });
+    const valores = Object.fromEntries(
+      Object.entries(data).map(([k, v]) => {
+        const inc = v && typeof v === "object" && "increment" in v ? (v as { increment: number }).increment : null;
+        return [k, inc === null ? v : Number(l[k] ?? 0) + inc];
+      })
+    );
+    Object.assign(l, valores, { atualizadoEm: new Date(l.atualizadoEm.getTime() + 1) });
     return { ...l };
   };
   return {
@@ -36,6 +42,10 @@ const banco = vi.hoisted(() => {
           aceiteNome: null,
           autorizaUso: null,
           vendaId: null,
+          compraCpfHash: null,
+          compraCpfMascara: null,
+          liberarErros: 0,
+          liberarBloqueadoAte: null,
           criadoEm: new Date(),
           atualizadoEm: new Date(),
           ...data,
@@ -50,7 +60,16 @@ const banco = vi.hoisted(() => {
       }),
       updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown> & { id: string }; data: Record<string, unknown> }) => {
         const l = linhas.get(where.id);
-        if (!l || Object.entries(where).some(([k, v]) => l[k] !== v)) return { count: 0 };
+        const bate = (atual: unknown, v: unknown) => {
+          if (v && typeof v === "object" && !(v instanceof Date)) {
+            const c = v as { lt?: number | Date; lte?: number | Date };
+            if (atual === null || atual === undefined) return false;
+            if (c.lt !== undefined) return Number(atual) < Number(c.lt);
+            if (c.lte !== undefined) return Number(atual) <= Number(c.lte);
+          }
+          return (atual ?? null) === (v ?? null);
+        };
+        if (!l || Object.entries(where).some(([k, v]) => !bate(l[k], v))) return { count: 0 };
         tocar(l, data);
         return { count: 1 };
       }),
@@ -64,6 +83,10 @@ const storage = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: { formularioCliente: banco.formularioCliente } }));
+const admin = vi.hoisted(() => ({ negar: false }));
+vi.mock("@/lib/auth/authorization", () => ({
+  requireAdmin: vi.fn(async () => (admin.negar ? new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 }) : null)),
+}));
 vi.mock("@/lib/file-storage", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/file-storage")>();
   return {
@@ -88,7 +111,10 @@ vi.mock("@/lib/file-storage", async (importOriginal) => {
 import { POST as criar } from "@/app/api/formularios/route";
 import { POST as novoLink } from "@/app/api/formularios/[id]/link/route";
 import { GET as abrir, PUT as salvar } from "@/app/api/formulario/[token]/route";
-import { POST as subir } from "@/app/api/formulario/[token]/arquivo/route";
+import { DELETE as apagarArquivo, POST as subir } from "@/app/api/formulario/[token]/arquivo/route";
+import { POST as liberar } from "@/app/api/formulario/[token]/liberar/route";
+import { POST as liberarInterno } from "@/app/api/formularios/[id]/liberar/route";
+import { cpfConfere, cpfValido, hashCpf, mascararCpf } from "@/lib/formulario/cpf";
 import { POST as enviar } from "@/app/api/formulario/[token]/enviar/route";
 import { zerarLimites } from "@/lib/formulario/acesso";
 import { calcularPendencias } from "@/lib/formulario/pendencias";
@@ -349,13 +375,211 @@ describe("formulário próprio: envio conferido no servidor (PV-036)", () => {
     expect((await mandar(token)).status).toBe(200);
   });
 
-  it("corrigir depois de enviar volta para rascunho até reenviar", async () => {
-    const { token, id } = await novoFormulario();
-    await prontoParaEnviar(token);
-    await mandar(token);
-    await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { ...RESPOSTA_COMPLETA, adicionais: "x" } }) }), p(token));
-    expect(banco.linhas.get(id)!.estado).toBe("rascunho");
+});
+
+describe("CPF da compra e trava depois do envio (LGPD)", () => {
+  // CPF de exemplo, válido pelos dígitos verificadores; não é de ninguém do projeto.
+  const CPF = "529.982.247-25";
+  const CPF_DIGITOS = "52998224725";
+  const RESPOSTA_COM_CPF = { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, cpfConfere: "sim" } };
+
+  beforeEach(() => {
+    banco.reset();
+    storage.existentes.clear();
+    zerarLimites();
+    vi.stubEnv("PLANNER_SIGNING_SECRET", "segredo-so-dos-testes");
+  });
+
+  async function comCpf(cpf: string | null = CPF) {
+    const res = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Cliente", email: "c@exemplo.test", versao: "Digital", cpf }) }));
+    const corpo = await res.json();
+    return { res, corpo, id: corpo.id as string, token: corpo.link ? (corpo.link as string).split("/formulario/")[1] : "" };
+  }
+  const mandar = (token: string) => enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(token));
+  const pedirLiberacao = (token: string, cpf: unknown) => liberar(pedido(`/api/formulario/x/liberar`, { method: "POST", ...json({ cpf }) }), p(token));
+  const salvarAlgo = (token: string) =>
+    salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { ...RESPOSTA_COM_CPF, adicionais: "corrigido" } }) }), p(token));
+
+  async function enviado() {
+    const f = await comCpf();
+    await prontoParaEnviar(f.token, RESPOSTA_COM_CPF);
+    expect((await mandar(f.token)).status).toBe(200);
+    return f;
+  }
+
+  it("o CPF vira máscara e HMAC: o número não fica no banco nem sai na resposta", async () => {
+    const { res, corpo, id, token } = await comCpf();
+    expect(res.status).toBe(201);
+    const linha = banco.linhas.get(id)!;
+    expect(linha.compraCpfMascara).toBe("***.***.*47-**");
+    expect(linha.compraCpfHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(linha)).not.toContain(CPF_DIGITOS);
+    expect(JSON.stringify(linha)).not.toContain(CPF);
+    expect(JSON.stringify(corpo)).not.toMatch(/982|cpf/i);
+
+    const vista = await (await abrir(pedido(`/api/formulario/x`), p(token))).json();
+    expect(vista.compra.cpf).toBe("***.***.*47-**");
+    expect(vista.compra).not.toHaveProperty("email");
+    const texto = JSON.stringify(vista);
+    expect(texto).not.toContain(linha.compraCpfHash as string);
+    expect(texto).not.toContain(CPF_DIGITOS);
+    expect(texto).not.toContain("c@exemplo.test");
+  });
+
+  it("recusa CPF inválido na criação do link e não cria nada", async () => {
+    for (const ruim of ["123.456.789-00", "111.111.111-11", "5299822472"]) {
+      const { res } = await comCpf(ruim);
+      expect(res.status).toBe(400);
+    }
+    expect(banco.linhas.size).toBe(0);
+  });
+
+  it("com CPF na compra, a cliente precisa conferir; dizer que está errado avisa a Ester", () => {
+    const pend = (cpfConfere: string) =>
+      calcularPendencias({ ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, cpfConfere } }, {}, { temCpf: true });
+    expect(pend("").filter((x) => x.bloqueia).map((x) => x.texto)).toContain("Falta conferir o CPF da compra.");
+    expect(pend("nao").some((x) => x.interno && /CPF da compra não é dela/.test(x.texto))).toBe(true);
+    expect(pend("nao").some((x) => x.bloqueia && /CPF/.test(x.texto))).toBe(false);
+    expect(calcularPendencias(RESPOSTA_COMPLETA, {}, {}).some((x) => /CPF/.test(x.texto))).toBe(false);
+  });
+
+  it("depois de enviado, só o link não muda nada: salvar, subir e apagar arquivo ficam trancados", async () => {
+    const { token, id } = await enviado();
+    const antes = { ...banco.linhas.get(id)! };
+    for (const res of [
+      await salvarAlgo(token),
+      await mandarArquivo(token, "espaco"),
+      await apagarArquivo(pedido(`/api/formulario/x/arquivo`, { method: "DELETE", ...json({ chave: "espaco", indice: 0, nome: "foto.jpg" }) }), p(token)),
+    ]) {
+      expect(res.status).toBe(409);
+      expect((await res.json()).enviado).toBe(true);
+    }
+    const depois = banco.linhas.get(id)!;
+    expect(depois.estado).toBe("enviada");
+    expect(depois.resposta).toBe(antes.resposta);
+    expect(depois.arquivos).toBe(antes.arquivos);
+  });
+
+  it("o CPF certo, com ou sem pontuação, libera para corrigir e enviar de novo", async () => {
+    const { token, id } = await enviado();
+    const res = await pedirLiberacao(token, CPF_DIGITOS);
+    expect(res.status).toBe(200);
+    expect((await res.json()).estado).toBe("rascunho");
+    expect((await salvarAlgo(token)).status).toBe(200);
     expect(banco.linhas.get(id)!.aceiteNome).toBe("Quem Assina");
+    expect((await mandar(token)).status).toBe(200);
+    expect(banco.linhas.get(id)!.estado).toBe("enviada");
+    expect((await pedirLiberacao(token, CPF)).status).toBe(200);
+  });
+
+  it("5 erros travam por 24 h, até com o CPF certo; só um link novo da Ester zera", async () => {
+    const { token, id } = await enviado();
+    for (let i = 1; i <= 4; i++) {
+      const res = await pedirLiberacao(token, i % 2 ? "111.444.777-35" : "não é cpf");
+      expect(res.status).toBe(403);
+      expect((await res.json()).restantes).toBe(5 - i);
+    }
+    expect((await pedirLiberacao(token, "111.444.777-35")).status).toBe(429);
+    expect((await pedirLiberacao(token, CPF)).status).toBe(429);
+    expect(banco.linhas.get(id)!.estado).toBe("enviada");
+    const bloqueado = banco.linhas.get(id)!.liberarBloqueadoAte as Date;
+    expect(bloqueado.getTime() - Date.now()).toBeGreaterThan(23 * 60 * 60 * 1000);
+
+    const novo = (await (await novoLink(pedido(`/api/formularios/${id}/link`, { method: "POST" }), { params: { id } })).json()).link.split("/formulario/")[1];
+    expect((await pedirLiberacao(novo, CPF)).status).toBe(200);
+  });
+
+  it("sem CPF na compra, só a Ester libera", async () => {
+    const { token } = await comCpf(null);
+    await prontoParaEnviar(token);
+    expect((await mandar(token)).status).toBe(200);
+    const res = await pedirLiberacao(token, CPF);
+    expect(res.status).toBe(409);
+    expect((await res.json()).semCpf).toBe(true);
+  });
+
+  it("formulário em produção não libera, nem com o CPF certo", async () => {
+    const { token, id } = await enviado();
+    banco.linhas.get(id)!.pastaId = "pasta-1";
+    expect((await pedirLiberacao(token, CPF)).status).toBe(409);
+    expect(banco.linhas.get(id)!.estado).toBe("enviada");
+  });
+
+  it("20 CPFs errados em paralelo não furam o limite: no máximo 5 são conferidos", async () => {
+    const { token, id } = await enviado();
+    const respostas = await Promise.all([
+      ...Array.from({ length: 20 }, () => pedirLiberacao(token, "111.444.777-35")),
+      pedirLiberacao(token, CPF),
+    ]);
+    const conferidos = respostas.filter((r) => r.status === 403 || r.status === 200).length;
+    expect(conferidos).toBeLessThanOrEqual(5);
+    expect(Number(banco.linhas.get(id)!.liberarErros)).toBeLessThanOrEqual(5);
+    if (!respostas.some((r) => r.status === 200)) expect(banco.linhas.get(id)!.estado).toBe("enviada");
+  });
+
+  it("depois de enviado, a tela não mostra mais a máscara do CPF e reenviar sem liberar é recusado", async () => {
+    const { token, id } = await enviado();
+    const aceite = banco.linhas.get(id)!.aceiteEm;
+    const vista = await (await abrir(pedido(`/api/formulario/x`), p(token))).json();
+    expect(vista.compra.cpf).toBeNull();
+    const res = await mandar(token);
+    expect(res.status).toBe(409);
+    expect((await res.json()).enviado).toBe(true);
+    expect(banco.linhas.get(id)!.aceiteEm).toEqual(aceite);
+  });
+
+  it("a Ester libera pela rota interna, com troca de CPF; quem não é administradora não passa", async () => {
+    const { token, id } = await enviado();
+    const interno = (corpo: unknown) =>
+      liberarInterno(pedido(`/api/formularios/${id}/liberar`, { method: "POST", ...json(corpo) }), { params: { id } });
+    admin.negar = true;
+    try {
+      expect((await interno({})).status).toBe(403);
+      expect((await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "X", email: "x@exemplo.test" }) }))).status).toBe(403);
+    } finally {
+      admin.negar = false;
+    }
+    expect(banco.linhas.get(id)!.estado).toBe("enviada");
+    expect((await interno({ cpf: 52998224725 })).status).toBe(400);
+    const res = await interno({ cpf: "111.444.777-35" });
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(await res.json())).not.toMatch(/111|444|777/);
+    const linha = banco.linhas.get(id)!;
+    expect(linha.estado).toBe("rascunho");
+    expect(linha.compraCpfMascara).toBe("***.***.*77-**");
+    expect(JSON.stringify(linha)).not.toContain("11144477735");
+    expect((await mandar(token)).status).toBe(200);
+    expect((await pedirLiberacao(token, CPF)).status).toBe(403);
+    expect((await pedirLiberacao(token, "11144477735")).status).toBe(200);
+    linha.pastaId = "pasta-1";
+    expect((await interno({})).status).toBe(409);
+  });
+
+  it("CPF que não é texto é recusado na criação do link", async () => {
+    const { res } = await comCpf(52998224725 as unknown as string);
+    expect(res.status).toBe(400);
+    expect(banco.linhas.size).toBe(0);
+  });
+});
+
+describe("lib/formulario/cpf", () => {
+  it("valida, mascara e confere em tempo constante, sem o segredo não funciona", () => {
+    expect(cpfValido("529.982.247-25")).toBe(true);
+    expect(cpfValido("529.982.247-26")).toBe(false);
+    expect(cpfValido("000.000.000-00")).toBe(false);
+    expect(cpfValido(52998224725)).toBe(false);
+    expect(mascararCpf("52998224725")).toBe("***.***.*47-**");
+    const h = hashCpf("529.982.247-25", "a");
+    expect(h).toBe(hashCpf("52998224725", "a"));
+    expect(h).not.toBe(hashCpf("52998224725", "b"));
+    expect(cpfConfere("52998224725", h, "a")).toBe(true);
+    expect(cpfConfere("52998224725", h, "b")).toBe(false);
+    expect(cpfConfere("5299822472", h, "a")).toBe(false);
+    expect(cpfConfere("52998224725", "abc", "a")).toBe(false);
+    expect(cpfConfere("52998224725", null, "a")).toBe(false);
+    vi.stubEnv("PLANNER_SIGNING_SECRET", "");
+    expect(() => hashCpf("52998224725")).toThrow(/PLANNER_SIGNING_SECRET/);
+    vi.unstubAllEnvs();
   });
 });
 
@@ -417,7 +641,7 @@ describe("pendências do formulário", () => {
 
   it("a versão da pasta decide se pede o endereço de entrega", () => {
     const travas = (marcada: string, entrega?: object, daCompra: string | null = null) =>
-      calcularPendencias({ ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, versao: marcada }, entrega }, {}, daCompra)
+      calcularPendencias({ ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, versao: marcada }, entrega }, {}, { versao: daCompra })
         .filter((x) => x.bloqueia)
         .map((x) => x.texto);
     const falta = "Falta o endereço para receber a pasta.";

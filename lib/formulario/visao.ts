@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import type { FormularioCliente } from "@/app/generated/prisma/client";
 import { lerArquivos } from "./arquivos";
 import { calcularPendencias, paraCliente } from "./pendencias";
@@ -18,8 +19,20 @@ export function lerResposta(texto: string | null | undefined): Record<string, un
 export const formularioTravado = (f: Pick<FormularioCliente, "pastaId">) => !!f.pastaId;
 
 /**
+ * Depois de enviado, ninguém muda nada só com o link (ele pode ter sido repassado):
+ * para corrigir, a cliente confirma o CPF da compra em `POST .../liberar`.
+ */
+export const formularioEnviado = (f: Pick<FormularioCliente, "estado">) => f.estado === "enviada";
+
+export const dadosDaCompra = (f: Pick<FormularioCliente, "compraVersao" | "compraCpfHash">) => ({
+  versao: f.compraVersao,
+  temCpf: !!f.compraCpfHash,
+});
+
+/**
  * O que a tela da cliente recebe. Sem as referências do Storage (só nome, tipo
- * e tamanho de cada arquivo) e sem os avisos internos da Ester.
+ * e tamanho de cada arquivo), sem os avisos internos da Ester, sem o e-mail da
+ * compra (a tela não usa) e com o CPF só mascarado; o HMAC nunca sai do servidor.
  */
 export function visaoPublica(f: FormularioCliente) {
   const resposta = lerResposta(f.resposta);
@@ -27,7 +40,12 @@ export function visaoPublica(f: FormularioCliente) {
   return {
     estado: f.estado,
     travado: formularioTravado(f),
-    compra: { nome: f.compraNome, email: f.compraEmail, versao: f.compraVersao },
+    // A máscara só aparece enquanto a cliente preenche (é quando ela confere).
+    compra: { nome: f.compraNome, versao: f.compraVersao, cpf: f.estado === "rascunho" ? f.compraCpfMascara : null },
+    liberacao: {
+      comCpf: !!f.compraCpfHash,
+      bloqueadoAte: f.liberarBloqueadoAte && f.liberarBloqueadoAte.getTime() > Date.now() ? f.liberarBloqueadoAte : null,
+    },
     resposta,
     arquivos: Object.fromEntries(
       Object.entries(arquivos).map(([chave, lista]) => [
@@ -35,9 +53,16 @@ export function visaoPublica(f: FormularioCliente) {
         lista.map(({ nome, tipo, tamanho, em }) => ({ nome, tipo, tamanho, em })),
       ])
     ),
-    pendencias: paraCliente(calcularPendencias(resposta, arquivos, f.compraVersao)),
+    pendencias: paraCliente(calcularPendencias(resposta, arquivos, dadosDaCompra(f))),
     salvoEm: f.atualizadoEm,
     enviadoEm: f.enviadoEm,
     expiraEm: f.expiraEm,
   };
 }
+
+/** 409 de formulário enviado: a tela mostra o pedido de CPF para corrigir. */
+export const jaEnviado = () =>
+  NextResponse.json(
+    { enviado: true, error: "Seu formulário já foi enviado. Para corrigir, confirme o CPF da compra." },
+    { status: 409, headers: { "Cache-Control": "no-store" } }
+  );

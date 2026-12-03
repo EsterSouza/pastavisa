@@ -72,7 +72,7 @@ const PUBLIC_SURFACE = [
 
 // Caminhos que exigem papel `admin`. Tirar um daqui rebaixa a proteção para
 // "qualquer pessoa logada", que inclui o operador.
-const ADMIN_SURFACE = ["/templates", "/legislacoes", "/api/templates", "/api/legislacoes"];
+const ADMIN_SURFACE = ["/templates", "/legislacoes", "/api/templates", "/api/legislacoes", "/api/formularios"];
 
 function checkPublicSurface() {
   const source = read("lib/auth/authorization.ts");
@@ -159,7 +159,7 @@ function checkSafeLogging() {
 // pelo limite de pedidos e só registra log pela via segura.
 const FORMULARIO_ROTAS = "app/api/formulario";
 const FORMULARIO_LIB = "lib/formulario";
-const FORMULARIO_ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST", "DELETE"], "enviar/route.ts": ["POST"], "aparelhos/route.ts": ["GET"] };
+const FORMULARIO_ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST", "DELETE"], "enviar/route.ts": ["POST"], "aparelhos/route.ts": ["GET"], "liberar/route.ts": ["POST"] };
 
 function checkFormularioPublico() {
   const rotas = walk(FORMULARIO_ROTAS, (name) => name === "route.ts");

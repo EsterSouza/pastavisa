@@ -57,7 +57,7 @@ interface Resposta {
   /** Versão gravada no servidor: duas abas abertas não se apagam sem aviso. */
   _v?: number;
   step: number;
-  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string };
+  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string; cpfConfere: string };
   papel: string;
   eu: { nome: string; prof: string; profOutra: string; uf: string; num: string };
   equipe: Pessoa[];
@@ -79,7 +79,8 @@ type Pendencia = { texto: string; bloqueia: boolean; etapa?: number };
 interface Visao {
   estado: string;
   travado: boolean;
-  compra: { nome: string | null; email: string | null; versao: string | null };
+  compra: { nome: string | null; versao: string | null; cpf: string | null };
+  liberacao: { comCpf: boolean; bloqueadoAte: string | null };
   resposta: Partial<Resposta>;
   arquivos: Record<string, ArquivoVisto[]>;
   pendencias: Pendencia[];
@@ -88,7 +89,7 @@ interface Visao {
 
 const vazia = (): Resposta => ({
   step: 0,
-  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "" },
+  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "", cpfConfere: "" },
   papel: "",
   eu: { nome: "", prof: "", profOutra: "", uf: "", num: "" },
   equipe: [],
@@ -309,6 +310,12 @@ export function FormularioCliente({ token }: { token: string }) {
           body: JSON.stringify({ resposta: { ...resposta, _v: versao.current } }),
         });
         const d = await res.json().catch(() => ({}));
+        if (res.status === 409 && d.enviado) {
+          // Enviado em outra aba: a tela passa a pedir o CPF para corrigir.
+          pendente.current = null;
+          setVisao((v) => (v ? { ...v, estado: "enviada" } : v));
+          return;
+        }
         if (res.status === 409 && d.conflito) {
           // Outra aba ou aparelho gravou antes: para de gravar e pede para recarregar.
           parado.current = true;
@@ -534,6 +541,21 @@ export function FormularioCliente({ token }: { token: string }) {
       </div>
     );
   }
+  if (visao.estado === "enviada" && !visao.travado) {
+    return (
+      <FormularioEnviado
+        api={api}
+        visao={visao}
+        onLiberado={(v) => {
+          versao.current = Number(v.resposta?._v) || 0;
+          parado.current = false;
+          setEnvio(null);
+          setVisao(v);
+          setR(completar(v.resposta));
+        }}
+      />
+    );
+  }
   if (visao.travado) {
     return (
       <div className="fp">
@@ -617,6 +639,16 @@ export function FormularioCliente({ token }: { token: string }) {
           <p className="help">
             Olá{compraNome ? `, ${compraNome}` : ""}. Seu nome e e-mail já vieram da sua compra.
           </p>
+          {visao!.compra.cpf && (
+            <div className="q">
+              <span className="lb">CPF de quem comprou<Req /></span>
+              <span className="hint">
+                <b>{visao!.compra.cpf}</b>. Mostramos só parte do número. Usamos o CPF só para confirmar que é você.
+              </span>
+              <Radios nome="cpfConfere" valor={c.cpfConfere} opcoes={[["sim", "Está certo"], ["nao", "Não é o meu CPF"]]} onChange={(v) => mudar((n) => { n.cad.cpfConfere = v; })} />
+              {c.cpfConfere === "nao" && <p className="note i">Sem problema. A Ester confere com você antes de começar.</p>}
+            </div>
+          )}
           {!c.semCnpj && (
             <div className="q">
               <label className="lb" htmlFor="cnpj">CNPJ<Req /></label>
@@ -1256,7 +1288,7 @@ export function FormularioCliente({ token }: { token: string }) {
             <p className="note o">Enviado em {new Date(visao!.enviadoEm).toLocaleString("pt-BR")}. Se corrigir algo, envie de novo.</p>
           )}
           {visao!.enviadoEm && visao!.estado === "rascunho" && (
-            <p className="note i">Você mudou algo depois de enviar. Envie de novo para a Ester receber a versão nova.</p>
+            <p className="note i">Formulário liberado para corrigir. Envie de novo para a Ester receber a versão nova.</p>
           )}
         </div>
       </>
@@ -1303,8 +1335,8 @@ export function FormularioCliente({ token }: { token: string }) {
           )}
           {editouDepois && r.step !== ETAPAS.length - 1 && (
             <p className="note i aviso-topo">
-              Você alterou respostas depois de enviar.{" "}
-              <button className="link" type="button" onClick={() => irPara(ETAPAS.length - 1)}>Envie de novo</button> para a Ester receber a versão nova.
+              Formulário liberado para corrigir. Depois,{" "}
+              <button className="link" type="button" onClick={() => irPara(ETAPAS.length - 1)}>envie de novo</button> para a Ester receber a versão nova.
             </p>
           )}
           <div className="head">
@@ -1634,6 +1666,92 @@ function CampoServico({ id, valor, catalogo, onChange }: { id: string; valor: st
           {valor.trim() && !noCatalogo(valor) ? "Esse serviço não está na lista. Tudo bem, vamos analisar no planejamento." : "Escolha da lista ou digite o nome."}
         </span>
       )}
+    </div>
+  );
+}
+
+/**
+ * Formulário enviado: só com o link não se muda mais nada (ele pode ter sido
+ * repassado). Para corrigir, a cliente digita o CPF da compra; o número vai só
+ * para o servidor conferir e sai da tela na hora.
+ */
+function FormularioEnviado({ api, visao, onLiberado }: { api: string; visao: Visao; onLiberado: (v: Visao) => void }) {
+  const [abrir, setAbrir] = useState(false);
+  const [cpf, setCpf] = useState("");
+  const [msg, setMsg] = useState<{ texto: string; tom: "w" | "i" } | null>(null);
+  const [conferindo, setConferindo] = useState(false);
+  const bloqueado = visao.liberacao?.bloqueadoAte && new Date(visao.liberacao.bloqueadoAte).getTime() > Date.now();
+
+  async function conferir() {
+    setConferindo(true);
+    setMsg(null);
+    try {
+      const res = await fetch(`${api}/liberar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cpf }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        onLiberado(d as Visao);
+        return;
+      }
+      const resto = typeof d.restantes === "number" ? ` ${d.restantes === 1 ? "Resta 1 tentativa" : `Restam ${d.restantes} tentativas`} antes de travar por 24 horas.` : "";
+      setMsg({ texto: `${d.error || "Não conseguimos conferir agora. Tente de novo."}${resto}`, tom: "w" });
+    } catch {
+      setMsg({ texto: "Não conseguimos conferir agora. Tente de novo.", tom: "w" });
+    } finally {
+      setCpf("");
+      setConferindo(false);
+    }
+  }
+
+  return (
+    <div className="fp">
+      <main className="shell center">
+        <h2>Recebemos seu formulário</h2>
+        <p className="help" style={{ marginTop: 12 }}>
+          {visao.enviadoEm ? `Enviado em ${new Date(visao.enviadoEm).toLocaleString("pt-BR")}. ` : ""}
+          Em até 2 dias úteis você recebe o planejamento da sua pasta.
+        </p>
+        {!abrir ? (
+          <button className="btn s" type="button" style={{ marginTop: 20 }} onClick={() => setAbrir(true)}>
+            Quero corrigir algo
+          </button>
+        ) : !visao.liberacao?.comCpf ? (
+          <p className="note i" style={{ marginTop: 20 }}>Para corrigir, fale com a Ester pelo {CONTATO}.</p>
+        ) : bloqueado ? (
+          <p className="note w" style={{ marginTop: 20 }}>Muitas tentativas com CPF errado. Tente de novo amanhã ou fale com a Ester pelo {CONTATO}.</p>
+        ) : (
+          <form
+            className="q"
+            style={{ marginTop: 20, textAlign: "left" }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!conferindo) void conferir();
+            }}
+          >
+            <label className="lb" htmlFor="cpf-liberar">Digite o CPF de quem comprou</label>
+            <span className="hint">Por segurança, só quem comprou corrige depois de enviar. Usamos o CPF só para confirmar que é você; ele não fica salvo.</span>
+            <div className="row">
+              <input
+                id="cpf-liberar"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={14}
+                placeholder="000.000.000-00"
+                value={cpf}
+                onChange={(e) => setCpf(e.target.value.replace(/[^\d.\-]/g, ""))}
+              />
+              <button className="btn p" type="submit" disabled={conferindo || cpf.replace(/\D/g, "").length !== 11}>
+                {conferindo ? "Conferindo…" : "Liberar para corrigir"}
+              </button>
+            </div>
+            {msg && <p className={`note ${msg.tom}`}>{msg.texto}</p>}
+          </form>
+        )}
+      </main>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
-import { formularioTravado, lerResposta, TAMANHO_MAXIMO_RESPOSTA, visaoPublica } from "@/lib/formulario/visao";
+import { formularioEnviado, formularioTravado, jaEnviado, lerResposta, TAMANHO_MAXIMO_RESPOSTA, visaoPublica } from "@/lib/formulario/visao";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,9 +23,9 @@ export async function GET(req: NextRequest, { params }: Params) {
 }
 
 /**
- * Salva o rascunho: substitui a resposta inteira. Corrigir depois de enviar é
- * permitido até a produção começar, como no protótipo ("se corrigir algo, envie
- * de novo"); por isso salvar volta o estado para rascunho.
+ * Salva o rascunho: substitui a resposta inteira. Depois de enviado, só grava de
+ * novo quem confirmou o CPF da compra (`.../liberar` volta o estado para rascunho);
+ * aí corrige e envia de novo, até a produção começar.
  */
 export async function PUT(req: NextRequest, { params }: Params) {
   const limite = limitar(req, "salvar");
@@ -36,6 +36,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (formularioTravado(formulario)) {
       return NextResponse.json({ error: "A produção da sua pasta já começou." }, { status: 409 });
     }
+    if (formularioEnviado(formulario)) return jaEnviado();
 
     const texto = await req.text();
     if (Buffer.byteLength(texto) > TAMANHO_MAXIMO_RESPOSTA) {
@@ -53,6 +54,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     }
 
     const atualizado = await gravar(formulario, resposta as Record<string, unknown>);
+    if (atualizado === "enviado") return jaEnviado();
     if (!atualizado) {
       return NextResponse.json(
         { conflito: true, error: "Este formulário foi alterado em outra aba ou aparelho. Recarregue a página para continuar." },
@@ -75,18 +77,21 @@ type Formulario = NonNullable<Awaited<ReturnType<typeof formularioPorToken>>>;
  * A trava compara o próprio texto da resposta, não `atualizadoEm`: o horário no
  * Postgres tem microssegundos e o do Prisma só milésimos, e nunca batia em linha
  * gravada fora do app. Upload de arquivo mexe só em `arquivos` e não atrapalha.
+ * Só grava em rascunho: se o envio chegou no meio, devolve "enviado" em vez de
+ * destrancar o formulário.
  */
 async function gravar(formulario: Formulario, resposta: Record<string, unknown>) {
-  let atual: Pick<Formulario, "resposta"> = formulario;
+  let atual: Pick<Formulario, "resposta" | "estado"> = formulario;
   for (let tentativa = 0; tentativa < 6; tentativa++) {
+    if (atual.estado !== "rascunho") return "enviado" as const;
     const versao = Number(lerResposta(atual.resposta)._v) || 0;
     if (typeof resposta._v === "number" && resposta._v !== versao) return null;
     const { count } = await prisma.formularioCliente.updateMany({
-      where: { id: formulario.id, resposta: atual.resposta },
-      data: { resposta: JSON.stringify({ ...resposta, _v: versao + 1 }), estado: "rascunho" },
+      where: { id: formulario.id, resposta: atual.resposta, estado: "rascunho" },
+      data: { resposta: JSON.stringify({ ...resposta, _v: versao + 1 }) },
     });
     if (count === 1) return prisma.formularioCliente.findUnique({ where: { id: formulario.id } });
-    const relido = await prisma.formularioCliente.findUnique({ where: { id: formulario.id }, select: { resposta: true } });
+    const relido = await prisma.formularioCliente.findUnique({ where: { id: formulario.id }, select: { resposta: true, estado: true } });
     if (!relido) return null;
     atual = relido;
   }
