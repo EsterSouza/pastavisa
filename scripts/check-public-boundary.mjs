@@ -63,6 +63,9 @@ const PUBLIC_SURFACE = [
   "/api/planejamento-comercial/pdf",
   // O cron da Vercel chama sem sessão; cada rota confere o CRON_SECRET.
   "/api/cron",
+  // Outros sistemas (app Formulários) chamam sem sessão; cada rota confere a chave
+  // Bearer antes de tudo. Conferido por checkIntegracao abaixo.
+  "/api/integracao",
   // Formulário da cliente (PV-036): token no caminho, limite de pedidos em cada
   // rota. Conferido em detalhe por checkFormularioPublico abaixo.
   "/api/formulario",
@@ -160,6 +163,28 @@ function checkSafeLogging() {
 const FORMULARIO_ROTAS = "app/api/formulario";
 const FORMULARIO_LIB = "lib/formulario";
 const FORMULARIO_ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST", "DELETE"], "enviar/route.ts": ["POST"], "aparelhos/route.ts": ["GET"], "liberar/route.ts": ["POST"] };
+
+/* ------------------------------------------------------------------ *
+ * 3c. Integração com outros sistemas: chave antes de tudo
+ * ------------------------------------------------------------------ */
+
+function checkIntegracao() {
+  const problemas = [];
+  for (const file of walk("app/api/integracao", (name) => name === "route.ts")) {
+    const source = read(file);
+    const handlers = source.split(/export async function /).slice(1);
+    if (!handlers.length) problemas.push(`${file}: sem handler`);
+    for (const corpo of handlers) {
+      const nome = corpo.match(/^\w+/)?.[0];
+      const primeira = corpo.split(/\r?\n/).slice(1).find((l) => l.trim());
+      if (!/conferirChaveIntegracao\(req, "[A-Z_]+"\)/.test(primeira || "")) {
+        problemas.push(`${file} ${nome}: a primeira linha não confere a chave`);
+      }
+    }
+  }
+  if (problemas.length) fail("rota de integração sem chave", problemas.join("; "));
+  else ok("rotas de integração conferem a chave antes de tudo");
+}
 
 function checkFormularioPublico() {
   const rotas = walk(FORMULARIO_ROTAS, (name) => name === "route.ts");
@@ -328,6 +353,7 @@ checkPublicSurface();
 checkNoPersistence();
 checkSafeLogging();
 checkFormularioPublico();
+checkIntegracao();
 checkPublicVocabulary();
 checkPublicEnvNames();
 checkClientBundle();

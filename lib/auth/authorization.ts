@@ -28,6 +28,8 @@ export function isPublicPath(pathname: string): boolean {
     pathname === "/api/health" ||
     // O cron da Vercel chama sem sessão; a rota confere o CRON_SECRET sozinha.
     matchesPrefix(pathname, "/api/cron") ||
+    // Outros sistemas (app Formulários) chamam sem sessão; cada rota confere a chave Bearer.
+    matchesPrefix(pathname, "/api/integracao") ||
     matchesPrefix(pathname, "/planner") ||
     pathname === "/api/planejamento-comercial/analisar" ||
     pathname === "/api/planejamento-comercial/pdf" ||

@@ -32,6 +32,8 @@ describe("authorization", () => {
     expect(isPublicPath("/api/pastas")).toBe(false);
     expect(isPublicPath("/api/cron/retencao-pastas")).toBe(true);
     expect(isPublicPath("/api/cronometro")).toBe(false);
+    expect(isPublicPath("/api/integracao/formularios")).toBe(true);
+    expect(isPublicPath("/api/integracaox")).toBe(false);
     expect(isPublicPath("/api/formulario/abc/enviar")).toBe(true);
     expect(isPublicPath("/formulario/abc")).toBe(true);
     expect(isPublicPath("/formularios")).toBe(false);

@@ -3688,6 +3688,15 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   cliente real").
 - **Vindo do PV-036:** ao começar a produção, gravar `FormularioCliente.pastaId` (a cliente passa a
   só ler). As pendências gravadas no envio, com os avisos `interno`, aparecem para a Ester.
+- **Formulário como app próprio (decisão da Ester, 03/12/2026):** o formulário da cliente passa a
+  morar no app Formulários (repositório `formularios`); o serviço da pasta personalizada continua
+  aqui. A resposta enviada chega por `POST /api/integracao/formularios` (chave
+  `FORMULARIOS_INTEGRACAO_CHAVE` em `Authorization: Bearer`, conferida em tempo constante; sem a
+  variável a rota responde 503) e fica em `RespostaFormulario` (`origemId` único: o reenvio depois
+  de corrigir atualiza; com `pastaId` dá 409). Arquivos só com ref `supabase://<bucket>/…/formularios/…`.
+  O "Trazer do formulário" do planejamento lê dessa tabela. A tela interna `/formularios` e o CPF
+  cifrado feitos aqui em 03/12 (commits locais `6a59c64` e `0be5a81`, não publicados) pertencem ao
+  app Formulários.
 - **Retenção (decisão 2 do PV-036, a confirmar):** quando a pasta sai pelo cron de 30 dias, apagar
   com `deleteFormularioFile` as fotos, a logo e os termos da cliente e limpar a `resposta`,
   mantendo `aceiteEm`, `aceiteNome`, a rubrica e `autorizaUso` por 5 anos; rascunho nunca enviado

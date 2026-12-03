@@ -227,3 +227,30 @@ model FormularioCliente {
 
   @@index([estado, criadoEm])
 }
+
+/// Resposta de formulário enviada pelo app Formulários (repositório formularios), por integração.
+/// O formulário da cliente mora lá; aqui chega a resposta para o planejamento da pasta (03/12/2026).
+model RespostaFormulario {
+  id            String    @id @default(cuid())
+  /// id da resposta no app Formulários; o reenvio depois de corrigir atualiza a mesma linha
+  origemId      String    @unique
+  formulario    String
+  compraNome    String?
+  compraEmail   String?
+  compraVersao  String?
+  /// id da venda no ERP, quando o convite veio de lá
+  vendaId       String?
+  /// JSON da resposta, no formato do formulário da pasta personalizada
+  dados         String
+  /// JSON { chave: [{ nome, tipo, tamanho, ref }] }, refs no Storage do mesmo Supabase
+  arquivos      String    @default("{}")
+  pendencias    String?
+  aceiteEm      DateTime?
+  aceiteNome    String?
+  enviadaEm     DateTime
+  recebidaEm    DateTime  @default(now())
+  atualizadaEm  DateTime  @updatedAt
+  pastaId       String?
+
+  @@index([formulario, enviadaEm])
+}
