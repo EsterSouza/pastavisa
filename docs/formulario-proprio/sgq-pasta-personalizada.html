@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGQ Pasta Personalizada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, relatório de diagnóstico para decidir
+   IDEA roteiro de inspeção: pastas nas colunas, tipos de falha nas linhas, marca de quem achou
+   PICTURE a matriz de falhas por pasta, com a origem de cada achado
+   COLOUR branco, navy #0B1F3A, azul TreinaVISA #244A9B, rosa #E2408C para o que passou, faixa navy profundo
+   TYPE Sora + Source Sans 3 (Manual de Marca 3.0)
+   LAYOUT título e números em cima, matriz na largura toda; no celular a matriz rola de lado dentro da caixa */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#07182E);--ink:light-dark(#0B1F3A,#EAF3FC);--mut:light-dark(#46597A,#A9BBD6);--azul:light-dark(#244A9B,#8FB0F8);--vivo:light-dark(#3563E9,#6F95F6);--claro:light-dark(#EAF3FC,#0F2747);--rosa:light-dark(#E2408C,#F0609F);--rosat:light-dark(#B8226A,#F58BBB);--line:light-dark(#D3DFF0,#23395C);--card:light-dark(#FFFFFF,#0B1F3A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",Segoe UI,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Segoe UI,Arial,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px);max-width:20ch}
+h2{font-size:clamp(22px,2.6vw,30px);max-width:34ch}
+h3{font-size:19px}
+p{margin:.5em 0}
+a{color:var(--azul)}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:#07182E;color:#F4F8FF}
+.hero a{color:#9DB8F9}
+.lede{font-size:18px;max-width:66ch;color:#C9D6EE;margin-top:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:#23395C;margin-top:26px;border:1px solid #23395C}
+.fg{background:#07182E;padding:14px 16px}
+.fg b{display:block;font:700 clamp(28px,3.4vw,40px)/1 Sora,Arial,sans-serif;color:#fff}
+.fg.hot b{color:#F0609F}
+.fg span{font-size:14px;color:#C9D6EE}
+.pale{background:var(--claro)}
+.sub{color:var(--mut);max-width:70ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut);font-weight:600}
+.mx{margin-top:22px;border:1px solid var(--line);background:var(--card)}
+.mx table{min-width:900px}
+.mx th.p{writing-mode:horizontal-tb;font-size:13px;line-height:1.2;text-align:center;vertical-align:bottom;min-width:74px}
+.mx th.p small{display:block;font-weight:400}
+.mx td{text-align:center;padding:6px 4px;vertical-align:middle}
+.mx td.t{text-align:left;padding:8px 10px;font-size:15px;min-width:250px}
+.mx td.t,.mx thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card)}
+.hero{border-bottom:1px solid #23395C}
+.mx tr.g td{background:var(--claro);text-align:left;font:600 14px Sora,Arial,sans-serif;color:var(--azul);padding:7px 10px}
+.mk{width:34px;height:34px;border:0;background:none;cursor:pointer;font:700 21px/1 "Source Sans 3",Arial,sans-serif;border-radius:3px;color:var(--ink)}
+.mk:hover,.mk:focus-visible{outline:2px solid var(--vivo);outline-offset:1px}
+.mk[aria-pressed=true]{background:var(--claro);outline:2px solid var(--azul)}
+.E{color:var(--azul)}.C{color:var(--rosat)}.V{color:var(--vivo)}.X{color:#fff;background:var(--rosa)!important}.O{color:var(--mut);font-weight:400}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:15px}
+.legend span b{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:6px;border-radius:3px}
+.cell{margin-top:12px;min-height:3.2em;padding:12px 14px;border-left:4px solid var(--azul);background:var(--claro)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:22px}
+.find p{margin:0 0 14px}
+.find b{color:var(--azul)}
+.rows .r{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.trk{position:relative;height:20px;background:var(--claro)}
+.trk i{position:absolute;top:0;bottom:0}
+.trk .a{background:var(--azul)}.trk .b{background:var(--vivo);opacity:.55}
+.trk .lim{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--rosa)}
+.rows .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key{font-size:14px;color:var(--mut);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;margin:0 5px -1px 12px}
+.route{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));margin-top:22px;border:1px solid var(--line)}
+.zone{grid-row:1;padding:6px 10px;font:600 13px Sora,Arial,sans-serif;color:#fff}
+.st{grid-row:2;border:0;border-right:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px 8px 14px;text-align:left;cursor:pointer;font:600 15px/1.25 "Source Sans 3",Arial,sans-serif;min-height:92px;position:relative;padding-right:34px}
+.st:last-child{border-right:0}
+.st small{display:block;font-weight:400;color:var(--mut);margin-top:6px;font-size:13px}
+.st em{position:absolute;top:8px;right:8px;font-style:normal;font-size:13px;background:var(--rosa);color:#fff;min-width:22px;text-align:center;border-radius:11px;padding:0 6px}
+.st[aria-pressed=true]{background:var(--claro);box-shadow:inset 0 -4px 0 var(--azul)}
+.st:focus-visible{outline:2px solid var(--vivo);outline-offset:-2px}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;margin-top:20px}
+.det h3{grid-column:1/-1;margin-bottom:8px}
+.det dl{margin:0}
+.det dt{font:600 14px Sora,Arial,sans-serif;color:var(--azul);margin-top:14px}
+.det dd{margin:4px 0 0}
+.det ul{margin:4px 0 0;padding-left:20px}
+.det li{margin:3px 0}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:3px;white-space:nowrap}
+.tag.m{background:var(--claro);color:var(--azul)}.tag.s{background:var(--azul);color:#fff}.tag.x{background:var(--rosa);color:#fff}.tag.n{border:1.5px solid var(--rosat);color:var(--rosat)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-top:20px}
+.kp{border:1px solid var(--line);background:var(--card);padding:14px 16px}
+.kp b{display:block;font:700 26px/1.1 Sora,Arial,sans-serif;color:var(--azul);margin:6px 0}
+.kp small{color:var(--mut)}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.ph{border-top:4px solid var(--azul);background:var(--card);padding:12px 14px;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ph:first-child{border-top-color:var(--rosa)}
+.ph p{font-size:14px;color:var(--mut);margin:2px 0 8px}
+.ph ul{margin:0;padding-left:18px;font-size:15px}
+.docs{columns:2 22em;margin:18px 0 0;padding:0;list-style:none}
+.docs li{break-inside:avoid;padding:5px 0}
+.docs label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.docs input{width:18px;height:18px;margin-top:3px;accent-color:var(--azul)}
+details{margin-top:18px;border:1px solid var(--line);background:var(--card)}
+summary{cursor:pointer;padding:12px 14px;font:600 16px Sora,Arial,sans-serif}
+details .scroll{padding:0 14px 14px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:22px;border:1px solid var(--line)}
+.fl{padding:12px 14px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card);position:relative}
+.fl:nth-child(4n){border-right:0}
+.fl b{display:block;font:600 15px/1.25 Sora,Arial,sans-serif;margin-bottom:4px}
+.fl small{display:block;color:var(--mut);font-size:14px;line-height:1.4}
+.fl i{position:absolute;top:10px;right:12px;font-style:normal;font:700 13px Sora,Arial,sans-serif;color:var(--rosat)}
+.fl.k{background:var(--claro)}
+.phone{max-width:380px;border:1px solid var(--line);border-radius:22px;padding:14px;background:var(--card);margin-top:12px}
+.ph-top b{font:600 15px Sora,Arial,sans-serif}
+.ph-top small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.bar{display:block;height:6px;background:var(--claro);margin-top:8px}
+.bar i{display:block;height:100%;background:var(--rosa)}
+.sv{border:1px solid var(--line);padding:10px 12px;margin-top:12px}
+.sv small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
+.fld{border:1px solid var(--line);background:var(--bg);padding:8px 10px;margin-top:3px;font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fld em{font-style:normal;font-size:13px;color:var(--azul)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips span{background:var(--azul);color:#fff;font-size:13px;padding:3px 10px;border-radius:12px}
+.chips span.off{background:none;color:var(--azul);border:1px solid var(--azul)}
+.add{margin-top:12px;border:1px dashed var(--azul);color:var(--azul);text-align:center;padding:9px;font-weight:600}
+.ph-bot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:15px}
+.ph-bot span{color:var(--azul);font-weight:600}
+.ph-bot b{background:var(--rosa);color:#fff;padding:8px 14px;border-radius:4px}
+.proto{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:22px;padding:18px 20px;background:#07182E;color:#EAF3FC;border-radius:6px}
+.proto h3{color:#fff}.proto p{margin:6px 0 0;color:#C9D6EE;max-width:72ch}
+.go{background:#E2408C;color:#fff!important;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:4px;white-space:nowrap}
+@media(max-width:600px){.proto{grid-template-columns:1fr}}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.fl:nth-child(4n){border-right:1px solid var(--line)}.fl:nth-child(2n){border-right:0}.route{grid-template-columns:repeat(3,minmax(0,1fr))}.zone{display:none}.st{grid-row:auto;border-bottom:1px solid var(--line)}.two,.det{grid-template-columns:1fr}.road{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mx td.t{min-width:150px;font-size:13px}.mx table{min-width:780px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mut);text-align:left}.route{grid-template-columns:repeat(2,minmax(0,1fr))}.road{grid-template-columns:1fr}.rows .r{grid-template-columns:7em minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:no-preference){.st,.mk{transition:background .15s}}
+</style>
+</head>
+<body>
+<header class="band hero">
+<div class="in">
+<h1>As falhas da pasta da Cliente G já tinham aparecido em outras pastas</h1>
+<p class="lede">Diagnóstico de dez pastas personalizadas de outubro e novembro de 2026, para basear o sistema de gestão da qualidade pela ISO 9001:2026. Cruzei o que você e as clientes apontaram com uma varredura feita hoje, 29/11, nos arquivos das seis pastas já revisadas.</p>
+<div class="figs" id="figs"></div>
+</div>
+</header>
+
+<section class="band">
+<div class="in">
+<h2>Onde cada falha apareceu e quem percebeu</h2>
+<p class="sub">Cada linha é um tipo de falha e cada coluna uma pasta. Toque numa marca para ver o que aconteceu. Cliente H e Cliente I estão em produção, e a Cliente J ainda está no planejamento, então nelas só a entrada pôde ser avaliada.</p>
+<div class="legend" id="legend"></div>
+<div class="mx scroll"><table><thead><tr id="mhead"></tr></thead><tbody id="mbody"></tbody></table></div>
+<div class="cell" id="cell" aria-live="polite">Toque numa marca da tabela.</div>
+</div>
+</section>
+
+<section class="band pale">
+<div class="in">
+<h2>O prazo está sob controle, e as falhas nascem em outro lugar</h2>
+<div class="two">
+<div class="find" id="find"></div>
+<div>
+<h3>Dias úteis do formulário ao primeiro PDF</h3>
+<div class="rows" id="rows"></div>
+<p class="key"><i style="background:var(--azul);margin-left:0"></i>até o planejamento<i style="background:var(--vivo);opacity:.55"></i>planejamento até o PDF<i style="background:var(--rosa);width:3px"></i>limite de 15 dias úteis</p>
+<p class="key">Datas tiradas dos arquivos nas pastas, com os feriados de 12/10, 02/11 e 20/11. O PDF mais antigo marca a pasta pronta para apreciação.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>A jornada da cliente, etapa por etapa</h2>
+<p class="sub">O número rosa é a quantidade de tipos de falha que nasceram em cada etapa. Toque numa etapa para ver como ela funciona hoje e o que muda.</p>
+<div class="route" id="route" role="group" aria-label="Etapas da pasta"></div>
+<div class="det" id="det" aria-live="polite"></div>
+</div>
+</section>
+
+<section class="band pale" id="triagem">
+<div class="in">
+<h2>O formulário de triagem campo a campo</h2>
+<p class="sub">Lido a partir das respostas reais do forms.app. Hoje são 33 campos, 6 de foto, quase todos de texto livre. O formulário vai sair do forms.app e passar a ser nosso; a tabela diz o que acontece com cada campo, e a seção seguinte mostra como ele funciona.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Campo de hoje</th><th>Proposta</th><th>Por quê</th></tr></thead><tbody id="fbody"></tbody></table></div>
+</div>
+</section>
+
+
+<section class="band" id="proprio">
+<div class="in">
+<h2>O formulário próprio: a cliente digita pouco e nada se perde</h2>
+<p class="sub">Proposta para sair do forms.app. O formulário começa no que a compra já informou, puxa da Receita e da consulta Anvisa do InspecVISA o que dá para puxar e entrega a resposta organizada no PastaVISA, com as conferências que hoje você faz à mão.</p>
+<div class="flow" id="flow"></div>
+<div class="two" style="margin-top:30px">
+<div>
+<h3>Como fica a tela dos serviços</h3>
+<p class="sub">Esboço com dados de exemplo. Cada serviço é uma linha, e a linha usa os aparelhos e as pessoas que ela já cadastrou nos blocos anteriores.</p>
+<div class="phone" aria-label="Esboço da tela de serviços">
+<div class="ph-top"><b>Bloco 4 de 5 · Serviços</b><span class="bar"><i style="width:72%"></i></span><small>Salvo agora neste aparelho</small></div>
+<div class="sv"><small>Eu realizo</small><div class="fld">Microagulhamento<em>catálogo</em></div><small>com</small><div class="fld">Caneta de microagulhamento Dermapen G3<em>foto da etiqueta lida</em></div><small>quem faz</small><div class="fld">Ana Souza, biomédica, CRBM-1</div></div>
+<div class="sv"><small>Eu realizo</small><div class="fld">Toxina botulínica<em>catálogo</em></div><small>regiões</small><div class="chips"><span>Testa</span><span>Glabela</span><span>Periorbital</span><span class="off">+ região</span></div><small>produto</small><div class="fld">Toxina botulínica tipo A</div><small>quem faz</small><div class="fld">Ana Souza, biomédica, CRBM-1</div></div>
+<div class="add">+ adicionar outro serviço</div>
+<div class="ph-bot"><span>Continuar depois</span><b>Próximo bloco</b></div>
+</div>
+</div>
+<div>
+<h3>De onde vem cada dado</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Dado</th><th>Fonte</th><th>Se a fonte falhar</th></tr></thead><tbody id="srcb"></tbody></table></div>
+<h3 style="margin-top:24px">O que o PastaVISA confere sozinho ao receber</h3>
+<ul id="chk"></ul>
+</div>
+</div>
+<h3 style="margin-top:30px">Recursos, em duas etapas</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Recurso</th><th>O que resolve</th><th>Etapa</th></tr></thead><tbody id="recb"></tbody></table></div>
+<h3 style="margin-top:30px">Contrapontos</h3>
+<ul id="contra"></ul>
+<p class="key">BrasilAPI, ReceitaWS, CNPJ.ws e CNPJá devolvem os dados públicos da Receita por CNPJ; a BrasilAPI é gratuita e não pede chave. Os aparelhos são buscados na consulta Anvisa do InspecVISA. Ainda falta saber do Michel o que a automação dele já faz.</p>
+<div class="proto"><div><h3>Protótipo para testar</h3><p>Versão 2, de 30/11, refeita depois do seu teste: leitura mais clara, etapas nomeadas, "quem atende" automático, região, via e produto em todo serviço, locadora do aparelho, estrutura com caixas e texto livre, fotos obrigatórias ou projeto se estiver em obra, termos com rubrica e as conferências do PastaVISA no fim. O botão "Modo teste", no alto, tem "Preencher com dados de teste", que cria uma resposta fictícia completa, e "Respostas de teste" mostra o que foi enviado, do jeito que chegaria ao app. A busca de aparelhos usa uma amostra de 8 aparelhos, no lugar da consulta do InspecVISA.</p></div><a class="go" href="https://claude.ai/artifact/EbLQdAxFEXPeZuG2AcsMrB" target="_blank" rel="noopener">Abrir o protótipo</a></div>
+</div>
+</section>
+<section class="band pale">
+<div class="in">
+<h2>O PastaVISA já registra as etapas, e as regras novas ainda moram fora dele</h2>
+<div class="two">
+<div><h3>O que o app já controla</h3><ul id="pv1"></ul></div>
+<div><h3>O que falta levar para o app</h3><ul id="pv2"></ul></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>Seis indicadores, com o ponto de partida desta amostra</h2>
+<div class="kpis" id="kpis"></div>
+</div>
+</section>
+
+<section class="band pale">
+<div class="in">
+<h2>Riscos e oportunidades</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Risco</th><th>Onde apareceu</th><th>Chance</th><th>Impacto</th><th>Ação</th></tr></thead><tbody id="rbody"></tbody></table></div>
+<h3 style="margin-top:26px">Oportunidades</h3>
+<ul id="opps"></ul>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>Plano em quatro fases, de dezembro a maio</h2>
+<p class="sub">Datas e metas são proposta minha, para você ajustar.</p>
+<div class="road" id="road"></div>
+<h3 style="margin-top:28px">Documentos do sistema</h3>
+<p class="sub">Marque conforme ficam prontos. Fica salvo neste navegador.</p>
+<ul class="docs" id="docs"></ul>
+<details><summary>Diagnóstico pelos requisitos da ISO 9001:2026</summary><div class="scroll"><table class="stack"><thead><tr><th>Cláusula</th><th>Requisito</th><th>Situação</th><th>O que falta</th></tr></thead><tbody id="dbody"></tbody></table></div></details>
+</div>
+</section>
+
+<footer class="band">
+<div class="in">
+<p>Fontes: pastas da Cliente A, Cliente B, Cliente C, Cliente D, Cliente E, Cliente F, Cliente G, Cliente H, Cliente I e Cliente J; formulário do forms.app; <a href="https://pasta-sanitaria.consultorasanitaria.com.br/">landing page da Pasta Sanitária Personalizada</a>; modelos de e-mail da pasta; código do PastaVISA; Manual de Marca 3.0 do TreinaVISA.</p>
+<p>ISO 9001:2026: <a href="https://www.dqsglobal.com/pt/sobre/sala-de-imprensa/publicacao-da-norma-iso-9001-2026">DQS, publicação da norma</a>, <a href="https://www.dqsglobal.com/pt/explore/blog/transicao-iso-9001-2026">DQS, transição</a> e <a href="https://www.nsf.org/br/pt/biblioteca-conhecimentos/a-norma-iso-90012026-ser%C3%A1-publicada-em-16-de-setembro-de-2026.-o-que-os-l%C3%ADderes-de-qualidade-precisam-saber">NSF, o que muda</a>.</p>
+<p>Ester Caiafa, Consultora Sanitária · TreinaVISA, hub de soluções sanitárias</p>
+</div>
+</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=[['ca','Cliente A','out'],['cb','Cliente B','out'],['cc','Cliente C','out, em apreciação'],['cd','Cliente D','out'],['ce','Cliente E','nov'],['cf','Cliente F','nov'],['cg','Cliente G','nov'],['ch','Cliente H','em produção'],['ci','Cliente I','em produção'],['cj','Cliente J','planejamento']];
+const SC=['ca','cb','cc','cd','ce','cf'];
+const all=v=>Object.fromEntries(SC.map(k=>[k,['O',v]]));
+const M={E:['●','Você percebeu'],C:['◆','A cliente percebeu'],V:['■','Percebido na revisão, antes da cliente'],X:['✕','Passou e foi achado na varredura de 29/11'],O:['·','Conferido em 29/11, sem falha']};
+const G={tri:'Triagem',pla:'Planejamento',pro:'Produção',rev:'Revisão técnica',ent:'Apreciação e entrega'};
+const F=[
+{g:'tri',t:'Serviço ou equipamento que só apareceu depois do planejamento',c:{cd:['C','A cuba ultrassônica, a declaração de serviços por profissional e o POP de consulta do médico chegaram por áudio, durante a revisão.'],cg:['C','Ninfomodelação e NinfoCare só apareceram na leitura da cliente, depois da entrega.'],ch:['V','Equipamentos declarados sem procedimento correspondente, achados no planejamento.'],cj:['V','Aparelhos de carboxiterapia, radiofrequência, ultrassom e endermoterapia nas notas, fora da lista de serviços.'],cf:['V','Seis itens do formulário sem pergunta correspondente e o aparelho "HTM" sem identificação.']}},
+{g:'tri',t:'Formulário incompleto, atrasado ou com arquivo no campo errado',c:{cj:['V','A cliente não preencheu a triagem da pasta, porque achou que o diagnóstico da vistoria já servia.'],ch:['V','No campo de fotos veio a foto dos exames, e as fotos do espaço ficaram prometidas para depois.'],cc:['V','As fotos dos ambientes chegaram em 20/10, doze dias úteis depois do formulário.'],cf:['V','Sem modelo dos aparelhos e sem a técnica de pele de porcelana, camuflagem de estrias e orelheiras.']}},
+{g:'tri',t:'Dado cadastral ou profissional que não confere',c:{cd:['V','Quem preencheu o formulário não era a dona nem a RT, descoberto pela consulta do CNPJ e do Coren.'],ch:['V','Razão social, endereço e CNAE diferentes da Receita, e um segundo sócio não declarado.'],ci:['V','Dois números no campo do Coren.'],cf:['V','Qualificação profissional divergente no planejamento.']}},
+{g:'tri',t:'Pedido da cliente fora do que a norma permite',c:{ch:['V','Ozonioterapia sistêmica, retal, vaginal, auricular e intramuscular, e coleta de sangue fora de posto.'],cg:['C','Pediu para não limitar o ozônio às feridas; ficou restrito à NT Anvisa 41/2026.'],cd:['V','Ozônio em ferida limitado ao que a NT 41/2026 reconhece.']}},
+{g:'tri',t:'Resposta vaga da cliente, que você precisou decidir',c:{ci:['E','"Cílios", "laser luz pulsada", vapor de ozônio e tipo de peeling decididos por você.'],cf:['E','Camuflagem de estrias tratada como micropigmentação e Prox Enzimas como aplicação de enzimas.'],cj:['E','Injetáveis num pacote genérico e peeling genérico.']}},
+{g:'pla',t:'Prazo do planejamento calculado errado',c:{cd:['E','Você corrigiu a contagem dos dias úteis.']}},
+{g:'pro',t:'Texto de outro procedimento ou de outra cliente que sobrou',c:Object.assign(all('Nenhum nome ou cidade de outra cliente nos arquivos.'),{cg:['V','Onze TCLEs autorizavam "alta frequência" na declaração final.']})},
+{g:'pro',t:'Cabeçalho ou rodapé faltando',c:Object.assign(all('Todos os documentos com cabeçalho e rodapé.'),{ce:['E','Registro de Manutenção e Receituário sem cabeçalho e rodapé, já corrigidos.'],cc:['X','Os mesmos dois documentos estavam sem cabeçalho e rodapé na pasta em apreciação. A correção ficou pronta em 08/11 e não foi gravada; gravada em 29/11.']})},
+{g:'pro',t:'Página em branco que não se apaga no Word',c:{cd:['E','Buracos causados por "manter com o próximo" em sequência, em várias entregas.'],cf:['E','A página em branco voltou na Ficha de Cadastro.']}},
+{g:'pro',t:'Formatação trocada: negrito no item inteiro, capa, logo, assinatura no meio da ficha',c:{ce:['E','Itens "Rótulo: texto" inteiros em negrito no MBP; capa, sumário e logo acertados à mão.'],cg:['E','Logo desformatada no cabeçalho e data, hora e assinatura no meio das fichas.'],cb:['E','A tabela final do TCLE de fios foi refeita à mão por você e virou o padrão.']}},
+{g:'pro',t:'Tabela final do TCLE fora do padrão de 6 colunas',c:Object.assign(all('Tabela final no padrão.'),{ce:['X','Onze TCLEs com a tabela antiga de 4 colunas.'],cc:['X','Vinte e dois TCLEs com a tabela antiga de 4 colunas, corrigidos em 29/11.'],cg:['E','TCLEs com a tabela antiga, corrigidos em 25/11.']})},
+{g:'pro',t:'Caixa de marcação com o texto na fonte errada',c:Object.assign(all('Caixas em MS Gothic e texto em Times New Roman.'),{cc:['X','Em 28 documentos o texto ao lado da caixa estava em MS Gothic, corrigidos em 29/11.'],cb:['X','Duas linhas por TCLE com a caixa em Times New Roman, efeito leve.'],ca:['X','Duas linhas por TCLE com a caixa em Times New Roman, efeito leve.'],cg:['E','Símbolos estranhos nas caixas, corrigidos em 25/11.']})},
+{g:'pro',t:'Travessão no texto',c:all('Nenhum travessão nos arquivos.')},
+{g:'rev',t:'Conteúdo clínico desatualizado ou incompleto',c:{cg:['C','Implanon com 3 anos, DIU sem Mirena e Kyleena, sem toque bimanual e sem USG.']}},
+{g:'rev',t:'Norma de outro conselho ou quem executa errado',c:{cg:['C','"Enfermeira executante" em procedimentos de outras profissionais.'],ce:['E','Toxina para hiperidrose retirada, por restrição à biomédica.'],cf:['V','Normas de outros conselhos trocadas pelas do CFBM na revisão.']}},
+{g:'rev',t:'Referência com link pirata ou de busca',c:Object.assign(all('Nenhum link pirata ou de busca do Google.'),{cg:['V','Livro com link de cópia pirata e referência de autor vetado.']})},
+{g:'ent',t:'Documento citado com nome que não existe na pasta',c:{cg:['V','Termos citavam um "Termo de Autorização de Uso de Imagem e Voz" que não estava na pasta.'],cf:['O','O termo citado existe com esse nome na pasta.']}},
+{g:'pla',t:'Uso do equipamento fora das indicações do manual registrado',c:{cg:['E','O manual V1.3 do Adorned não traz a região íntima nas indicações, e o aplicador íntimo do Ultramed MPT é só para pele. Conferido em 02/12, a partir da sua pergunta.']}},
+{g:'pro',t:'Termo próprio da cliente reescrito sem manter o texto e a prática dela',c:{cg:['C','O TCLE de ninfomodelação ganhou cuidados sem fonte e perdeu o laser e o LED do acompanhamento. Refeito com o texto dela em 02 e 03/12.']}},
+{g:'ent',t:'Arquivo sobrescrito ou com nome antigo na pasta de entrega',c:{cg:['V','O modelo de protocolo estava sobrescrito pelo protocolo curto, e dois PDFs de microagulhamento com nome antigo iam para a impressão. Retirados em 03/12.']}},
+{g:'ent',t:'Áudio ou mensagem da cliente que demorou a entrar',c:{cd:['E','O áudio não foi transcrito de início, e você precisou cobrar.']}}
+];
+const tot={E:0,C:0,V:0,X:0,O:0};F.forEach(r=>Object.values(r.c).forEach(v=>tot[v[0]]++));
+const fails=F.filter(r=>Object.values(r.c).some(v=>v[0]!=='O'));
+const rep=fails.filter(r=>Object.values(r.c).filter(v=>v[0]!=='O').length>1).length;
+const caught=tot.E+tot.C+tot.V+tot.X;
+document.getElementById('figs').innerHTML=[[10,'pastas analisadas'],[fails.length,'tipos de falha'],[rep,'se repetiram em mais de uma pasta'],[tot.E,'achados por você'],[tot.C,'achados pela cliente'],[tot.X,'passaram sem ninguém ver',1]].map(f=>`<div class="fg${f[2]?' hot':''}"><b>${f[0]}</b><span>${esc(f[1])}</span></div>`).join('');
+document.getElementById('legend').innerHTML=Object.entries(M).map(([k,v])=>`<span><b class="${k}">${v[0]}</b>${esc(v[1])}</span>`).join('');
+document.getElementById('mhead').innerHTML='<th>Tipo de falha</th>'+P.map(p=>`<th class="p">${esc(p[1].split(' ')[0])}<small>${esc(p[2])}</small></th>`).join('');
+let last='';const mb=document.getElementById('mbody');
+mb.innerHTML=F.map((r,i)=>{let h='';if(r.g!==last){last=r.g;h=`<tr class="g"><td colspan="${P.length+1}">${esc(G[r.g])}</td></tr>`}
+return h+`<tr><td class="t">${esc(r.t)}</td>`+P.map(p=>{const v=r.c[p[0]];return v?`<td><button class="mk ${v[0]}" data-r="${i}" data-p="${p[0]}" aria-pressed="false" aria-label="${esc(M[v[0]][1]+', '+p[1])}">${M[v[0]][0]}</button></td>`:'<td></td>'}).join('')+'</tr>'}).join('');
+const cell=document.getElementById('cell');
+mb.addEventListener('click',e=>{const b=e.target.closest('.mk');if(!b)return;mb.querySelectorAll('.mk').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');const r=F[+b.dataset.r],v=r.c[b.dataset.p],p=P.find(x=>x[0]===b.dataset.p);cell.innerHTML=`<b>${esc(p[1])}</b> · ${esc(r.t)} · <span class="${v[0]==='X'?'C':v[0]}">${esc(M[v[0]][1])}</span><br>${esc(v[1])}`});
+
+const T=[['Cliente A',0,15],['Cliente B',0,14],['Cliente C',0,14],['Cliente D',1,13],['Cliente E',0,14],['Cliente F',6,7],['Cliente G',0,8]];
+const mx=18;document.getElementById('rows').innerHTML=T.map(t=>`<div class="r"><span>${esc(t[0])}</span><div class="trk"><i class="a" style="left:0;width:${t[1]/mx*100}%"></i><i class="b" style="left:${t[1]/mx*100}%;width:${t[2]/mx*100}%"></i><span class="lim" style="left:${15/mx*100}%"></span></div><span class="n">${t[1]+t[2]} du</span></div>`).join('');
+const triP=new Set(F.filter(r=>r.g==='tri').flatMap(r=>Object.keys(r.c))).size;
+document.getElementById('find').innerHTML=[
+`<b>A Cliente G não foi exceção.</b> Dos ${fails.length} tipos de falha, ${rep} aparecem em mais de uma pasta. A tabela final do TCLE e as caixas de marcação, que você apontou na Cliente G em 25/11, estão também em pastas de outubro e novembro que ninguém reclamou.`,
+`<b>Quem segura a qualidade hoje é você no fim e a cliente depois.</b> De ${caught} achados, ${tot.E} foram seus e ${tot.C} da cliente. A forma do documento, como página em branco, negrito e logo, só foi pega por você.`,
+`<b>Uma correção ficou parada três semanas na pasta da Cliente C.</b> Os dois documentos sem cabeçalho e rodapé foram corrigidos em 08/11, a gravação ficou à espera do seu ok e o assunto não voltou. Foi gravada em 29/11, junto com as 22 TCLEs e as caixas. É a falha que um registro de não conformidade evita.`,
+`<b>O prazo é cumprido.</b> As sete pastas com PDF ficaram prontas entre 8 e 15 dias úteis, e o planejamento sai no mesmo dia ou no seguinte. A Cliente F levou 6 dias úteis no planejamento porque esperava respostas dela.`,
+`<b>A triagem é a etapa que atinge mais pastas.</b> Em ${triP} das dez, alguma informação faltou, veio errada ou chegou depois por WhatsApp e áudio, com a produção andando. As falhas de produção são mais numerosas, mas quase todas de forma, e já têm correção conhecida.`,
+`<b>O que já virou regra funciona.</b> Travessão, nome de outra cliente e link pirata, que viraram checagem em outubro, não apareceram em nenhuma das seis pastas varridas.`].map(s=>`<p>${s}</p>`).join('');
+
+const S=[
+{z:0,n:'Landing page e compra',s:'pasta-sanitaria',g:null,
+h:['Página com 4 etapas, 3 versões (digital, P&B e colorida) e checkout na Cakto.','Prazo de até 15 dias úteis após o formulário completo; pendências suspendem a contagem.','1 revisão incluída, pedida em até 3 dias úteis após a entrega.'],
+f:['A etapa do planejamento, que sai em 1 a 2 dias úteis, não aparece na página, e a cliente não sabe o que esperar nesse meio tempo.','O plano digital diz "Google Drive ou OneDrive" e o FAQ fala só do Drive.','Selos "50+ clientes satisfeitos" e "4,9/5 estrelas" sem uma pesquisa que os sustente.','O e-mail de boas-vindas promete "segurança jurídica e sanitária" e "conformidade com as normas da Anvisa", o que o FAQ e o capítulo 2 do manual não prometem.','Três regras de ajuste diferentes: a qualquer tempo no e-mail de boas-vindas, 1 revisão em 3 dias úteis na página e prazo variável com aprovação automática no e-mail de apreciação.','A descrição de autoria ainda diz "HUB TreinaVISA de Educação Sanitária", e o manual 3.0 mudou para hub de soluções sanitárias.'],
+m:['Uma linha do tempo na página: compra, formulário, planejamento em até 2 dias úteis, pasta em até 15, apreciação em 3, entrega.','Uma regra única de ajuste e de prazo, com o mesmo texto na página, nos e-mails e nos termos de contratação.','Selos só com número medido pela pesquisa de satisfação.'],
+k:'Tempo entre a compra e o formulário completo',o:'Landing page, e-mails do PastaVISA'},
+{z:0,n:'Triagem',s:'forms.app',g:'tri',
+h:['Formulário único no forms.app, com 33 campos e 6 de foto, quase todos em texto livre.','Pede número de registro na Anvisa dos aparelhos e CNPJ dos terceirizados, que a cliente raramente tem à mão.','Não pergunta quem executa cada serviço, nem vias, regiões e produtos.'],
+f:null,
+m:['Formulário próprio, fora do forms.app, aberto por um link que já vem da compra.','Cadastro puxado pelo CNPJ e aparelhos buscados na consulta Anvisa do InspecVISA.','Serviços em linhas: eu realizo, com, quem faz.','Rascunho salvo a cada campo, e lembretes para quem não terminou.','Detalhes na tabela e na seção do formulário próprio, abaixo.'],
+k:'Dias entre a compra e o formulário completo; pastas com informação nova depois do planejamento',o:'Formulário próprio ligado ao PastaVISA e ao InspecVISA'},
+{z:0,n:'Planejamento',s:'1 dia útil',g:'pla',
+h:['Documentos em elaboração montado no PastaVISA e revisado com a skill de planejamento.','Sai no mesmo dia ou no seguinte, com o cronograma.','Vai anexado ao e-mail de boas-vindas.'],
+f:null,
+m:['O e-mail pede o aceite por escrito: "a lista de serviços está completa?". O aceite congela o escopo, e o que vier depois é mudança de escopo, com prazo novo.','O app calcula o prazo pelos feriados nacionais, em vez da conta à mão.','Cada termo ambíguo decidido por você fica anotado no planejamento.'],
+k:'Mudanças de escopo depois do aceite',o:'PastaVISA, e-mail de boas-vindas'},
+{z:1,n:'Produção no PastaVISA',s:'templates e transplante',g:'pro',
+h:['O PastaVISA gera os documentos a partir dos templates, troca logo, cabeçalho e rodapé e roda uma varredura de travessão, variáveis, termos genéricos e normas fora do cadastro.','Depois, na revisão comigo, o corpo revisado de uma pasta parecida é transplantado para a casca da cliente nova.'],
+f:null,
+m:['Levar para a varredura do app as checagens que hoje só existem nas skills.','O app só deixa a pasta passar para apreciação com a varredura zerada ou com cada alerta justificado.','No transplante, conferir sempre o nome do procedimento de origem e o cabeçalho de cada seção.'],
+k:'Alertas da varredura por pasta',o:'PastaVISA, tela Varredura'},
+{z:1,n:'Revisão técnica',s:'conteúdo e norma',g:'rev',
+h:['Normas conferidas na base visa-legislacao, que está na versão 1.0.43.','Bula, nota técnica e resolução de conselho abertas quando lembramos de abrir.'],
+f:null,
+m:['Checklist por procedimento: bula ou nota técnica aberta na data, quem executa, conselho, vias e regiões.','Cada fonte clínica anotada com a data em que foi conferida.'],
+k:'Pedidos técnicos da cliente na apreciação',o:'Checklist de revisão técnica'},
+{z:1,n:'Liberação',s:'você aprova',g:null,
+h:['Você confere a pasta no Word, gera os PDFs e atualiza os sumários.','Não há registro escrito do que foi conferido.'],
+f:['As falhas de forma escaparam aqui em outubro e novembro, e só foram vistas depois.'],
+m:['Checklist de liberação curto dentro do PastaVISA, marcado antes de mudar a etapa para apreciação.','Inclui as pendências abertas: nenhuma correção pronta pode ficar sem gravar.'],
+k:'Falhas que chegaram à cliente',o:'PastaVISA, resumo da pasta'},
+{z:2,n:'Apreciação e ajustes',s:'OneDrive, só leitura',g:'ent',
+h:['E-mail com link do OneDrive só para visualização, senha e prazo.','Sem retorno no prazo, a pasta é considerada aprovada.'],
+f:['A Cliente G apontou 10 pontos técnicos na primeira leitura.','A correção da Cliente C ficou parada nesta etapa de 08/11 a 29/11.'],
+m:['Cada pedido da cliente vira uma linha: pedido, tipo (erro nosso, mudança de escopo ou pedido contra norma), resposta e data.','O erro nosso vira não conformidade, com causa e correção no template.'],
+k:'Pedidos de ajuste por erro nosso',o:'PastaVISA, registro da apreciação'},
+{z:2,n:'Entrega e impressão',s:'Drive e gráfica',g:null,
+h:['DOCX e PDF no Google Drive, e-mail de entrega e botão no InspecVISA.','O PastaVISA conta páginas e custo de cada impressão e marca o dia da impressão.','Rastreio pelo WhatsApp.'],
+f:null,
+m:['Antes de imprimir a pasta toda, abrir no Word um documento de cada tipo e conferir logo, cabeçalho e caixas.'],
+k:'Reimpressões por erro',o:'PastaVISA, tela Impressões'},
+{z:3,n:'Pós-venda',s:'quase nada hoje',g:null,
+h:['O serviço termina no e-mail de entrega.','A Atualização de Pasta aparece no FAQ, sem preço.','O PastaVISA apaga a pasta 30 dias depois de concluída.'],
+f:['Nenhuma pesquisa de satisfação e nenhum pedido de depoimento, embora o formulário já peça a autorização de prova social.','A Cliente H marcou "quero me blindar agora" para a Consultoria 360º, e não existe rotina para esse contato.','Quando uma norma ou bula muda, como o Implanon para 5 anos e a NT 41/2026, as pastas já entregues não são avisadas.'],
+m:['7 dias após a entrega: pesquisa de 4 perguntas e pedido de depoimento a quem autorizou.','Contato em 2 dias úteis com quem marcou interesse na Consultoria 360º.','Quando a base visa-legislacao mudar uma norma citada, listar as clientes afetadas e oferecer a atualização.','Aos 22 meses, lembrete de revisão dos POPs, que saem com revisão em 2 anos, com oferta de atualização.','Guardar além dos 30 dias só o registro da qualidade: planejamento aceito, checklist de liberação e não conformidades.'],
+k:'Nota da pesquisa e atualizações vendidas',o:'PastaVISA e Central TreinaVISA'}
+];
+const ZN=[['Entrada','#244A9B'],['Produção','#3563E9'],['Entrega','#B8226A'],['Depois','#0B1F3A']];
+const route=document.getElementById('route');
+route.innerHTML=ZN.map((z,i)=>{const c=S.filter(s=>s.z===i).length,st=S.findIndex(s=>s.z===i)+1;return `<div class="zone" style="grid-column:${st}/span ${c};background:${z[1]}">${z[0]}</div>`}).join('')+S.map((s,i)=>{const n=s.g?F.filter(r=>r.g===s.g&&Object.values(r.c).some(v=>v[0]!=='O')).length:(s.f?s.f.length:0);return `<button class="st" data-i="${i}" aria-pressed="false">${esc(s.n)}<small>${esc(s.s)}</small>${n?`<em>${n}</em>`:''}</button>`}).join('');
+const det=document.getElementById('det');
+const li=a=>'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
+const show=i=>{const s=S[i];route.querySelectorAll('.st').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==i?'true':'false'));
+const fl=s.g?F.filter(r=>r.g===s.g).flatMap(r=>Object.entries(r.c).filter(([k,v])=>v[0]!=='O').map(([k,v])=>`${P.find(p=>p[0]===k)[1].split(' ')[0]}: ${v[1]}`)):(s.f||[]);
+det.innerHTML=`<h3>${esc(s.n)}</h3><dl><dt>Como é hoje</dt><dd>${li(s.h)}</dd><dt>O que muda</dt><dd>${li(s.m)}</dd><dt>Indicador</dt><dd>${esc(s.k)}</dd><dt>Onde fica</dt><dd>${esc(s.o)}</dd></dl><dl><dt>O que falhou</dt><dd>${fl.length?li(fl):'Nada registrado nesta amostra.'}</dd></dl>`;try{localStorage.setItem('sgq2-st',i)}catch(e){}};
+route.addEventListener('click',e=>{const b=e.target.closest('.st');if(b)show(+b.dataset.i)});
+let st0=1;try{const v=localStorage.getItem('sgq2-st');if(v!==null&&S[+v])st0=+v}catch(e){}show(st0);
+
+const TG={m:['Manter','m'],s:['Simplificar','s'],t:['Tirar','x'],n:['Novo','n']};
+const FM=[
+['Nome, telefone, e-mail e endereço','m','Manter','Dados básicos, sem problema nas respostas.'],
+['Versão da pasta escolhida','m','Manter, ou puxar da compra na Cakto','A versão já vem do pedido.'],
+['Atividade comercial','m','Manter as opções do forms (ILPI, clínica ou centro de estética, salão ou estúdio, consultório de saúde, clínica de saúde em geral) e acrescentar "outra", para escrever','Abre as perguntas certas: embelezamento não vê serviços de saúde.'],
+['Especialidade e número do conselho','s','Conselho, número e UF em campos separados, para cada profissional','Na Cliente I vieram dois números no mesmo campo.'],
+['Descreva todos os serviços','s','Uma linha por serviço: eu realizo [busca no catálogo do acervo] com [aparelho ou produto] e quem faz é [pessoa da equipe], com a opção "outro"','Respostas como "cílios" ou "peeling" obrigavam você a decidir.'],
+['Referências acadêmicas da técnica','t','Tirar','Ninguém responde, e as referências são escolha sua.'],
+['Já está em funcionamento','m','Manter',''],
+['Razão social, nome fantasia, CNPJ e inscrição municipal','s','CNPJ primeiro; razão social, nome fantasia e endereço vêm preenchidos para ela confirmar ou corrigir. Inscrição municipal sai','Na Cliente H, razão social, endereço e CNAE não batiam.'],
+['Horário de funcionamento','m','Manter',''],
+['Descreva seu estabelecimento','s','Caixas para marcar os ambientes que existem, número de salas e um campo livre para descrever do jeito dela','O memorial do MBP sai daqui, e muitas preferem escrever.'],
+['Equipamentos com número de registro na Anvisa','s','Busca pelo nome, marca ou número na consulta Anvisa do InspecVISA, ou foto da etiqueta, que o sistema lê. Se não achar, ela escreve','A cliente raramente sabe o número; a foto resolve.'],
+['Funcionários com conselho, carga horária e vínculo','s','Primeiro, uma pergunta: trabalha sozinha, tem equipe ou é administradora. Só quem tem equipe ou administra cadastra as pessoas e marca quem faz cada serviço','Quem trabalha sozinha não repete o nome em cada serviço.'],
+['Terceirizados com razão social e CNPJ','s','Nome e CNPJ de cada empresa; a razão social vem do CNPJ','Muitas deixam esse campo em branco hoje.'],
+['Abrigo de resíduos, DML e esterilização','m','Manter, em escolha única',''],
+['Fotos I, II, III e IIII, mais DML e abrigo','s','Um campo por ambiente, várias fotos em cada. Obrigatórias para enviar; em obra, vale o projeto arquitetônico ou 3D','Sem fotos não há memorial descritivo. Na Cliente H, as fotos nunca chegaram.'],
+['Logo','m','Manter',''],
+['Plataforma da pasta digital','t','Tirar, porque a entrega é sempre pelo Drive','A Cliente I escolheu OneDrive.'],
+['Já adquiriu a Consultoria 360º','m','Manter, e quem marcar interesse recebe contato em 2 dias úteis','A Cliente H marcou e não houve rotina.'],
+['Informações adicionais e termos','s','Manter os dois termos com o texto atual, com aceite e rubrica feita com o dedo','No termo de contratação, o item 9 ainda cita a Hotmart; no protótipo já está Cakto.'],
+['Quem está preenchendo','n','Nome e vínculo com o estabelecimento','Na Cliente D quem preencheu não era a dona nem a RT.'],
+['Injetáveis e ozônio','n','Vias, regiões e produtos de cada um','Cliente H e Cliente G declararam vias fora da NT 41/2026.'],
+['Refrigerador','n','Tem? O que guarda?','Decide a planilha de temperatura e o POP do refrigerador.'],
+['Serviços dos próximos 6 meses','n','Lista do que vai começar a fazer','Evita a mudança de escopo durante a produção, como o preenchimento na Cliente E.']
+];
+document.getElementById('fbody').innerHTML=FM.map(r=>`<tr><td data-l="Campo">${esc(r[0])}</td><td data-l="Proposta"><span class="tag ${TG[r[1]][1]}">${TG[r[1]][0]}</span>${['Manter','Tirar'].includes(r[2])?'':' '+esc(r[2])}</td><td data-l="Por quê">${esc(r[3]||'')}</td></tr>`).join('');
+
+
+const FL=[['1','Cadastro','CNPJ puxa razão social, nome fantasia e endereço para ela conferir. Sem CNPJ, ela escreve. Atividade com as opções do forms e "outra". Se está em obra, muda a etapa de fotos.'],['2','Quem atende','Uma pergunta: trabalha sozinha, tem equipe ou é administradora. Sozinha, o nome vai sozinho para todos os serviços.'],['3','Aparelhos','Busca na consulta Anvisa do InspecVISA ou foto da etiqueta. Alugado ou emprestado pede nome e CNPJ da empresa.'],['4','Serviços','Cada serviço com região, via e produto, aparelho e, se houver equipe, quem faz.'],['5','Estrutura','Caixas para marcar os ambientes e um campo livre para descrever do jeito dela. DML, resíduos, esterilização, geladeira e terceirizados.'],['6','Fotos','Obrigatórias: fachada, salas, banheiro e, quando existem, DML e abrigo. Em obra, projeto arquitetônico ou 3D no lugar.'],['7','Termos e rubrica','Termos de contratação e autorização de uso institucional, com aceite e rubrica feita com o dedo.'],['8','Envio','Resumo e pendências. Fotos, logo, termos e rubrica travam o envio; o resto vai como pendência.']];
+document.getElementById('flow').innerHTML=FL.map((f,i)=>`<div class="fl${i===0||i===7?' k':''}"><i>${f[0]}</i><b>${esc(f[1])}</b><small>${esc(f[2])}</small></div>`).join('');
+const SRC=[['Nome, e-mail, telefone, versão','Pedido na Cakto','Ela digita'],['Razão social, nome fantasia, endereço, CNAE, sócios','CNPJ pela BrasilAPI, com um segundo serviço de reserva','Ela digita, e você confere depois'],['Razão social dos terceirizados','CNPJ, pelo mesmo serviço','Fica só o nome'],['Aparelho, titular e registro','Consulta Anvisa que já existe no InspecVISA, atualizada de tempos em tempos','Ela escreve o nome e a marca, e manda a foto da etiqueta'],['Serviços','Catálogo de procedimentos do acervo PastaVISA','Opção "outro", em texto livre'],['Normas que se aplicam','Banco visa-legislacao','Pesquisa no planejamento, como hoje']];
+document.getElementById('srcb').innerHTML=SRC.map(r=>`<tr><td data-l="Dado"><b>${esc(r[0])}</b></td><td data-l="Fonte">${esc(r[1])}</td><td data-l="Se falhar">${esc(r[2])}</td></tr>`).join('');
+const CHK=['Serviço sem região.','Aparelho alugado ou emprestado sem nome ou CNPJ da empresa.','Fotos obrigatórias, logo, termos ou rubrica faltando, que travam o envio.','Aparelho cadastrado que nenhum serviço usa.','CNPJ, endereço ou CNAE diferentes do que ela declarou.','Via ou região de ozônio fora da NT Anvisa 41/2026.','Procedimento que pede atenção para a profissão de quem executa, avisado só a você.','Quem preencheu cada bloco.'];
+document.getElementById('chk').innerHTML=CHK.map(x=>`<li>${esc(x)}</li>`).join('');
+const REC=[['Link vindo da compra, sem senha','Ela não digita de novo o que já informou e sempre volta ao ponto certo','Primeira'],['Rascunho salvo a cada campo, online, para continuar depois de qualquer aparelho','Clientes relatam que perdem o que preencheram','Primeira'],['Barra de progresso com tempo estimado por bloco','Reduz a sensação de formulário enorme','Primeira'],['Envio parcial com lista de pendências','O prazo começa com o essencial, e o resto vem depois sem travar','Primeira'],['Lembretes por WhatsApp e e-mail no 1º, 3º e 5º dia','Encurta o tempo entre a compra e o envio','Primeira'],['Convidar sócia ou secretária para um bloco','Divide o trabalho e registra quem respondeu','Primeira'],['Leitura automática da etiqueta do aparelho','Tira a digitação do registro','Segunda'],['Página de acompanhamento com as etapas da pasta','Responde ao "quando vai chegar?" antes de ela perguntar','Segunda']];
+document.getElementById('recb').innerHTML=REC.map(r=>`<tr><td data-l="Recurso"><b>${esc(r[0])}</b></td><td data-l="Resolve">${esc(r[1])}</td><td data-l="Etapa"><span class="tag ${r[2]==='Primeira'?'s':'m'}">${r[2]}</span></td></tr>`).join('');
+const CT=['Construir e manter custa: por isso a primeira etapa fica só com o que mais pesa hoje.','Os serviços de CNPJ e a base da Anvisa podem sair do ar ou atrasar: o preenchimento manual existe sempre.','Fotos e dados de sócios pedem cuidado com a LGPD: termo aceito no próprio formulário e prazo de guarda definido.','Obrigatório só o que trava o planejamento; o resto pode vir como pendência.','Nenhum formulário pega tudo: o planejamento continua voltando para a cliente com a pergunta "falta algum serviço?".'];
+document.getElementById('contra').innerHTML=CT.map(x=>`<li>${esc(x)}</li>`).join('');
+
+const PV1=['Etapas da pasta: produção, apreciação, revisão, impressão e entregue.','Datas do projeto, da apreciação e da entrega lidas do planejamento.','Respostas do forms.app e o planejamento montado dentro do app.','Varredura de travessão, variáveis, termos genéricos, estrutura do DOCX e normas fora do cadastro.','E-mails para a cliente enviados de dentro da pasta, com registro do envio.','Páginas e custo de cada impressão, com a franquia da impressora.','Histórico de versões dos templates.'];
+const PV2=['Cabeçalho e rodapé conferidos seção por seção.','Tabela final do TCLE no padrão de 6 colunas.','Caixa de marcação em MS Gothic e texto em Times New Roman.','Item "Rótulo: texto" inteiro em negrito.','"Manter com o próximo" em sequência, que gera página em branco.','Nome, cidade ou telefone de outra cliente.','Documento citado sem arquivo na pasta.','Dois arquivos com o mesmo conteúdo e nomes diferentes.','Arquivo na pasta de entrega que não está no Guia de Utilização, como nome antigo ou duplicado.','Documento alterado depois da entrega sem a cópia correspondente no Drive da cliente.','Link pirata ou de busca do Google.','Registro de não conformidade e dos pedidos da apreciação.','Checklist de liberação que trava a mudança de etapa.','Pergunta de satisfação e aviso de norma alterada para pastas entregues.','A lista de alertas da varredura é de 04/10 e as regras do planejamento copiadas no app são de 13/10; as skills mudaram depois.'];
+document.getElementById('pv1').innerHTML=PV1.map(x=>`<li>${esc(x)}</li>`).join('');
+document.getElementById('pv2').innerHTML=PV2.map(x=>`<li>${esc(x)}</li>`).join('');
+
+const K=[['Pastas no prazo de 15 dias úteis','7 de 7','Meta: todas'],['Falhas que chegaram à cliente','3 pastas','Cliente C, Cliente E e Cliente G. Meta: nenhuma'],['Achados antes de você ou da cliente',Math.round(tot.V/caught*100)+'%','Hoje só a revisão pega. Meta: 80%'],['Pedidos de ajuste por erro nosso','10 na Cliente G','Meta: até 2 por pasta'],['Informação nova depois do planejamento','5 de 10','Meta: 1 em 10'],['Satisfação da cliente','sem medida','Pesquisa a partir de dezembro. Meta: nota 9']];
+document.getElementById('kpis').innerHTML=K.map(k=>`<div class="kp"><small>${esc(k[0])}</small><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('');
+
+const RK=[['Correção pronta que não chega à pasta','Cliente C','Média','Alto','Registro de não conformidade com situação, conferido na liberação'],['Conteúdo clínico desatualizado','Cliente G','Alta','Alto','Revisão técnica com fonte e data'],['Texto ou formato herdado do modelo','Cliente G, Cliente E, Cliente C','Alta','Alto','Checagens na varredura do PastaVISA'],['Informação da cliente depois do planejamento','5 pastas','Alta','Médio','Triagem nova e aceite do planejamento'],['Toda a produção depende de você','Todas','Alta','Alto','Checklists escritos e etapa travada no app'],['Promessa dos e-mails diferente da página e do manual','E-mails','Média','Médio','Texto único de prazo, ajuste e escopo'],['Norma muda depois da entrega','Pastas entregues','Média','Médio','Aviso pela base visa-legislacao'],['Registro some com a pasta em 30 dias','PastaVISA','Média','Baixo','Guardar só o registro da qualidade'],['Pasta de trabalho e pasta da cliente no Drive diferentes depois de uma correção','Cliente G','Alta','Médio','Toda correção depois da entrega atualiza DOCX e PDF nas duas pastas no mesmo dia e entra no registro de alterações'],['Termo da própria cliente descaracterizado','Cliente G','Média','Alto','Quando a cliente manda termo próprio, partir do texto dela e listar as mudanças técnicas para você aprovar'],['Procedimento fora da indicação do equipamento','Cliente G','Média','Alto','No planejamento, conferir a indicação de uso no manual registrado de cada equipamento e decidir com a cliente antes de produzir']];
+document.getElementById('rbody').innerHTML=RK.map(r=>`<tr><td data-l="Risco"><b>${esc(r[0])}</b></td><td data-l="Onde">${esc(r[1])}</td><td data-l="Chance">${esc(r[2])}</td><td data-l="Impacto">${esc(r[3])}</td><td data-l="Ação">${esc(r[4])}</td></tr>`).join('');
+const OP=['Mostrar na página que o planejamento sai em até 2 dias úteis, que é um diferencial real.','Vender a Atualização de Pasta no pós-venda, puxada pela mudança de norma e pelos 22 meses.','Converter em Consultoria 360º quem marca interesse no formulário.','Ter depoimentos e nota de satisfação medidos para a prova social.','Transformar cada regra das skills em checagem do app, para depender menos da sua conferência final.'];
+document.getElementById('opps').innerHTML=OP.map(x=>`<li>${esc(x)}</li>`).join('');
+
+const RD=[['Fase 1','dezembro de 2026',['Correção da Cliente C gravada em 29/11; a Cliente E fica como está, porque a pasta está fechada','Política e escopo','Registro de não conformidade e dos pedidos da apreciação','Checklist de liberação']],['Fase 2','janeiro de 2027',['Formulário próprio, primeira etapa','Aceite do planejamento no e-mail de boas-vindas','Página e e-mails com a mesma regra de prazo e ajuste']],['Fase 3','fevereiro e março de 2027',['Checagens novas na varredura do PastaVISA','Registro e checklist dentro do app','Painel dos seis indicadores']],['Fase 4','abril e maio de 2027',['Formulário próprio, segunda etapa: leitura da etiqueta e página de acompanhamento','Pesquisa de satisfação e depoimentos','Aviso de norma alterada e lembrete dos 22 meses','Auditoria interna e análise crítica']]];
+document.getElementById('road').innerHTML=RD.map(r=>`<div class="ph"><h3>${r[0]}</h3><p>${esc(r[1])}</p>${li(r[2])}</div>`).join('');
+
+const DOCS=['Política da qualidade, escopo e compromisso ético','Mapa do processo da pasta personalizada','Especificação do formulário próprio','Modelo de aceite do planejamento','Procedimento de produção e transplante','Checklist de revisão técnica','Checklist de liberação','Registro de não conformidade e ação corretiva','Registro dos pedidos da apreciação','Matriz de riscos e oportunidades','Painel de indicadores','Pesquisa de satisfação','Rotina de pós-venda e aviso de norma','Critérios para provedores externos, IA inclusa','Lista mestra de documentos','Programa de auditoria interna e ata de análise crítica'];
+let done={};try{done=JSON.parse(localStorage.getItem('sgq2-docs')||'{}')}catch(e){}
+const ul=document.getElementById('docs');
+ul.innerHTML=DOCS.map((d,i)=>`<li><label><input type="checkbox" id="doc${i}" ${done[i]?'checked':''}><span>${esc(d)}</span></label></li>`).join('');
+ul.addEventListener('change',e=>{const m=e.target.id.match(/doc(\d+)/);if(!m)return;done[m[1]]=e.target.checked;try{localStorage.setItem('sgq2-docs',JSON.stringify(done))}catch(x){}});
+
+const LB={ok:['Atende','m'],par:['Parcial','s'],no:['Falta','x']};
+const D=[['4.1 e 4.2','Contexto e partes interessadas','par','Registro escrito, com tecnologias digitais e clima, reforçados na edição de 2026'],['4.3','Escopo','par','Declaração de escopo assinada'],['4.4','Processos','par','Mapa formal com entradas, saídas, controles e indicadores'],['5.1','Liderança, cultura da qualidade e ética','par','Compromisso escrito'],['5.2','Política da qualidade','no','Política datada e comunicada às clientes'],['5.3','Papéis','ok','Registrar o papel e os limites do apoio por IA'],['6.1','Riscos','no','Matriz com ação e prazo'],['6.1','Oportunidades, tratadas à parte','no','Registro com ação e avaliação'],['6.2','Objetivos da qualidade','no','Metas ligadas aos indicadores'],['6.3','Planejamento de mudanças','par','Regra para mudar template e pastas abertas'],['7.1.6','Conhecimento organizacional','ok','Acervo, skills e visa-legislacao; manter'],['7.5','Informação documentada','par','Lista mestra e retenção do registro além dos 30 dias'],['8.2','Requisitos da cliente','par','Triagem revisada e aceite do planejamento'],['8.3','Projeto da pasta','par','Verificação e validação registradas'],['8.4','Provedores externos','no','Critérios para IA, forms.app, Cakto, Drive e gráfica'],['8.5','Produção controlada','par','Checagens no PastaVISA'],['8.6','Liberação','par','Checklist que trava a etapa'],['8.7','Saída não conforme','no','Registro de não conformidade'],['9.1.2','Satisfação da cliente','no','Pesquisa após a entrega'],['9.1.3','Análise de indicadores','no','Painel'],['9.2','Auditoria interna','no','Uma por ano'],['9.3','Análise crítica','par','Reunião semestral com ata'],['10.2 e 10.3','Ação corretiva e melhoria','par','Registrar causa e verificar eficácia; hoje a correção vira regra, mas a pendência da Cliente C mostra que falta o acompanhamento']];
+document.getElementById('dbody').innerHTML=D.map(r=>`<tr><td data-l="Cláusula">${esc(r[0])}</td><td data-l="Requisito"><b>${esc(r[1])}</b></td><td data-l="Situação"><span class="tag ${LB[r[2]][1]}">${LB[r[2]][0]}</span></td><td data-l="O que falta">${esc(r[3])}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulário da Pasta Personalizada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, formulário calmo para a cliente preencher no celular
+   IDEA uma conversa em etapas: cada tela tem um assunto, poucas perguntas, ajuda curta
+   PICTURE a etapa atual em cartões brancos sobre fundo azul muito claro, com etapas nomeadas no topo
+   COLOUR fundo #F3F7FD, cartões brancos, navy #0B1F3A, azul TreinaVISA #244A9B, rosa #E2408C só nas ações
+   TYPE Sora + Source Sans 3 (Manual de Marca 3.0), corpo 17px
+   LAYOUT coluna de 640px; etapas no topo; botão principal preso embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#F3F7FD,#07182E);--card:light-dark(#FFFFFF,#0D2240);--ink:light-dark(#0B1F3A,#EEF4FF);--mut:light-dark(#4A5D7E,#AFC0DA);--azul:light-dark(#244A9B,#93B2F7);--azulbg:light-dark(#EAF1FC,#16305A);--line:light-dark(#D5E0F0,#2A4470);--rosa:light-dark(#E2408C,#F0609F);--rosat:light-dark(#B8226A,#F58BBB);--ok:light-dark(#1E7A46,#74D9A0);--okbg:light-dark(#E9F7EF,#123B29);--err:light-dark(#B42318,#FF9C93);--errbg:light-dark(#FDEEEC,#3E1A1A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",Segoe UI,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Segoe UI,Arial,sans-serif;letter-spacing:-.015em;line-height:1.2;margin:0}
+h2{font-size:clamp(24px,5vw,30px)}
+h3{font-size:18px}
+p{margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px 140px}
+.brand{display:flex;justify-content:space-between;align-items:center;padding:18px 0 6px;font-size:15px;color:var(--mut)}
+.brand b{font:700 15px Sora,Arial,sans-serif;color:var(--azul)}
+.stepper{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.stepper::-webkit-scrollbar{display:none}
+.stepper button{flex:0 0 auto;border:0;background:none;cursor:pointer;padding:6px 10px 8px;border-bottom:3px solid var(--line);color:var(--mut);font:600 14px "Source Sans 3",Arial,sans-serif;white-space:nowrap}
+.stepper button.done{border-color:var(--azul);color:var(--azul)}
+.stepper button.cur{border-color:var(--rosa);color:var(--ink)}
+.head{padding:22px 0 6px}
+.head small{display:block;font-size:15px;color:var(--rosat);font-weight:700;margin-bottom:6px}
+.head p{color:var(--mut);margin-top:8px;max-width:56ch}
+.saved{font-size:14px;color:var(--ok);margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;margin-top:16px}
+.card>h3{margin-bottom:4px}
+.card>p.help{color:var(--mut);font-size:16px}
+.q{margin-top:20px}
+.q:first-child{margin-top:0}
+.card>h3+.q,.card>p.help+.q{margin-top:16px}
+.lb{display:block;font-weight:700;font-size:17px;margin-bottom:4px}
+.lb .req{color:var(--rosat);font-weight:700}
+.hint{display:block;color:var(--mut);font-size:15px;margin:0 0 8px}
+input[type=text],input[type=email],input[type=number],select,textarea{width:100%;font:17px "Source Sans 3",Arial,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:50px}
+textarea{min-height:96px;resize:vertical;line-height:1.45}
+input::placeholder,textarea::placeholder{color:light-dark(#8193B0,#7F93B5)}
+input:focus,select:focus,textarea:focus{outline:3px solid light-dark(#C9DAF8,#2D4F8A);border-color:var(--azul)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:flex-start;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;cursor:pointer;background:var(--card);line-height:1.35}
+.choice input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--azul);flex-shrink:0}
+.choice span small{display:block;color:var(--mut);font-size:15px;margin-top:2px}
+.choice:has(input:checked){border-color:var(--azul);background:var(--azubg,var(--azulbg))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:22px;padding:8px 14px;cursor:pointer;min-height:44px;background:var(--card)}
+.chips input{width:18px;height:18px;margin:0;accent-color:var(--azul)}
+.chips label:has(input:checked){border-color:var(--azul);background:var(--azulbg);font-weight:600}
+.btn{font:700 16px "Source Sans 3",Arial,sans-serif;border-radius:10px;padding:12px 18px;cursor:pointer;border:1.5px solid var(--azul);background:var(--card);color:var(--azul);min-height:50px}
+.btn.p{background:var(--rosa);border-color:var(--rosa);color:#fff}
+.btn.s{background:var(--azul);border-color:var(--azul);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.link{border:0;background:none;color:var(--azul);font:700 16px "Source Sans 3",Arial,sans-serif;cursor:pointer;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+.del{border:0;background:none;color:var(--err);font:600 15px "Source Sans 3",Arial,sans-serif;cursor:pointer;padding:6px}
+.item{border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.item .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.item .top b{font:600 16px Sora,Arial,sans-serif}
+.add{width:100%;margin-top:14px;border:1.5px dashed var(--azul);background:none;color:var(--azul);padding:14px;font:700 16px "Source Sans 3",Arial,sans-serif;border-radius:12px;cursor:pointer;min-height:52px}
+.found{background:var(--azulbg);border-radius:10px;padding:14px;margin-top:12px}
+.found dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:8px 0 0;font-size:16px}
+.found dt{color:var(--mut)}.found dd{margin:0;font-weight:600}
+.note{border-radius:10px;padding:12px 14px;margin-top:12px;font-size:16px}
+.note.i{background:var(--azulbg)}.note.w{background:var(--errbg);color:var(--err)}.note.o{background:var(--okbg);color:var(--ok)}
+.sug{border:1.5px solid var(--line);border-radius:10px;margin-top:6px;max-height:260px;overflow:auto;background:var(--card)}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:11px 14px;font:16px "Source Sans 3",Arial,sans-serif;cursor:pointer}
+.sug button:last-child{border-bottom:0}
+.sug button:hover,.sug button:focus{background:var(--azulbg)}
+.sug small{display:block;color:var(--mut);font-size:14px}
+.file{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1.5px dashed var(--line);border-radius:12px;padding:14px}
+.file input{font-size:15px;max-width:100%}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.thumbs span{font-size:14px;color:var(--ok)}
+.terms{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:15.5px;line-height:1.55;background:var(--bg)}
+.terms h4{font:600 15px Sora,Arial,sans-serif;margin:14px 0 4px}
+.terms h4:first-child{margin-top:0}
+.terms p,.terms li{margin:0 0 8px}
+.terms ul{padding-left:20px;margin:0 0 8px}
+.sig{border:1.5px solid var(--line);border-radius:12px;background:light-dark(#FFFFFF,#F4F7FC);touch-action:none;width:100%;height:170px;display:block;cursor:crosshair}
+.sum{width:100%;border-collapse:collapse;font-size:16px}
+.sum td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.sum td:first-child{color:var(--mut);width:40%}
+.chk{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.chk li{border-radius:10px;padding:10px 12px;font-size:16px}
+.chk li.bad{background:var(--errbg);color:var(--err)}.chk li.good{background:var(--okbg);color:var(--ok)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));z-index:9}
+.nav .in{max-width:640px;margin:0 auto;display:flex;gap:12px;justify-content:space-between;align-items:center}
+.nav .btn.p{flex:1;max-width:300px}
+.tst{position:relative;z-index:10}
+.tst>button{border:1.5px solid var(--line);border-radius:18px;background:var(--card);color:var(--mut);font:600 14px "Source Sans 3",Arial,sans-serif;padding:6px 12px;cursor:pointer}
+.tst .pan{position:absolute;right:0;top:40px;width:250px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;box-shadow:0 6px 20px rgba(11,31,58,.18)}
+.tst .pan small{color:var(--mut);font-size:13px}
+.resp details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:10px}
+.resp summary{padding:14px;cursor:pointer;font-weight:700}
+pre{overflow-x:auto;font-size:13px;background:var(--bg);padding:12px;margin:0 14px 14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hide{display:none!important}
+@media(max-width:520px){.two{grid-template-columns:1fr}.card{padding:18px 16px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="brand"><b>Pasta Sanitária Personalizada</b><div class="tst"><button type="button" id="tstBtn">Modo teste</button><div class="pan hide" id="pan"><small>Ferramentas só do protótipo</small><button class="btn" id="fillTest" type="button">Preencher com dados de teste</button><button class="btn" id="seeResp" type="button">Respostas de teste</button><button class="btn" id="reset" type="button">Começar de novo</button><small id="dbst">Respostas salvas neste aparelho</small></div></div></div>
+<nav class="stepper" id="stepper" aria-label="Etapas"></nav>
+<div id="view"></div>
+<section id="respView" class="hide"></section>
+</main>
+<div class="nav" id="nav"><div class="in"><button class="link" id="back" type="button">Voltar</button><button class="btn p" id="next" type="button">Continuar</button></div></div>
+
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='pasta-form-v2',RK='pasta-form-respostas';
+const ATIV=['ILPI','Clínica/Centro de Estética','Salão/Estúdio de embelezamento','Consultório de saúde','Clínica de saúde em geral, exceto odontologia','Outra'];
+const PROF=['Biomédica','Enfermeira','Esteticista','Farmacêutica','Fisioterapeuta','Médica','Cirurgiã-dentista','Nutricionista','Técnica de enfermagem','Outra'];
+const CONS={'Biomédica':'CRBM','Enfermeira':'COREN','Técnica de enfermagem':'COREN','Farmacêutica':'CRF','Fisioterapeuta':'CREFITO','Médica':'CRM','Cirurgiã-dentista':'CRO','Nutricionista':'CRN'};
+const UF='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const CAT=['Limpeza de pele','Dermaplaning','Peeling químico','Peeling físico (microdermoabrasão)','Peeling ultrassônico','Microagulhamento e drug delivery','Radiofrequência','Radiofrequência microagulhada','Ultrassom estético','HIFU (ultrassom micro e macrofocado)','Jato de plasma','LEDterapia e fotobiomodulação','Laser de túlio 1927 nm','Depilação a laser','Depilação a luz pulsada','Epilação com cera','Criolipólise','Endermoterapia e vacuoterapia','Corrente russa e eletroestimulação','Drenagem linfática','Massagem modeladora','Massagem relaxante e terapêutica','Ventosaterapia','Gessoterapia','Carboxiterapia','Hidrolipoclasia não aspirativa','Lipo enzimática','Mesoterapia e intradermoterapia','Terapia capilar','Toxina botulínica','Preenchimento com ácido hialurônico','Rinomodelação','Bioestimulador de colágeno','Skinbooster','Fios de PDO','Harmonização glútea','PEIM (escleroterapia com glicose)','Aplicação de enzimas','Coleta e processamento de PRP e PRF','Ozonioterapia','Ninfomodelação sem cortes','Clareamento íntimo','Inserção de DIU','Inserção de implante contraceptivo','Administração de medicamentos','Avaliação e tratamento de feridas','Coleta de material biológico','Consulta de enfermagem','Micropigmentação','Design de sobrancelhas','Extensão de cílios','Lash lifting','Manicure e pedicure','Auriculoterapia'];
+const SAUDE=new Set(['Microagulhamento e drug delivery','Radiofrequência microagulhada','Jato de plasma','Laser de túlio 1927 nm','Carboxiterapia','Hidrolipoclasia não aspirativa','Lipo enzimática','Mesoterapia e intradermoterapia','Toxina botulínica','Preenchimento com ácido hialurônico','Rinomodelação','Bioestimulador de colágeno','Skinbooster','Fios de PDO','Harmonização glútea','PEIM (escleroterapia com glicose)','Aplicação de enzimas','Coleta e processamento de PRP e PRF','Ozonioterapia','Ninfomodelação sem cortes','Clareamento íntimo','Inserção de DIU','Inserção de implante contraceptivo','Administração de medicamentos','Avaliação e tratamento de feridas','Coleta de material biológico','Consulta de enfermagem']);
+const EQ=[['Beauty Steam Maxx','HTM','80212489004'],['Ozion','Ibramed','10360319022'],['Plasmax','KLD','10245239018'],['Effect','HTM','80212480015'],['Stimulus Face Maxx','HTM','80212480026'],['Derma Pen G3','Alur','81676079010'],['Adorned','Probio','81405469002'],['Lupa Wood Slim','Estek','81483060012']].map(e=>({n:e[0],m:e[1],r:e[2]}));
+const AREA=['Facial','Corporal','Capilar','Íntima'];
+const VIA=['Não se aplica','Tópica','Intradérmica','Subcutânea','Intramuscular','Intravenosa','Bolsa ou insuflação (ozônio)','Outra'];
+const AMB=['Recepção ou espera','Sala de atendimento','Consultório','Banheiro','Copa','DML','Expurgo','Sala de esterilização','Abrigo de resíduos','Área externa'];
+const ST=[{id:'cad',n:'Cadastro',t:'Vamos começar pelo seu negócio',d:'Comece pelo CNPJ. Razão social, nome fantasia e endereço vêm da Receita para você só conferir.'},{id:'eq',n:'Quem atende',t:'Quem atende no espaço',d:'Se você trabalha sozinha, é só uma pergunta.'},{id:'ap',n:'Aparelhos',t:'Seus aparelhos',d:'Procure pelo nome, pela marca ou pelo número de registro. Se preferir, mande a foto da etiqueta.'},{id:'sv',n:'Serviços',t:'O que você faz',d:'Um serviço por vez, do jeito que você descreveria para uma cliente: o que é, em que região, por qual via e com qual produto.'},{id:'es',n:'Estrutura',t:'Como é o espaço',d:'Marque o que existe e, se quiser, conte do seu jeito.'},{id:'ft',n:'Fotos',t:'Fotos do espaço',d:'As fotos são o que permite escrever o memorial descritivo e os documentos do jeito que o seu espaço é.'},{id:'tm',n:'Termos',t:'Termos e assinatura',d:'Leia, marque o aceite e assine com o dedo ou o mouse.'},{id:'rv',n:'Envio',t:'Confira e envie',d:'Veja o resumo e o que ainda falta.'}];
+const blank=()=>({step:0,compra:{nome:'Cliente da compra',email:'cliente@exemplo.com',versao:'Digital + Colorida'},cad:{cnpj:'',semCnpj:false,rf:null,razao:'',fantasia:'',endereco:'',confere:'',difer:'',ativ:'',ativOutra:'',func:'',horario:''},papel:'',eu:{nome:'',prof:'',uf:'',num:''},equipe:[],aparelhos:[],servicos:[],futuros:'',est:{amb:[],salas:'',livre:'',dml:'',dmlOnde:'',res:'',ester:'',refri:'',refriO:'',coleta:'',coletaCnpj:''},terc:[],fotos:{},termos:false,autoriza:'',c360:'',rubrica:'',rubNome:'',adicionais:'',enviado:null,saved:null});
+let S;try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=blank()}
+if(window.claude?.hot?.data?.S)S=window.claude.hot.data.S;
+window.claude?.hot?.snapshot?.(()=>({S}));
+const PH={};const uid=()=>Math.random().toString(36).slice(2,8);
+const view=document.getElementById('view');
+const save=()=>{S.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}const el=document.getElementById('saved');if(el)el.textContent=savedTxt()};
+const savedTxt=()=>S.saved?'Salvo às '+new Date(S.saved).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'. Pode fechar e continuar depois.':'';
+const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
+const set=(p,v)=>{const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v;save()};
+const embel=()=>S.cad.ativ==='Salão/Estúdio de embelezamento';
+const sozinha=()=>S.papel==='sozinha';
+const obra=()=>S.cad.func==='obra';
+const req='<span class="req"> *</span>';
+const radios=(path,list)=>`<div class="choices">${list.map(o=>{const [v,l,h]=Array.isArray(o)?o:[o,o];return `<label class="choice"><input type="radio" name="${esc(path)}" value="${esc(v)}" data-r="${esc(path)}" ${get(path)===v?'checked':''}><span>${esc(l)}${h?`<small>${esc(h)}</small>`:''}</span></label>`}).join('')}</div>`;
+const checks=(path,list)=>`<div class="chips">${list.map(v=>`<label><input type="checkbox" value="${esc(v)}" data-c="${esc(path)}" ${(get(path)||[]).includes(v)?'checked':''}>${esc(v)}</label>`).join('')}</div>`;
+const txt=(path,ph,attrs='')=>`<input type="text" data-in="${esc(path)}" value="${esc(get(path))}" placeholder="${esc(ph||'')}" ${attrs}>`;
+const people=()=>{const l=[];if(S.papel!=='admin'&&S.eu.nome)l.push({k:'eu',n:S.eu.nome,p:S.eu.prof});S.equipe.forEach((p,i)=>p.nome&&l.push({k:'e'+i,n:p.nome,p:p.prof}));return l};
+const fileBox=(k,label,hint,required,multi)=>`<div class="q"><span class="lb">${esc(label)}${required?req:''}</span>${hint?`<span class="hint">${esc(hint)}</span>`:''}<div class="file"><input type="file" accept="image/*,application/pdf" ${multi?'multiple':''} data-f="${esc(k)}" aria-label="${esc(label)}"></div><div class="thumbs">${(PH[k]||[]).map(u=>u.startsWith('data:image')?`<img src="${u}" alt="">`:'').join('')}${S.fotos[k]&&S.fotos[k].length?`<span>${S.fotos[k].length} ${S.fotos[k].length===1?'arquivo enviado':'arquivos enviados'}</span>`:''}</div></div>`;
+
+/* ---------- etapas ---------- */
+function sCad(){const c=S.cad,rf=c.rf;return `
+<div class="card"><h3>Seu CNPJ</h3><p class="help">Olá, ${esc(S.compra.nome)}. Seu nome, e-mail e a versão da pasta (${esc(S.compra.versao)}) já vieram da compra.</p>
+${c.semCnpj?'':`<div class="q"><label class="lb" for="cnpj">CNPJ${req}</label><div class="row"><input type="text" id="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" value="${esc(c.cnpj)}" data-in="cad.cnpj"><button class="btn s" type="button" id="buscaCnpj">Buscar</button></div><div id="cnpjMsg"></div></div>`}
+<div class="q"><label class="choice"><input type="checkbox" data-b="cad.semCnpj" ${c.semCnpj?'checked':''}><span>Ainda não tenho CNPJ<small>Preencha o nome do negócio e o endereço à mão.</small></span></label></div>
+${rf&&!c.semCnpj?`<div class="found"><b>Dados da Receita Federal</b><dl><dt>Razão social</dt><dd>${esc(rf.razao)}</dd><dt>Nome fantasia</dt><dd>${esc(rf.fantasia||'Não consta')}</dd><dt>Endereço</dt><dd>${esc(rf.end)}</dd><dt>Atividade</dt><dd>${esc(rf.cnae)}</dd><dt>Sócios</dt><dd>${esc(rf.socios||'Não consta')}</dd></dl></div>
+<div class="q"><span class="lb">Esses dados estão certos?${req}</span>${radios('cad.confere',[['sim','Sim, está tudo certo'],['nao','Tem algo diferente']])}</div>
+${c.confere==='nao'?`<div class="q"><label class="lb" for="difer">O que está diferente?</label><span class="hint">Por exemplo: mudei de endereço, uso outro nome fantasia.</span><textarea id="difer" data-in="cad.difer">${esc(c.difer)}</textarea></div>`:''}`:''}
+${c.semCnpj?`<div class="q"><label class="lb">Nome do negócio${req}</label>${txt('cad.fantasia','Como seus clientes conhecem o espaço')}</div><div class="q"><label class="lb">Endereço completo${req}</label>${txt('cad.endereco','Rua, número, sala, bairro, cidade e estado')}</div>`:''}
+</div>
+<div class="card"><h3>Seu negócio</h3>
+<div class="q"><span class="lb">Qual é a atividade?${req}</span>${radios('cad.ativ',ATIV)}${c.ativ==='Outra'?`<div style="margin-top:10px">${txt('cad.ativOutra','Escreva qual é')}</div>`:''}</div>
+<div class="q"><span class="lb">Já está funcionando?${req}</span>${radios('cad.func',[['sim','Sim, já atendo'],['obra','Ainda não, está em obra ou vai abrir']])}</div>
+<div class="q"><label class="lb" for="hor">Horário de funcionamento</label>${txt('cad.horario','Ex.: seg a sex, 9h às 19h; sáb, 9h às 14h','id="hor"')}</div></div>`}
+
+function sEq(){const e=S.eu;const pf=(path,obj,i)=>`<div class="two"><div class="q"><label class="lb">Profissão</label><select data-in="${path}.prof">${['',...PROF].map(v=>`<option ${obj.prof===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>${CONS[obj.prof]?`<div class="q"><label class="lb">${esc(CONS[obj.prof])} e UF</label><div class="row"><input type="text" inputmode="numeric" data-in="${path}.num" value="${esc(obj.num)}" placeholder="Número"><select data-in="${path}.uf" style="width:90px">${['UF',...UF].map(v=>`<option ${obj.uf===v?'selected':''}>${v}</option>`).join('')}</select></div></div>`:'<div></div>'}</div>`;
+return `<div class="card"><h3>Qual é o seu papel?</h3><p class="help">Com isso, você não precisa repetir seu nome em cada serviço.</p><div class="q">${radios('papel',[['sozinha','Sou a profissional e trabalho sozinha','Todos os serviços serão registrados no seu nome.'],['equipe','Sou a profissional e tenho equipe ou parceiras','Você indica quem faz cada serviço.'],['admin','Sou a administradora, não atendo','Você cadastra as profissionais que atendem.']])}</div></div>
+${S.papel&&S.papel!=='admin'?`<div class="card"><h3>Seus dados profissionais</h3><div class="q"><label class="lb">Nome completo${req}</label>${txt('eu.nome','Como aparece no conselho')}</div>${pf('eu',e)}</div>`:''}
+${S.papel==='equipe'||S.papel==='admin'?`<div class="card"><h3>${S.papel==='admin'?'Profissionais que atendem':'Equipe e parceiras'}</h3><p class="help">Funcionárias, sócias e parceiras que atendem no espaço.</p>
+${S.equipe.map((p,i)=>`<div class="item"><div class="top"><b>${esc(p.nome||'Pessoa '+(i+1))}</b><button class="del" type="button" data-del="equipe.${i}">Remover</button></div><div class="q"><label class="lb">Nome completo</label>${txt('equipe.'+i+'.nome','')}</div>${pf('equipe.'+i,p)}<div class="q"><span class="lb">Vínculo</span>${radios('equipe.'+i+'.vinc',['Sócia','Funcionária','Parceira'])}</div></div>`).join('')}
+<button class="add" type="button" data-add="equipe">+ Adicionar pessoa</button></div>`:''}`}
+
+function sAp(){return `<div class="card"><p class="note i" style="margin-top:0">Neste protótipo a busca usa 8 aparelhos de exemplo. No formulário de verdade ela usa a consulta Anvisa do InspecVISA.</p>
+${S.aparelhos.length?'':'<p class="help" style="margin-top:14px">Nenhum aparelho ainda. Se você não usa aparelhos, siga para a próxima etapa.</p>'}
+${S.aparelhos.map((a,i)=>`<div class="item"><div class="top"><b>${esc(a.nome||'Aparelho '+(i+1))}</b><button class="del" type="button" data-del="aparelhos.${i}">Remover</button></div>
+${a.sel?`<div class="found" style="margin-top:0"><dl style="margin:0"><dt>Aparelho</dt><dd>${esc(a.nome)}</dd><dt>Marca</dt><dd>${esc(a.marca)}</dd><dt>Registro</dt><dd>${esc(a.reg)}</dd></dl><button class="link" type="button" data-unsel="${i}">Não é esse, corrigir</button></div>`:`
+<div class="q"><label class="lb">Buscar aparelho</label><input type="text" data-search="${i}" value="${esc(a.busca||'')}" placeholder="Nome, marca ou número de registro" autocomplete="off"><div id="sug${i}"></div></div>
+<div class="q"><label class="choice"><input type="checkbox" data-b="aparelhos.${i}.manual" ${a.manual?'checked':''}><span>Não achei, vou escrever</span></label></div>
+${a.manual?`<div class="two"><div class="q"><label class="lb">Nome do aparelho</label>${txt('aparelhos.'+i+'.nome','')}</div><div class="q"><label class="lb">Marca e modelo</label>${txt('aparelhos.'+i+'.marca','')}</div></div>`:''}`}
+${fileBox('et'+a.id,'Foto da etiqueta','Ou uma foto em que apareçam a marca e o modelo.',!a.sel,false)}
+${PH['et'+a.id]&&sample?`<button class="btn" type="button" data-ler="${i}">Ler a etiqueta</button><div id="ler${i}"></div>`:''}
+<div class="q"><span class="lb">O aparelho é</span>${radios('aparelhos.'+i+'.posse',['Próprio','Alugado','Emprestado'])}</div>
+${a.posse==='Alugado'||a.posse==='Emprestado'?`<div class="two"><div class="q"><label class="lb">Empresa${a.posse==='Alugado'?' que aluga':''}${req}</label>${txt('aparelhos.'+i+'.loc','Nome da empresa')}</div><div class="q"><label class="lb">CNPJ${req}</label>${txt('aparelhos.'+i+'.locCnpj','00.000.000/0000-00','inputmode="numeric"')}</div></div>`:''}</div>`).join('')}
+<button class="add" type="button" data-add="aparelhos">+ Adicionar aparelho</button></div>`}
+
+function sSv(){const pp=people();const cat=CAT.filter(c=>!(embel()&&SAUDE.has(c)));return `<div class="card"><p class="note i" style="margin-top:0">Exemplo: <b>Toxina botulínica</b>, região facial (testa e glabela), via intramuscular, produto toxina botulínica tipo A.</p>
+${S.servicos.map((s,i)=>`<div class="item"><div class="top"><b>${esc(s.proc||'Serviço '+(i+1))}</b><button class="del" type="button" data-del="servicos.${i}">Remover</button></div>
+<div class="q"><label class="lb">Serviço${req}</label><input type="text" list="catlist" data-in="servicos.${i}.proc" data-re="1" value="${esc(s.proc)}" placeholder="Comece a digitar: micro, toxina, limpeza..."><span class="hint" style="margin-top:6px">${s.proc&&!CAT.includes(s.proc)?'Não está na lista: tudo bem, a gente analisa no planejamento.':'Escolha da lista ou escreva o nome.'}</span></div>
+<div class="q"><span class="lb">Região</span>${checks('servicos.'+i+'.area',AREA)}<input type="text" style="margin-top:10px" data-in="servicos.${i}.regioes" value="${esc(s.regioes)}" placeholder="Quais regiões? Ex.: testa, glabela, abdome"></div>
+<div class="two"><div class="q"><label class="lb">Via</label><select data-in="servicos.${i}.via" data-re="1">${['',...VIA].map(v=>`<option ${s.via===v?'selected':''}>${esc(v)}</option>`).join('')}</select>${s.via==='Outra'?`<div style="margin-top:8px">${txt('servicos.'+i+'.viaOutra','Qual via?')}</div>`:''}</div>
+<div class="q"><label class="lb">Produto</label>${txt('servicos.'+i+'.prod','Marca ou ativo, se usar')}</div></div>
+<div class="q"><label class="lb">Aparelho</label><select data-in="servicos.${i}.ap"><option value="">Não usa aparelho</option>${S.aparelhos.map(a=>`<option value="${esc(a.id)}" ${s.ap===a.id?'selected':''}>${esc(a.nome||'Aparelho sem nome')}</option>`).join('')}</select></div>
+${/ozôn/i.test(s.proc)&&s.via&&!['Bolsa ou insuflação (ozônio)','Tópica','Não se aplica'].includes(s.via)?'<p class="note w">Essa via não está entre as que a Nota Técnica Anvisa nº 41/2026 reconhece para o ozônio. A gente conversa sobre isso no planejamento.</p>':''}
+${sozinha()?'':`<div class="q"><span class="lb">Quem faz${req}</span>${pp.length?`<div class="chips">${pp.map(p=>`<label><input type="checkbox" value="${esc(p.k)}" data-c="servicos.${i}.quem" ${(s.quem||[]).includes(p.k)?'checked':''}>${esc(p.n)}</label>`).join('')}</div>`:'<span class="hint">Cadastre as pessoas na etapa "Quem atende".</span>'}</div>`}</div>`).join('')}
+<datalist id="catlist">${cat.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+<button class="add" type="button" data-add="servicos">+ Adicionar serviço</button></div>
+<div class="card"><div class="q"><label class="lb" for="fut">Vai começar algum serviço nos próximos 6 meses?</label><textarea id="fut" data-in="futuros" placeholder="Se sim, quais?">${esc(S.futuros)}</textarea></div></div>`}
+
+function sEs(){const e=S.est,saude=!embel();return `<div class="card"><h3>Ambientes</h3><p class="help">Marque tudo o que existe no espaço.</p><div class="q">${checks('est.amb',AMB)}</div>
+${e.amb.includes('Sala de atendimento')?`<div class="q"><label class="lb">Quantas salas de atendimento?</label><input type="number" min="1" data-in="est.salas" value="${esc(e.salas)}" style="max-width:120px"></div>`:''}
+<div class="q"><label class="lb" for="livre">Quer descrever do seu jeito?</label><span class="hint">Como é cada sala, o que tem nela, se divide espaço com outro profissional.</span><textarea id="livre" data-in="est.livre">${esc(e.livre)}</textarea></div></div>
+<div class="card"><h3>Limpeza e resíduos</h3>
+<div class="q"><span class="lb">Depósito de material de limpeza (DML)</span>${radios('est.dml',['Tem, só nosso','Tem, compartilhado com o prédio','Não tem'])}${e.dml==='Não tem'?`<div style="margin-top:10px">${txt('est.dmlOnde','Onde ficam os produtos de limpeza?')}</div>`:''}</div>
+<div class="q"><span class="lb">Onde ficam os resíduos até a coleta?</span>${radios('est.res',['Abrigo de resíduos próprio','Abrigo do prédio ou da galeria','Na própria sala, em lixeira com tampa'])}</div>
+<div class="two"><div class="q"><label class="lb">Empresa da coleta</label>${txt('est.coleta','')}</div><div class="q"><label class="lb">CNPJ da coleta</label>${txt('est.coletaCnpj','','inputmode="numeric"')}</div></div></div>
+${saude?`<div class="card"><h3>Materiais e produtos</h3><div class="q"><span class="lb">Materiais que entram na pele</span>${radios('est.ester',['Todos os materiais são descartáveis','Esterilizo em autoclave própria','Terceirizo a esterilização'])}</div>
+<div class="q"><span class="lb">Tem geladeira ou frigobar para produtos?</span>${radios('est.refri',['Sim','Não'])}${e.refri==='Sim'?`<div style="margin-top:10px">${txt('est.refriO','O que fica guardado? Ex.: toxina, enzimas')}</div>`:''}</div></div>`:''}
+<div class="card"><h3>Outros serviços terceirizados</h3><p class="help">Dedetização, limpeza da caixa d'água, ar-condicionado, lavanderia. Nome e CNPJ bastam.</p>
+${S.terc.map((t,i)=>`<div class="item"><div class="top"><b>${esc(t.serv||'Serviço terceirizado')}</b><button class="del" type="button" data-del="terc.${i}">Remover</button></div><div class="q"><label class="lb">Serviço</label><select data-in="terc.${i}.serv">${['','Dedetização','Limpeza da caixa d\'água','Manutenção do ar-condicionado','Lavanderia','Manutenção de equipamentos','Outro'].map(v=>`<option ${t.serv===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div class="two"><div class="q"><label class="lb">Empresa</label>${txt('terc.'+i+'.nome','')}</div><div class="q"><label class="lb">CNPJ</label>${txt('terc.'+i+'.cnpj','','inputmode="numeric"')}</div></div></div>`).join('')}
+<button class="add" type="button" data-add="terc">+ Adicionar serviço terceirizado</button></div>`}
+
+function sFt(){const e=S.est;return obra()?`<div class="card"><h3>O espaço está em obra</h3><p class="help">Sem as fotos, o memorial descritivo é feito pelo projeto. Mande o projeto arquitetônico ou as imagens 3D.</p>${fileBox('projeto','Projeto arquitetônico ou 3D','PDF ou imagens. Pode mandar mais de um arquivo.',true,true)}${fileBox('obra','Fotos da obra, se já tiver','',false,true)}</div>${logoCard()}`:
+`<div class="card"><h3>Fotos obrigatórias</h3><p class="help">Fotografe da porta de cada ambiente, mostrando o ambiente inteiro. Pode mandar várias fotos em cada campo.</p>
+${fileBox('fachada','Fachada ou entrada','',true,true)}${fileBox('recepcao','Recepção ou espera','',e.amb.includes('Recepção ou espera'),true)}${fileBox('salas','Salas de atendimento','Uma ou mais fotos de cada sala, com maca, bancada e pia.',true,true)}${fileBox('banheiro','Banheiro','',true,true)}
+${e.dml&&e.dml!=='Não tem'?fileBox('dml','DML','',true,true):''}${e.res&&!e.res.startsWith('Na própria')?fileBox('abrigo','Abrigo de resíduos','',true,true):''}${e.refri==='Sim'?fileBox('refri','Geladeira ou frigobar dos produtos','Com a porta aberta.',false,true):''}</div>${logoCard()}`}
+const logoCard=()=>`<div class="card">${fileBox('logo','Sua logo','Em boa resolução, de preferência PNG.',true,false)}</div>`;
+
+const TERMS=`<h4>1. Identificação e objeto</h4><p>A Pasta Sanitária Personalizada consiste em serviço de elaboração e personalização de documentos sanitários com base nas informações, documentos, imagens, procedimentos, equipamentos, características estruturais e demais dados fornecidos pela CONTRATANTE.</p><p>A contratação poderá compreender, conforme a modalidade adquirida:</p><ul><li>versão digital da Pasta Sanitária Personalizada;</li><li>versão digital acompanhada de impressão física em preto e branco;</li><li>versão digital acompanhada de impressão física colorida.</li></ul><p>A personalização documental não constitui garantia de aprovação, licenciamento ou ausência de não conformidades em eventual fiscalização sanitária, nem substitui Vistoria, Auditoria ou Consultoria quando esses serviços não fizerem parte da oferta contratada.</p><h4>2. Início da elaboração</h4><p>A aquisição, isoladamente, não inicia o prazo de elaboração da Pasta Sanitária Personalizada.</p><p>O serviço entra em produção após a confirmação do pagamento e o recebimento completo do formulário de personalização, juntamente com os documentos, imagens e informações obrigatórias solicitados.</p><p>Enquanto existirem informações essenciais pendentes, o prazo de elaboração não será iniciado. Caso a necessidade de complementação seja identificada depois do início da produção, a contagem do prazo poderá permanecer suspensa até o recebimento das informações necessárias.</p><h4>3. Prazo de produção, validação e entrega</h4><p>Após o recebimento completo das informações obrigatórias, a elaboração da Pasta Sanitária Personalizada observará o prazo informado na oferta vigente.</p><p>Concluída a elaboração, a CONTRATANTE receberá a versão destinada à apresentação e validação, podendo solicitar a revisão incluída na modalidade contratada.</p><p>Nas modalidades com entrega física, a impressão será realizada após a etapa de validação da Pasta. Depois da aprovação para impressão, serão observados os prazos de produção gráfica, postagem e transporte informados na oferta ou na comunicação de entrega.</p><p>Os prazos de transporte dependem da localidade e do serviço logístico utilizado.</p><h4>4. Direito de arrependimento nas contratações a distância</h4><p>Nas contratações realizadas fora do estabelecimento comercial, inclusive por site, checkout, WhatsApp, redes sociais ou outros meios eletrônicos, fica assegurado à CONTRATANTE o direito de arrependimento previsto no art. 49 da Lei nº 8.078/1990, observados o prazo e o marco inicial legalmente aplicáveis à modalidade contratada.</p><p>Quando o direito de arrependimento for exercido dentro do prazo legal, serão adotados os procedimentos de cancelamento e restituição previstos na legislação e, quando a compra houver sido processada por plataforma intermediadora, também serão observados os procedimentos operacionais aplicáveis à respectiva plataforma, sem redução dos direitos previstos em lei.</p><p>A natureza personalizada da Pasta Sanitária não afasta direitos de arrependimento que sejam legalmente aplicáveis à contratação.</p><h4>5. Cancelamento após o prazo legal de arrependimento</h4><p>Encerrado o prazo legal de arrependimento aplicável à contratação, a desistência por mera mudança de interesse da CONTRATANTE não gera direito automático ao reembolso integral dos valores pagos.</p><p>Solicitações de cancelamento apresentadas após esse período serão analisadas considerando o estágio de execução do serviço e as obrigações já cumpridas.</p><p>Quando a elaboração ainda não tiver sido iniciada, a CONTRATADA poderá autorizar o cancelamento e definir a restituição cabível conforme a situação concreta e o meio de pagamento utilizado.</p><p>Quando a elaboração personalizada já tiver sido iniciada, eventual cancelamento consensual poderá considerar o trabalho técnico efetivamente executado e os custos individualizados e comprovadamente assumidos até a data da solicitação.</p><p>Quando o serviço de elaboração já estiver integralmente executado e entregue, não haverá reembolso por mera desistência posterior, ressalvados o direito de arrependimento quando ainda legalmente aplicável e os direitos da CONTRATANTE decorrentes de vício, falha na prestação, descumprimento da oferta ou outras hipóteses previstas em lei.</p><h4>6. Versões impressas</h4><p>Nas modalidades que incluam impressão física, a CONTRATANTE deverá conferir a versão apresentada para validação antes da autorização de impressão.</p><p>Após a aprovação, alterações decorrentes de mudança de informação, inclusão de novos procedimentos, alteração de dados anteriormente confirmados ou solicitação de modificação pela própria CONTRATANTE poderão gerar nova cobrança de impressão e envio.</p><p>Caso a impressão apresente erro decorrente de falha da CONTRATADA ou divirja do arquivo definitivamente aprovado por responsabilidade da CONTRATADA, será providenciada a correção ou nova impressão, sem custo adicional para a CONTRATANTE.</p><p>A aprovação da versão para impressão não exclui os direitos legalmente assegurados à CONTRATANTE.</p><h4>7. Informações fornecidas pela contratante</h4><p>A elaboração é realizada com base nas informações fornecidas pela CONTRATANTE, que se responsabiliza pela exatidão, atualidade e integridade dos dados enviados.</p><p>Alterações de atividade, procedimentos, equipamentos, estrutura, responsável técnico, razão social, endereço, legislação aplicável ou outras informações ocorridas depois da elaboração poderão exigir atualização documental e não são consideradas erro da versão originalmente entregue.</p><p>A omissão ou o fornecimento incorreto de informações capazes de alterar o conteúdo da Pasta poderá exigir revisão ou atualização adicional.</p><h4>8. Falha na prestação e direitos legais</h4><p>Nenhuma disposição destes Termos restringe os direitos legalmente assegurados à CONTRATANTE em caso de vício do produto, falha na prestação do serviço, descumprimento da oferta, atraso imputável à CONTRATADA ou outras hipóteses previstas na legislação aplicável.</p><h4>9. Solicitações de cancelamento ou reembolso</h4><p>Solicitações relacionadas a cancelamento, arrependimento ou reembolso deverão ser realizadas pela plataforma utilizada na compra, que neste caso é a Cakto.</p><p>Casos excepcionais poderão ser encaminhados para contato@consultorasanitaria.com.br.</p><p>A CONTRATADA confirmará o recebimento da solicitação e adotará a tratativa cabível conforme a modalidade contratada, o estágio da prestação, o meio de pagamento e a legislação aplicável à defesa do consumidor.</p>`;
+const AUTH=`<p>Esta autorização é facultativa e não constitui condição para aquisição, elaboração, entrega, suporte ou qualquer outro direito relacionado à Pasta Sanitária Personalizada.</p><p>A pessoa que manifesta o aceite declara possuir legitimidade e, quando aplicável, poderes para autorizar a utilização do nome comercial, razão social e logomarca do estabelecimento representado.</p><p>Mediante aceite específico desta autorização, o AUTORIZANTE permite, de forma gratuita, não exclusiva e até eventual revogação, que a TreinaVISA e a Consultora Sanitária utilizem, para fins institucionais e de divulgação dos serviços:</p><ul><li>nome comercial ou razão social do estabelecimento;</li><li>logomarca;</li><li>depoimentos ou feedbacks especificamente autorizados para divulgação;</li><li>imagens da Pasta Sanitária finalizada;</li><li>capturas de tela ou pequenos trechos dos materiais produzidos, desde que previamente anonimizados quando necessário e sem exposição de informações confidenciais ou dados pessoais de terceiros.</li></ul><p>A utilização poderá ocorrer em portfólio, site institucional, redes sociais, páginas de vendas, apresentações comerciais, anúncios, materiais promocionais e demais canais institucionais online ou offline relacionados às atividades da TreinaVISA e da Consultora Sanitária.</p><p>Não serão divulgados prontuários, dados de pacientes, informações de saúde, CPF, documentos pessoais, telefone particular, endereço residencial, credenciais de acesso, informações financeiras, assinaturas, informações estratégicas confidenciais ou outros dados que não sejam necessários à finalidade desta autorização.</p><p>Esta autorização não transfere à TreinaVISA ou à Consultora Sanitária a titularidade da logomarca, do nome empresarial ou de outros ativos do AUTORIZANTE, limitando-se ao direito de utilização para as finalidades expressamente descritas neste termo.</p><p>O AUTORIZANTE poderá revogar esta autorização a qualquer momento, gratuitamente, mediante solicitação enviada para contato@consultorasanitaria.com.br.</p><p>A revogação impedirá novas utilizações após seu recebimento e não tornará ilícitos os tratamentos ou divulgações realizados anteriormente enquanto a autorização estava vigente. Mediante solicitação, serão adotadas medidas razoáveis para retirar conteúdos ainda disponíveis em canais diretamente controlados pela empresa, ressalvados materiais físicos já produzidos ou distribuídos, registros cuja conservação seja legalmente necessária e compartilhamentos realizados por terceiros fora do controle da empresa.</p><p>A recusa ou posterior revogação desta autorização não interfere na prestação do serviço contratado.</p>`;
+function sTm(){return `<div class="card"><h3>Termos de contratação, personalização, cancelamento e reembolso</h3><div class="q"><div class="terms" tabindex="0">${TERMS}</div></div><div class="q"><label class="choice"><input type="checkbox" data-b="termos" ${S.termos?'checked':''}><span>Li e concordo com os termos de contratação${req}</span></label></div></div>
+<div class="card"><h3>Autorização opcional de uso institucional e prova social</h3><div class="q"><div class="terms" tabindex="0">${AUTH}</div></div><div class="q">${radios('autoriza',['Autorizo','Não autorizo'])}</div></div>
+<div class="card"><h3>Assinatura</h3><p class="help">Faça sua rubrica no quadro, com o dedo ou o mouse. Ela confirma o aceite dos termos acima.</p><div class="q"><canvas class="sig" id="sig" aria-label="Quadro para rubrica"></canvas><button class="link" type="button" id="sigClear">Apagar e fazer de novo</button></div><div class="q"><label class="lb">Nome de quem assina${req}</label>${txt('rubNome','Nome completo')}</div></div>
+<div class="card"><div class="q"><span class="lb">Já adquiriu a Consultoria Sanitária 360º?</span>${radios('c360',['Sim, já adquiri','Não, mas quero saber mais','Não, agora não'])}</div><div class="q"><label class="lb">Informações adicionais</label><textarea data-in="adicionais" placeholder="Algo que a gente precise saber?">${esc(S.adicionais)}</textarea></div></div>`}
+
+function pend(){const c=[],sv=S.servicos.filter(x=>x.proc);
+if(!S.cad.semCnpj&&!S.cad.rf)c.push('CNPJ não consultado na Receita.');if(S.cad.semCnpj)c.push('Ainda sem CNPJ: conferir a situação cadastral no planejamento.');
+if(S.cad.confere==='nao')c.push('Dados diferentes da Receita: '+(S.cad.difer||'sem detalhe').replace(/\.+$/,'')+'.');
+if(!S.cad.ativ)c.push('Falta a atividade.');if(!S.papel)c.push('Falta dizer quem atende.');
+if(!sv.length)c.push('Nenhum serviço informado.');
+sv.forEach(x=>{if(!CAT.includes(x.proc))c.push('"'+x.proc+'" não está na lista: decidir no planejamento.');
+if(!(x.area||[]).length&&!x.regioes)c.push('"'+x.proc+'" sem região.');
+if(/ozôn/i.test(x.proc)&&x.via&&!['Bolsa ou insuflação (ozônio)','Tópica','Não se aplica'].includes(x.via))c.push('Ozônio por via não reconhecida pela NT Anvisa 41/2026.');
+if(!sozinha()&&!(x.quem||[]).length)c.push('"'+x.proc+'" sem quem faz.');
+if(!sozinha())(x.quem||[]).forEach(k=>{const p=k==='eu'?S.eu:S.equipe[+k.slice(1)];if(p&&SAUDE.has(x.proc)&&['Esteticista','Outra',''].includes(p.prof||''))c.push('Aviso interno: "'+x.proc+'" feito por '+(p.nome||'pessoa sem nome')+', '+(p.prof||'sem profissão')+'. Conferir a competência.')})});
+S.aparelhos.forEach(a=>{if(!sv.some(x=>x.ap===a.id))c.push('Aparelho "'+(a.nome||'sem nome')+'" não aparece em nenhum serviço.');if(!a.sel&&!(S.fotos['et'+a.id]||[]).length)c.push('Aparelho "'+(a.nome||'sem nome')+'" sem registro e sem foto da etiqueta.');if((a.posse==='Alugado'||a.posse==='Emprestado')&&(!a.loc||!a.locCnpj))c.push('Aparelho "'+(a.nome||'sem nome')+'" '+a.posse.toLowerCase()+' sem nome ou CNPJ da empresa.')});
+const F=k=>(S.fotos[k]||[]).length>0;
+if(obra()){if(!F('projeto'))c.push('Falta o projeto arquitetônico ou 3D.')}else{['fachada','salas','banheiro'].forEach(k=>{if(!F(k))c.push('Falta foto: '+{fachada:'fachada ou entrada',salas:'salas de atendimento',banheiro:'banheiro'}[k]+'.')});if(S.est.dml&&S.est.dml!=='Não tem'&&!F('dml'))c.push('Falta foto do DML.');if(S.est.res&&!S.est.res.startsWith('Na própria')&&!F('abrigo'))c.push('Falta foto do abrigo de resíduos.')}
+if(!F('logo'))c.push('Falta a logo.');if(!S.termos)c.push('Termos de contratação não aceitos.');if(!S.rubrica)c.push('Falta a rubrica.');if(!S.autoriza)c.push('Falta responder à autorização de uso institucional.');
+return c}
+const blocking=c=>c.filter(x=>/^Falta foto|Falta o projeto|Termos de|Falta a rubrica|Falta a logo/.test(x));
+function sRv(){const c=pend(),b=blocking(c);const pp=k=>k==='eu'?S.eu.nome:S.equipe[+k.slice(1)]?.nome;return `<div class="card"><h3>O que ainda falta</h3>${c.length?`<ul class="chk">${c.map(x=>`<li class="bad">${esc(x)}</li>`).join('')}</ul>`:'<ul class="chk"><li class="good">Nada faltando. Pode enviar.</li></ul>'}${b.length?'<p class="note w">Fotos (ou projeto), logo, termos e rubrica são obrigatórios para enviar. O resto pode ir como pendência e você completa depois.</p>':''}</div>
+<div class="card"><h3>Resumo</h3><table class="sum"><tr><td>Negócio</td><td>${esc(S.cad.rf?.fantasia||S.cad.rf?.razao||S.cad.fantasia)}</td></tr><tr><td>Atividade</td><td>${esc(S.cad.ativ==='Outra'?S.cad.ativOutra:S.cad.ativ)}</td></tr><tr><td>Situação</td><td>${obra()?'Em obra ou vai abrir':'Funcionando'}</td></tr>${S.servicos.filter(s=>s.proc).map(s=>`<tr><td>${esc(s.proc)}</td><td>${esc([[...(s.area||[])].join(', '),s.regioes,s.via==='Outra'?s.viaOutra:s.via,s.prod,S.aparelhos.find(a=>a.id===s.ap)?.nome,sozinha()?S.eu.nome:(s.quem||[]).map(pp).join(', ')].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>
+<div class="card"><button class="btn p" type="button" id="send" style="width:100%" ${b.length?'disabled':''}>Enviar para a Ester</button><div id="sendMsg"></div>${S.enviado?`<p class="note o">Enviado em ${esc(new Date(S.enviado).toLocaleString('pt-BR'))}. Se corrigir algo, envie de novo.</p>`:''}</div>`}
+
+const R={cad:sCad,eq:sEq,ap:sAp,sv:sSv,es:sEs,ft:sFt,tm:sTm,rv:sRv};
+function render(){const s=ST[S.step];document.getElementById('stepper').innerHTML=ST.map((x,i)=>`<button type="button" data-go="${i}" class="${i<S.step?'done':i===S.step?'cur':''}">${i+1}. ${esc(x.n)}</button>`).join('');
+view.innerHTML=`<div class="head"><small>Etapa ${S.step+1} de ${ST.length}</small><h2>${esc(s.t)}</h2><p>${esc(s.d)}</p><div class="saved" id="saved">${savedTxt()}</div></div>`+R[s.id]();
+document.getElementById('back').classList.toggle('hide',S.step===0);const n=document.getElementById('next');n.classList.toggle('hide',S.step===ST.length-1);n.textContent='Continuar para '+(ST[S.step+1]?.n||'');
+const cur=document.querySelector('.stepper .cur');cur?.scrollIntoView({inline:'center',block:'nearest'});if(s.id==='tm')sigInit()}
+const keep=fn=>{const y=window.scrollY;fn();render();window.scrollTo(0,y)};
+function go(i){S.step=Math.max(0,Math.min(ST.length-1,i));save();render();window.scrollTo(0,0)}
+document.getElementById('stepper').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.go)});
+document.getElementById('next').onclick=()=>go(S.step+1);document.getElementById('back').onclick=()=>go(S.step-1);
+
+view.addEventListener('input',e=>{const t=e.target;if(t.dataset.in!==undefined){set(t.dataset.in,t.value);if(t.tagName==='SELECT')keep(()=>{})}if(t.dataset.search!==undefined)search(+t.dataset.search,t.value)});
+view.addEventListener('change',e=>{const t=e.target;
+if(t.dataset.re&&t.tagName==='INPUT')return keep(()=>{});
+if(t.dataset.r)return keep(()=>set(t.dataset.r,t.value));
+if(t.dataset.b)return keep(()=>set(t.dataset.b,t.checked));
+if(t.dataset.c){const v=new Set(get(t.dataset.c)||[]);t.checked?v.add(t.value):v.delete(t.value);return keep(()=>set(t.dataset.c,[...v]))}
+if(t.dataset.f&&t.files?.length){const k=t.dataset.f,fs=[...t.files];S.fotos[k]=[...(S.fotos[k]||[]),...fs.map(f=>f.name)];PH[k]=PH[k]||[];let n=0;fs.forEach(f=>{const r=new FileReader();r.onload=()=>{PH[k].push(r.result);if(++n===fs.length)keep(save)};r.readAsDataURL(f)})}});
+view.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+if(t.id==='buscaCnpj')return cnpj();
+if(t.dataset.add){const k=t.dataset.add;const nw={equipe:{nome:'',prof:'',uf:'',num:'',vinc:''},aparelhos:{id:uid(),nome:'',marca:'',reg:'',sel:false,manual:false,posse:'',loc:'',locCnpj:''},servicos:{proc:'',area:[],regioes:'',via:'',viaOutra:'',prod:'',ap:'',quem:S.papel==='equipe'?['eu']:[]},terc:{serv:'',nome:'',cnpj:''}}[k];return keep(()=>{S[k].push(nw);save()})}
+if(t.dataset.del){const [k,i]=t.dataset.del.split('.');return keep(()=>{S[k].splice(+i,1);save()})}
+if(t.dataset.pick){const [i,j]=t.dataset.pick.split('.').map(Number);return keep(()=>{Object.assign(S.aparelhos[i],{nome:EQ[j].n,marca:EQ[j].m,reg:EQ[j].r,sel:true,manual:false,busca:''});save()})}
+if(t.dataset.unsel!==undefined)return keep(()=>{Object.assign(S.aparelhos[+t.dataset.unsel],{sel:false,manual:true});save()});
+if(t.dataset.ler!==undefined)return ler(+t.dataset.ler);
+if(t.id==='sigClear'){S.rubrica='';save();return sigInit()}
+if(t.id==='send')return send()});
+function search(i,q){S.aparelhos[i].busca=q;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}const el=document.getElementById('sug'+i);q=q.trim().toLowerCase();if(q.length<2){el.innerHTML='';return}const d=q.replace(/\D/g,'');const r=EQ.map((x,j)=>[x,j]).filter(([x])=>(d.length>4?x.r.includes(d):(x.n+' '+x.m).toLowerCase().includes(q)));
+el.innerHTML='<div class="sug">'+(r.length?r.map(([x,j])=>`<button type="button" data-pick="${i}.${j}">${esc(x.n)}<small>${esc(x.m)} · registro ${esc(x.r)}</small></button>`).join(''):'<p class="help" style="padding:12px 14px">Nada encontrado. Marque "Não achei, vou escrever".</p>')+'</div>'}
+
+async function cnpj(){const m=document.getElementById('cnpjMsg');const d=(S.cad.cnpj||'').replace(/\D/g,'');if(d.length!==14){m.innerHTML='<p class="note w">O CNPJ tem 14 números.</p>';return}m.innerHTML='<p class="note i">Buscando na Receita...</p>';const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+try{const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+d,{signal:ctl.signal});clearTimeout(tm);if(!r.ok)throw new Error(r.status===404?'nf':'x');const j=await r.json();S.cad.rf={razao:String(j.razao_social||''),fantasia:String(j.nome_fantasia||''),end:[j.logradouro,j.numero,j.complemento,j.bairro,j.municipio&&(j.municipio+'/'+j.uf),j.cep].filter(Boolean).map(String).join(', '),cnae:[j.cnae_fiscal,j.cnae_fiscal_descricao].filter(Boolean).map(String).join(' '),socios:Array.isArray(j.qsa)?j.qsa.map(s=>String(s.nome_socio||'')).filter(Boolean).join('; '):''};keep(save)}
+catch(err){clearTimeout(tm);m.innerHTML='<p class="note w">'+(err.message==='nf'?'Esse CNPJ não foi encontrado na Receita. Confira os números.':'Não consegui falar com a Receita agora. Tente de novo em instantes.')+'</p>'}}
+
+let sample=null;(async()=>{try{sample=await window.claude?.use?.('sample');if(sample&&!(await sample.limits()).images)sample=null}catch(e){sample=null}if(sample&&ST[S.step].id==='ap')keep(()=>{})})();
+async function ler(i){const a=S.aparelhos[i],m=document.getElementById('ler'+i),src=(PH['et'+a.id]||[])[0];if(!sample||!src)return;m.innerHTML='<p class="note i">Lendo a etiqueta...</p>';
+try{const blob=await(await fetch(src)).blob();const o=await sample.json('Leia a etiqueta deste equipamento de saúde ou estética. Responda só com JSON {"nome":"","marca":"","modelo":"","registro":""}; registro é o número na Anvisa, só dígitos. Deixe vazio o que não estiver legível.',{images:[blob],modelTier:'quick'});const reg=String(o?.registro||'').replace(/\D/g,''),hit=EQ.find(x=>x.r===reg);
+keep(()=>{hit?Object.assign(a,{nome:hit.n,marca:hit.m,reg:hit.r,sel:true,manual:false}):Object.assign(a,{nome:String(o?.nome||o?.modelo||''),marca:[o?.marca,o?.modelo].filter(Boolean).map(String).join(' '),reg,manual:true});save()})}
+catch(err){m.innerHTML='<p class="note w">'+(err?.code==='not_granted'?'A leitura automática não foi autorizada.':'Não consegui ler a etiqueta. Preencha à mão.')+'</p>'}}
+
+function sigInit(){const c=document.getElementById('sig');if(!c)return;const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.lineWidth=2.4;x.lineCap='round';x.strokeStyle='#0B1F3A';
+if(S.rubrica){const im=new Image();im.onload=()=>x.drawImage(im,0,0,r.width,r.height);im.src=S.rubrica}
+let on=false;const pt=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
+c.onpointermove=e=>{if(!on)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke()};
+c.onpointerup=()=>{if(!on)return;on=false;S.rubrica=c.toDataURL('image/png');save()}}
+
+let db=null;(async()=>{try{db=await window.claude?.use?.('db')}catch(e){db=null}document.getElementById('dbst').textContent=db?'Respostas salvas na página':'Respostas salvas neste aparelho'})();
+async function send(){const m=document.getElementById('sendMsg');S.enviado=new Date().toISOString();save();const rec={enviadoEm:S.enviado,cliente:S.compra.nome,negocio:S.cad.rf?.fantasia||S.cad.rf?.razao||S.cad.fantasia||'',pendencias:pend(),resposta:JSON.parse(JSON.stringify(S))};
+try{if(db)await db.collection('respostas').doc('r'+Date.now()).set(rec);else{const l=JSON.parse(localStorage.getItem(RK)||'[]');l.unshift(rec);localStorage.setItem(RK,JSON.stringify(l.slice(0,20)))}keep(()=>{});document.getElementById('sendMsg').innerHTML='<p class="note o">Recebido. Em até 2 dias úteis você recebe o planejamento da sua pasta.</p>'}
+catch(err){m.innerHTML='<p class="note w">Não consegui enviar agora. Suas respostas continuam salvas.</p>'}}
+
+const pan=document.getElementById('pan');document.getElementById('tstBtn').onclick=()=>pan.classList.toggle('hide');
+const rv=document.getElementById('respView');
+document.getElementById('seeResp').onclick=async()=>{pan.classList.add('hide');const on=rv.classList.contains('hide');rv.classList.toggle('hide',!on);view.classList.toggle('hide',on);document.getElementById('nav').classList.toggle('hide',on);document.getElementById('stepper').classList.toggle('hide',on);if(!on)return;
+rv.innerHTML='<div class="head"><h2>Respostas de teste</h2><p>Do jeito que chegariam ao PastaVISA.</p></div><p class="help">Carregando...</p>';let list=[];
+try{if(db){const snap=await Promise.race([db.collection('respostas').orderBy('enviadoEm','desc').limit(20).get(),new Promise((_,r)=>setTimeout(()=>r(new Error('t')),10000))]);list=(snap.docs||snap).map(d=>typeof d.data==='function'?d.data():d)}else list=JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){list=JSON.parse(localStorage.getItem(RK)||'[]')}
+rv.innerHTML='<div class="head"><h2>Respostas de teste</h2><p>Do jeito que chegariam ao PastaVISA. Toque de novo em "Respostas de teste" para voltar ao formulário.</p></div><div class="resp">'+(list.length?list.map(r=>`<details><summary>${esc(new Date(r.enviadoEm).toLocaleString('pt-BR'))} · ${esc(r.negocio||r.cliente)} · ${(r.pendencias||[]).length} pendências</summary><ul class="chk" style="margin:0 14px 12px">${(r.pendencias||[]).map(p=>`<li class="bad">${esc(p)}</li>`).join('')||'<li class="good">Sem pendências</li>'}</ul><pre>${esc(JSON.stringify({...r.resposta,rubrica:r.resposta?.rubrica?'(assinatura)':''},null,1))}</pre></details>`).join(''):'<p class="help">Nenhuma resposta ainda. Use "Preencher com dados de teste" e envie na última etapa.</p>')+'</div>'};
+document.getElementById('reset').onclick=e=>{const b=e.target;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Toque de novo para apagar';setTimeout(()=>{delete b.dataset.arm;b.textContent='Começar de novo'},3000);return}delete b.dataset.arm;b.textContent='Começar de novo';S=blank();for(const k in PH)delete PH[k];try{localStorage.removeItem(KEY)}catch(x){}pan.classList.add('hide');render();window.scrollTo(0,0)};
+
+document.getElementById('fillTest').onclick=()=>{pan.classList.add('hide');const a1=uid(),a2=uid(),a3=uid();S=blank();
+S.compra={nome:'Ana Souza',email:'ana@exemplo.com',versao:'Digital + Colorida'};
+S.cad={cnpj:'12.345.678/0001-90',semCnpj:false,rf:{razao:'ANA SOUZA ESTETICA LTDA (fictício)',fantasia:'Espaço Ana Souza',end:'Rua Exemplo, 100, sala 2, Centro, Campinas/SP, 13010-000',cnae:'9602502 Atividades de estética e outros serviços de cuidados com a beleza',socios:'Ana Souza'},razao:'',fantasia:'',endereco:'',confere:'nao',difer:'Mudei para a sala 5 do mesmo prédio em outubro.',ativ:'Clínica/Centro de Estética',ativOutra:'',func:'sim',horario:'Seg a sex, 9h às 19h; sáb, 9h às 13h'};
+S.papel='equipe';S.eu={nome:'Ana Souza',prof:'Biomédica',uf:'SP',num:'12345'};S.equipe=[{nome:'Bruna Lima',prof:'Esteticista',uf:'',num:'',vinc:'Funcionária'}];
+S.aparelhos=[{id:a1,nome:'Effect',marca:'HTM',reg:'80212480015',sel:true,manual:false,posse:'Próprio',loc:'',locCnpj:''},{id:a2,nome:'Derma Pen G3',marca:'Alur',reg:'81676079010',sel:true,manual:false,posse:'Alugado',loc:'Locadora Exemplo',locCnpj:''},{id:a3,nome:'Vapor de ozônio',marca:'Sem marca na etiqueta',reg:'',sel:false,manual:true,posse:'Próprio',loc:'',locCnpj:''}];
+S.servicos=[{proc:'Radiofrequência',area:['Facial','Corporal'],regioes:'',via:'Não se aplica',viaOutra:'',prod:'',ap:a1,quem:['eu']},{proc:'Microagulhamento e drug delivery',area:['Facial'],regioes:'',via:'Intradérmica',viaOutra:'',prod:'Vitamina C',ap:a2,quem:['eu']},{proc:'Toxina botulínica',area:['Facial'],regioes:'Testa, glabela',via:'Intramuscular',viaOutra:'',prod:'Toxina botulínica tipo A',ap:'',quem:['eu']},{proc:'Limpeza de pele',area:['Facial'],regioes:'',via:'Tópica',viaOutra:'',prod:'',ap:'',quem:['e0']},{proc:'Lipo enzimática',area:['Corporal'],regioes:'Abdome',via:'Subcutânea',viaOutra:'',prod:'Enzimas',ap:'',quem:['e0']},{proc:'Spa dos pés',area:[],regioes:'',via:'',viaOutra:'',prod:'',ap:'',quem:['e0']}];
+S.futuros='Bioestimulador de colágeno, a partir de março.';
+S.est={amb:['Recepção ou espera','Sala de atendimento','Banheiro','Copa','Abrigo de resíduos'],salas:'2',livre:'A sala 1 é facial, com maca, bancada e pia. A sala 2 é corporal e tem a criolipólise.',dml:'Não tem',dmlOnde:'Armário fechado na copa',res:'Abrigo do prédio ou da galeria',ester:'Todos os materiais são descartáveis',refri:'Sim',refriO:'Toxina e enzimas',coleta:'Coleta Exemplo Ambiental',coletaCnpj:'98.765.432/0001-10'};
+S.terc=[{serv:'Dedetização',nome:'Dedetizadora Exemplo',cnpj:''}];S.fotos={fachada:['fachada.jpg'],salas:['sala1.jpg','sala2.jpg'],banheiro:['banheiro.jpg'],abrigo:['abrigo.jpg'],logo:['logo.png']};
+S.termos=true;S.autoriza='Autorizo';S.rubNome='Ana Souza';S.c360='Não, mas quero saber mais';S.step=7;
+const c=document.createElement('canvas');c.width=500;c.height=170;const x=c.getContext('2d');x.lineWidth=2.4;x.strokeStyle='#0B1F3A';x.beginPath();x.moveTo(40,120);for(let i=0;i<=40;i++){x.lineTo(40+i*9,110-Math.sin(i/3)*28-(i%7)*2)}x.stroke();S.rubrica=c.toDataURL('image/png');
+save();render();window.scrollTo(0,0)};
+
+const start=()=>render();window.claude?.hot?.ready?window.claude.hot.ready(start):start();
+}
+</script>
+</body>
+</html>
