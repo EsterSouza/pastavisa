@@ -431,7 +431,7 @@ esta seção que diz se o card fechou.
 | PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | Bloqueado | Depende do PV-037. |
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
-| PV-041 | Indicação de uso do equipamento no planejamento | **Parcial** | Checagem e tela prontas (`e3b3b10`). Falta o aceite com o texto dos manuais reais do Adorned e do Ultramed MPT. |
+| PV-041 | Indicação de uso do equipamento no planejamento | **Concluído** | Conferido com os manuais reais do Adorned V1.3 e do Ultramed MPT (`e3b3b10`, `6ccf3e3`). Região íntima e mucosa só valem se escritas no manual. Sem push. |
 | PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | Pendente | Seção 10 do handoff do formulário. |
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
 
@@ -3553,44 +3553,53 @@ pele. A pasta descrevia os dois em uso íntimo.
 
 ### Resultado — 03/12/2026
 
-**Parcial.** A checagem e a tela estão prontas e testadas; falta rodar o aceite com o texto dos
-manuais reais, que a Ester ainda vai mandar. Os testes usam trechos provisórios que resumem o achado,
-marcados como tais, e não o texto dos manuais.
+**Concluído.** Os dois casos do achado, com o texto dos manuais reais, geram alerta; pares dentro da
+indicação não geram. Commits `e3b3b10` (checagem e tela) e `6ccf3e3` (ajuste aos manuais reais), branch
+`claude/wizardly-perlman-e5c122`, sem push.
 
-**O que mudou** (commit `e3b3b10`, branch `claude/wizardly-perlman-e5c122`, sem push):
+**O que mudou:**
 
-- `lib/planejamento/indicacao.ts`: para cada par da matriz (P## × E##), lê a região ou via do nome do
-  procedimento (região íntima, face, pescoço e colo, corpo, couro cabeludo, uso intracavitário ou em
-  mucosa) e compara com o trecho do manual. Situações: fora da indicação, dentro, sem indicação
-  registrada, procedimento sem região ou via. O que o manual exclui ("exceto", "não", bloco
-  "Contraindicações:") pesa mais que o que ele indica.
-- **Nome de acessório não é indicação.** "Aplicador íntimo", "ponteira facial" e afins saem da
-  leitura: é exatamente o caso do Ultramed MPT, em que o aplicador se chama íntimo e é só para pele.
-  O primeiro teste do Ultramed falhou por isso, antes da regra.
-- `Planejamento.indicacoes` (opcional; rascunhos antigos continuam abrindo). A IA preenche quando o
-  manual vem entre os arquivos ou no texto colado, copiando o trecho literal do aplicador usado
-  naquele procedimento; sem manual fica vazio, nunca deduzido pelo nome do aparelho.
-- Tela `/planejamento`: bloco "Indicação de uso dos equipamentos" depois da matriz, um por par, com o
-  trecho (colado ou vindo da IA), a fonte e a situação; os pares fora da indicação aparecem também em
-  vermelho no alto da coluna da esquerda. O DOCX e a criação da pasta recebem o plano sem
-  `indicacoes`.
+- `lib/planejamento/indicacao.ts`: para cada par da matriz (P## × E##), lê a região ou a via no nome do
+  procedimento (região íntima, região dos olhos, face, pescoço e colo, corpo, couro cabeludo, uso
+  intracavitário ou em mucosa) e compara com o trecho do manual. Situações possíveis: fora da
+  indicação, dentro, sem indicação registrada, procedimento sem região ou via.
+- **Os manuais reais indicam por condição, não por região.** O Adorned V1.3 (item 7, p. 4) indica
+  estrias, cicatrizes e flacidez tissular e atinge "somente o estrato córneo". O Ultramed MPT
+  (item 1.2, p. 5) indica gordura localizada e flacidez. Nenhum dos dois cita região. Por isso a
+  **região íntima e o uso em mucosa só contam quando estão escritos no manual**. Face, corpo e as
+  demais regiões só são cobrados quando o manual delimita regiões ou as exclui. Com a regra da
+  primeira versão, todo procedimento facial com esses aparelhos daria alerta falso.
+- **Nome de acessório não é indicação.** O Ultramed tem um "Aplicador Íntimo MPT", e a tabela de
+  partes aplicadas (item 4.9, p. 20) dá "Pele" como tipo de contato. Por isso "aplicador íntimo",
+  "ponteira facial" e nomes parecidos não contam como região indicada.
+- O que o manual exclui ("não", "exceto", bloco de contraindicações) pesa mais que o que ele indica.
+  A "Região ocular", que o Ultramed lista entre as partes onde não usar (item 1.3), gera alerta.
+- Texto extraído de PDF: os espaços duplos ("Aplicador  Íntimo") viram um só. Antes disso, o alerta
+  do Ultramed sumia quando a checagem recebia o manual inteiro. A negação vale até o ponto final,
+  para pegar listas com `;`.
+- `Planejamento.indicacoes` é opcional, então os rascunhos antigos continuam abrindo. A IA preenche
+  quando o manual vem entre os arquivos ou no texto colado, copiando o trecho do aplicador usado no
+  procedimento. Sem manual, fica vazio.
+- Tela `/planejamento`: bloco "Indicação de uso dos equipamentos" depois da matriz, um por par, com
+  o trecho, a fonte e a situação. Os pares fora da indicação aparecem também em vermelho no alto da
+  coluna da esquerda. O DOCX e a criação da pasta recebem o plano sem `indicacoes`.
 
-**Testes:** `tests/lib/planejamento-indicacao.test.ts` (9: Adorned e Ultramed geram alerta, par
-facial e corporal dentro não gera, exclusões, pequenos lábios × lábios, colo do útero, pares da
-matriz, DOCX sem o trecho) e `tests/ui/planejamento-indicacao.test.tsx` (tela: alerta, trecho colado
-muda para "Dentro da indicação", corpo do "Baixar DOCX" sem `indicacoes`). `npx tsc --noEmit` e
-`npx next lint` limpos; Vitest 55 arquivos, 391 testes passando.
+**Testes:** `tests/lib/planejamento-indicacao.test.ts` (12 casos, com os trechos reais dos dois
+manuais) e `tests/ui/planejamento-indicacao.test.tsx` (tela: alerta, trecho colado muda a situação
+para "Dentro da indicação", corpo do "Baixar DOCX" sem `indicacoes`). `npx tsc --noEmit` e
+`npx next lint` limpos; Vitest com 55 arquivos e 394 testes passando.
 
-**Não conferido:** a tela num navegador logado (pede a conta da Ester) e a leitura do manual pela IA
-com um PDF real.
+**Conferido fora dos testes,** com o texto inteiro dos dois PDFs como entrada: o alerta de uso íntimo
+se mantém nos dois manuais, e o Ultramed exclui a região ocular. O manual inteiro, porém, gera ruído:
+no Adorned, "corpo" e "capilares" aparecem fora da indicação, e um procedimento facial dá alerta
+falso. A entrada certa é o trecho de indicação, contraindicações e partes aplicadas, que é o que a
+IA foi instruída a copiar.
 
-**Limites conhecidos:** a comparação é por região, não por sub-região (manual que só cita abdômen
-cobre um procedimento em glúteo); procedimento sem região no nome (ex.: "Depilação a laser") não é
-conferido e aparece como tal na tela.
+**Não conferido:** a tela num navegador logado (pede a conta da Ester) e a leitura de um manual em
+PDF pela IA numa rodada real do planejamento.
 
-**Para fechar:** com os manuais do Adorned V1.3 (Probio, 81405469002) e do Ultramed MPT (Medical San,
-81243819008), trocar `PROVISORIO_ADORNED` e `PROVISORIO_ULTRAMED_APLICADOR_INTIMO` no teste pelo
-trecho real e confirmar o alerta.
+**Limite conhecido:** a comparação vai até a região, não até a parte do corpo. Um manual que só cita
+abdômen cobre um procedimento em glúteo.
 
 **Fora de escopo:** consulta Anvisa do InspecVISA (PV-039).
 
@@ -3675,7 +3684,7 @@ Em 03/12/2026 uma correção pós-entrega precisou ser levada à mão para o Dri
 | 19/08/2026 | PV-026 | **Parcial** | `534f78b` | Nenhuma — remoção direta no Storage de produção, sem deploy | Bucket `pasta-visa` de **713,1 MB / 1.314 objetos para 534,7 MB / 981**: saíram **333 objetos e 178,4 MB**, 25% do acervo, que linha nenhuma do banco referenciava. `output/` e `templates/` intactos. Aceite conferido depois da remoção: sobram 2 órfãos, 0,7 MB, todos em `templates/` — a área que a allowlist recusa de propósito. **O desenho mudou por um achado de segurança:** as tabelas de `public` dão grant só a `postgres`, então o script não consegue — nem deve — descobrir sozinho o que é órfão; dar `SELECT` a `service_role` abriria por HTTPS todo o acervo de documentos de cliente. Quem classifica é consulta privilegiada fora do script, e o resultado chega como manifesto selado por md5, com validade de 2 h, allowlist de área, reconferência no bucket e piso de idade de 24 h. O selo foi calculado dos dois lados e bateu, então a lista é byte a byte a que o banco aponta. O manifesto foi apagado depois do uso — carregava nome de documento de cliente. **Falta decidir a retenção de `output/`.** |
 | 19/08/2026 | PV-026 — torneiras | **Parcial** | `b451225` (código, por engano de sessão paralela), `ad9ace1` (testes) | Nenhuma — mudança de servidor, sem deploy nesta janela | Decisão da Ester depois de ver a medição: **o arquivo sai junto com a linha que aponta para ele.** `lib/file-storage.ts` ganhou remoção por área, com a mesma trava do PV-004 — área literal no código de quem chama, e referência de fora dela faz lançar em vez de apagar. `DELETE /api/pastas/[id]` passa a levar o `uploadPath` de cada correção **e os dois arquivos da extração**, que ninguém tinha notado; a exclusão em lote leva o `uploadPath`, e o comentário que defendia a escolha antiga saiu junto. **A logo quase virou perda de dado:** `duplicar` copia o `clienteLogoPath` em vez de gerar cópia no Storage, então o mesmo arquivo pode ter mais de um dono — só sai quando nenhuma outra pasta aponta, com teste nos dois sentidos. Falha ao apagar derruba a exclusão inteira, de propósito. Suíte 263 → 282, em três arquivos: a trava de área, a decisão da rota em mock, e a decisão chegando ao disco sem mock nenhum. **Achados registrados e não executados:** `DELETE /api/templates/[id]` deixa o `arquivoPath` (a terceira torneira, que precisa de desenho próprio porque `TemplateVersao` compartilha o caminho e é lida por `$queryRaw`), e `/api/extrair` grava em `uploads` antes de existir `Pasta`, o que faz assistente abandonado nascer órfão. **Ressalva de processo:** uma sessão paralela rodou `git add -A` e levou o código deste card para dentro de um commit de tutorial. Nada se perdeu; a regra global 3 existe exatamente para isso. |
 | 19/08/2026 | PV-025 | **Concluído** | `9e29b35`, `07f7a12` | Nenhuma — a rodada usa produção como alvo, sem publicar nada | Homologação autenticada rodada duas vezes: local **25/25** e contra `pastavisa.vercel.app` **26/27**, sendo o restante a análise paga do planner, que fica atrás de trava. Papéis nos dois sentidos — operador 200 em `/api/pastas`, 403 em `/api/templates` e `/api/legislacoes`, 403 ao excluir pasta; admin 200 nos três — e o ciclo completo pasta → documento → análise → aplicação → prévia → download → restauração → limpeza. **Limpeza conferida em produção depois da rodada:** 6 pastas e 54 documentos, zero com prefixo `QA-E2E`, e os órfãos do bucket seguem sendo os mesmos 2 de `templates/`. De graça, provou a torneira do PV-026 em produção: a pasta QA saiu e o documento enviado saiu junto. **A premissa do card estava errada e custou três tentativas:** as "contas QA" eram duas contas no total, uma delas a conta real da Ester, e a outra criada pelo PV-003 em 08/08 que **nunca fez login uma vez sequer** — senha gerada na criação e, pela regra 6, nunca escrita em lugar nenhum. Conta inutilizável que contava como pronta. Substituída. **Fechou também o smoke que o PV-019 deixou, corrigindo a previsão:** `POST /api/pastas/teste` responde **405**, não 404, porque o caminho casa com o segmento dinâmico `[id]`, que não tem `POST`; o que importava — nenhuma pasta criada — foi medido junto. Rotação de credenciais: decisão da Ester de não rotacionar, registrada no card com o alcance de cada credencial. |
-| 03/12/2026 | PV-041 | **Parcial** | `e3b3b10` | Nenhuma: commit no branch do worktree, sem push | Checagem da indicação de uso por par procedimento × equipamento e alerta só na tela. Testes com trechos provisórios; falta o aceite com o texto dos manuais reais do Adorned e do Ultramed MPT. |
+| 03/12/2026 | PV-041 | **Concluído** | `e3b3b10`, `6ccf3e3` | Nenhuma: commits no branch do worktree, sem push | Checagem da indicação de uso por par procedimento × equipamento, com alerta só na tela. Aceite rodado com o texto dos manuais reais: Adorned e Ultramed em uso íntimo geram alerta; facial e corporal ficam dentro. Os manuais indicam por condição, então região íntima e mucosa só valem se escritas. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
