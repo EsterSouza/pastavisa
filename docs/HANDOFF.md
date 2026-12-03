@@ -432,7 +432,7 @@ esta seção que diz se o card fechou.
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
 | PV-041 | Indicação de uso do equipamento no planejamento | Pendente | Seção 10 do handoff do formulário. |
-| PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | Pendente | Seção 10 do handoff do formulário. |
+| PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | **Concluído** | `8d89770`, 03/12/2026. Ainda sem push nem deploy: depende da decisão sobre o repositório privado. |
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
@@ -3575,6 +3575,46 @@ protocolo curto, e o PDF dele ia para a impressão com o nome do modelo; e PDFs 
 ### Aceite
 
 - Os dois casos acima reproduzidos com arquivos de teste geram alerta; pasta coerente não gera.
+
+### Resultado — 03/12/2026
+
+Commit `8d89770`, feito na `main` local. **Sem push e sem deploy:** a Ester está decidindo se o
+repositório fica privado, e a Vercel do Michel pode bloquear deploy de repositório privado no plano
+gratuito.
+
+#### O que entrou
+
+- `lib/revisao/liberacao.ts`: lê a tabela do Guia (colunas "N" e "Documento"; a segunda tabela do
+  Guia, de frequência, é ignorada), calcula a assinatura de cada arquivo e compara.
+- `components/pasta/ConferenciaEntrega.tsx`, na tela de varredura: "Escolher a pasta" abre a
+  "Pasta Sanitária Digital" da cliente. O navegador lê os arquivos, nada vai para o app, no mesmo
+  desenho da contagem de páginas.
+- **Duplicado:** DOCX é comparado pelo texto do corpo, porque o Word regrava datas e ids a cada
+  salvamento e dois DOCX iguais nunca têm os mesmos bytes. PDF é comparado pelos bytes. O mesmo nome
+  em DOCX e em PDF não conta como duplicado.
+- **Guia × entrega:** por subpasta (Editáveis, PDF), lista o que não está no Guia e o que do Guia
+  falta. Subpasta sem nenhum documento do Guia ("Bônus", "Fotos + docs") fica de fora. Arquivo de
+  trava do Word (`~$`) e o que não é DOCX nem PDF são ignorados.
+- `components/ui/Surface.tsx`: o texto dos cabeçalhos de card perdeu o `max-w-2xl` (regra global da
+  Ester: texto não leva largura máxima). Quando falta espaço, os botões descem para a linha de baixo.
+
+#### Evidência
+
+- 9 testes novos em `tests/lib/revisao-liberacao.test.ts`, incluindo DOCX sobrescrito com bytes
+  diferentes, PDF de nome antigo sobrando e pasta coerente sem alerta. Suíte 381 → **390**, `tsc` e
+  `next lint` limpos.
+- Na tela, com arquivos sintéticos injetados no seletor: apareceram o par sobrescrito, a sobra em
+  Editáveis e PDF e a falta em PDF, e a subpasta Bônus ficou de fora. Sem erro no console.
+- **Prova em pasta real (Cliente G), só leitura, no Drive:** o Guia tem 119 documentos. Em Editáveis
+  sobra "MODELO DE PROTOCOLO INSTITUCIONAL DE PRESCRIÇÃO DE MEDICAMENTOS", que não está no Guia. Em
+  PDF sobram esse mesmo modelo e os **dois PDFs antigos de microagulhamento** (POP e TCLE), ou seja, o
+  achado de 03/12 continua na pasta "PDF" do Drive. Nenhum duplicado hoje: o DOCX do modelo já foi
+  refeito com conteúdo próprio. Ficou para a Ester decidir se o modelo entra no Guia ou sai da pasta.
+
+#### Limite conhecido
+
+PDF gerado de dois DOCX iguais só é pego pelos DOCX, porque PDFs exportados em momentos diferentes
+têm bytes diferentes. Ler o texto do PDF no navegador pediria o pdf.js; não entrou.
 
 ---
 
