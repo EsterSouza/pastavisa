@@ -435,6 +435,7 @@ esta seção que diz se o card fechou.
 | PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | **Concluído** | `8d89770`, 03/12/2026. Ainda sem push nem deploy: depende da decisão sobre o repositório privado. |
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
 | PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
+| PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Falta a lista de perguntas, que é dela. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -3812,9 +3813,10 @@ Card do lado do ERP: `tasks/10308-fila-pasta-personalizada-pastavisa.md` no repo
    ser olhada antes (exemplo dela: dentista comprando a pasta). O GET traz o status de cada venda e
    a marca de enviado só se grava pelo botão.
 
-**Pergunta aberta:** o formulário do PV-036/PV-037 é o da Pasta de saúde, estética e beleza (atividades,
-serviços, aparelhos, DML). A pasta de Serviços de Alimentação pede outras perguntas. Antes do botão
-mandar o mesmo link para as duas, decidir com a Ester qual formulário a de alimentação recebe.
+**Formulário da pasta de alimentação (Ester, 03/12/2026): formulário próprio dela.** O do
+PV-036/PV-037 é o da pasta de saúde, estética e beleza (atividades, serviços, aparelhos, DML) e não
+serve para Serviços de Alimentação. O botão escolhe o formulário pelo produto da venda; venda da
+pasta de alimentação só ganha link quando o **PV-045** existir.
 
 ### Implementação
 
@@ -3835,6 +3837,37 @@ mandar o mesmo link para as duas, decidir com a Ester qual formulário a de alim
 - A tela mostra a compra (produto, versão, nome, e-mail) antes do botão, para a Ester decidir.
 - Conta de dev do ERP só enxerga pessoa de teste (`so_pessoas_teste`).
 - Uma venda `direta` por link de pagamento e uma da Cakto aparecem na fila com a versão certa.
+
+
+## PV-045 — Formulário próprio da pasta de Serviços de Alimentação
+
+**Prioridade:** P2 produto · **Esforço:** médio a alto · **Depende de:** PV-036, PV-037 e a lista de
+perguntas da Ester
+**Resultado:** a cliente da Pasta Sanitária Personalizada para Serviços de Alimentação preenche um
+formulário feito para ela, pelo mesmo link e pela mesma gravação do PV-036.
+
+### Contexto
+
+Decisão da Ester em 03/12/2026, ao fechar o PV-044: a pasta de alimentação entra na fila do ERP,
+mas recebe **formulário próprio**. O formulário do PV-036 pergunta atividade de saúde ou beleza,
+serviços com região e via, aparelhos e DML, que não servem a um serviço de alimentação.
+
+### Implementação
+
+- **Antes de codar:** a Ester define as perguntas, os campos obrigatórios e o que trava o envio
+  (por exemplo fotos de quais áreas, manipuladores, fornecedores, controle de temperatura). Não
+  inventar a lista a partir de norma: a regra da Ester é resolver pela fonte, e a fonte aqui é ela.
+- Coluna `modelo` em `FormularioCliente` (`saude-estetica` por padrão, `alimentacao`), nos dois
+  schemas, com migration. `calcularPendencias` e a lista de campos de arquivo passam a depender
+  do modelo; as rotas públicas e o `check-public-boundary` do PV-036 continuam valendo sem mudança.
+- `POST /api/formularios` recebe o modelo; o botão do PV-044 decide pelo produto da venda.
+- Tela própria (ou etapas próprias na tela do PV-037), com as regras de escrita da seção 9 do
+  handoff do formulário.
+
+### Testes e aceite
+
+- Venda da pasta de alimentação gera formulário `alimentacao`; a da pasta de saúde gera o outro.
+- Os bloqueios de envio do modelo de alimentação são conferidos no servidor, como no PV-036.
 
 ---
 
