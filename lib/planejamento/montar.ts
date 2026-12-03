@@ -89,6 +89,7 @@ export function montarPlanejamento(
     equipamentos: rascunho.equipamentos || [],
     insumos: rascunho.insumos || [],
     matriz: rascunho.matriz || [],
+    indicacoes: (rascunho.indicacoes || []).filter((i) => i.texto?.trim()),
     referencias: [],
     cnaes: rascunho.cnaes || [],
   };

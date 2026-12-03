@@ -40,6 +40,21 @@ export interface LinhaMatriz {
   insumos?: string;
 }
 
+/**
+ * Indicação de uso do manual registrado para um par procedimento × equipamento (PV-041).
+ * Só para a tela: a conferência sai em lib/planejamento/indicacao.ts e nunca vai para o DOCX.
+ */
+export interface IndicacaoUso {
+  /** Id da linha da matriz (P01). */
+  procedimento: string;
+  /** Id do equipamento (E01). */
+  equipamento: string;
+  /** Trecho do manual com a indicação (e as contraindicações de região ou via), copiado ou digitado. */
+  texto: string;
+  /** Nome do arquivo do manual, ou "digitada pela Ester". */
+  fonte: string;
+}
+
 export interface AtividadeCnae {
   tipo: "Principal" | "Secundária";
   codigo: string;
@@ -81,6 +96,8 @@ export interface Planejamento {
   equipamentos: EquipamentoPlanejado[];
   insumos: InsumoPlanejado[];
   matriz: LinhaMatriz[];
+  /** Só para a tela (PV-041). Opcional: rascunhos salvos antes dele não têm. */
+  indicacoes?: IndicacaoUso[];
   referencias: GrupoReferencias[];
   cnaes: AtividadeCnae[];
 }

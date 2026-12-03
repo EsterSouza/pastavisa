@@ -7,7 +7,7 @@ import { EXEMPLOS_PLANEJAMENTOS, ROTULOS_IDENTIFICACAO, ROTULOS_TERCEIRIZADOS } 
 import { REGRAS_SKILL } from "./regras-skill";
 import { GRUPOS_REFERENCIAS, SECAO_ASSISTENCIAL, SECAO_FICHAS, SECAO_INSTITUCIONAL, SECAO_PLANILHAS, SECAO_ROTINAS, SECAO_TCLES, SECOES_DE_PROCEDIMENTO } from "./regras";
 import type { CandidataReferencia } from "./referencias";
-import type { AtividadeCnae, CampoRotulado, EquipamentoPlanejado, InsumoPlanejado, LinhaMatriz } from "./tipos";
+import type { AtividadeCnae, CampoRotulado, EquipamentoPlanejado, IndicacaoUso, InsumoPlanejado, LinhaMatriz } from "./tipos";
 
 // As duas leituras da IA no planejamento: (1) o formulário vira o rascunho do
 // documento, com os documentos escolhidos do acervo; (2) as referências escolhidas
@@ -117,6 +117,8 @@ export interface RascunhoIa {
   equipamentos: EquipamentoPlanejado[];
   insumos: InsumoPlanejado[];
   matriz: LinhaMatriz[];
+  /** Opcional: só quando houver manual do equipamento entre os arquivos ou no texto colado. */
+  indicacoes?: IndicacaoUso[];
   cnaes: AtividadeCnae[];
   profissoes: string[];
   pendencias: Pendencia[];
@@ -204,6 +206,25 @@ const FERRAMENTA_RASCUNHO: Tool = {
           required: ["id", "procedimento", "equipamentos"],
         },
       },
+      indicacoes: {
+        type: "array",
+        description:
+          "Indicação de uso do manual registrado, uma por par da matriz (procedimento P## e equipamento E##). Só quando o manual do aparelho (ou o trecho dele) estiver entre os arquivos ou nas informações coladas.",
+        items: {
+          type: "object",
+          properties: {
+            procedimento: { type: "string", description: "id P## da matriz." },
+            equipamento: { type: "string", description: "id E## do equipamento." },
+            texto: {
+              type: "string",
+              description:
+                "Trecho do manual copiado literalmente: indicação de uso do aparelho ou do aplicador usado nesse procedimento, com as contraindicações de região, via ou mucosa.",
+            },
+            fonte: { type: "string", description: "Nome do arquivo do manual, com a versão se aparecer." },
+          },
+          required: ["procedimento", "equipamento", "texto", "fonte"],
+        },
+      },
       cnaes: {
         type: "array",
         items: {
@@ -280,6 +301,7 @@ Sem algarismo romano no título (o app numera).
 Campos de identificação: use estes rótulos, nesta ordem, só os que se aplicam (Versão da Pasta, Plataforma e Cor da logomarca o app põe sozinho): ${ROTULOS_IDENTIFICACAO.join("; ")}.
 Serviços terceirizados: rótulos usuais ${ROTULOS_TERCEIRIZADOS.join("; ")}. Serviço não contratado fica com valor vazio; esterilização não realizada no local é descrita objetivamente.
 Equipamentos E01, E02...; insumos I01, I02... (só os informados nominalmente); matriz P01, P02... uma linha por procedimento consolidado, com os ids dos equipamentos ("Equipamento NÃO INFORMADO" ou "Não se aplica" quando for o caso).
+Manual do equipamento: quando um arquivo for o manual ou as instruções de uso de um aparelho da tabela, preencha "indicacoes" para cada par da matriz em que esse aparelho aparece, copiando literalmente o trecho de indicação de uso (e as contraindicações de região, via ou mucosa) do aplicador usado naquele procedimento. Não resuma, não complete e nunca deduza a indicação pelo nome do aparelho ou pelo que a cliente faz: sem manual, deixe "indicacoes" vazio. A comparação com o procedimento é feita pelo app.
 CNAEs só quando o formulário trouxer cartão CNPJ ou lista de atividades.
 
 Introdução: use a fórmula estável da skill, citando só os elementos que existem (formulário, fotografias, dados do CNPJ).
