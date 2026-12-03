@@ -3651,8 +3651,6 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   tentativas, máscara com 6 dígitos (deixava ~1000 CPFs possíveis), reenvio refazendo o aceite,
   corrida no envio, rotas internas abertas a operador, CPF numérico aceito em silêncio.
 - **Pendente (LGPD e segurança):**
-  - apagar `compraCpfHash` e `compraCpfMascara` quando a produção começa (`pastaId`) ou na entrega;
-    entra com o PV-038;
   - upload assinado pedido antes do envio ainda pode terminar depois; o arquivo fica órfão no
     Storage, sem entrar na resposta (a gravação do caminho exige rascunho);
   - trocar o `PLANNER_SIGNING_SECRET` invalida a conferência dos links já gerados (a Ester libera
@@ -3685,8 +3683,8 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   variável a rota responde 503) e fica em `RespostaFormulario` (`origemId` único: o reenvio depois
   de corrigir atualiza; com `pastaId` dá 409). Arquivos só com ref `supabase://<bucket>/…/formularios/…`.
   O "Trazer do formulário" do planejamento lê dessa tabela. A tela interna `/formularios` e o CPF
-  cifrado feitos aqui em 03/12 (commits locais `6a59c64` e `0be5a81`, não publicados) pertencem ao
-  app Formulários.
+  cifrado foram feitos aqui em 03/12 e revertidos antes de publicar (`01160c2`, `534c60f`): moram no
+  app Formulários. O CPF fica até a entrega, para a etiqueta (decisão da Ester); não apagar antes.
 - **Retenção (decisão 2 do PV-036, a confirmar):** quando a pasta sai pelo cron de 30 dias, apagar
   com `deleteFormularioFile` as fotos, a logo e os termos da cliente e limpar a `resposta`,
   mantendo `aceiteEm`, `aceiteNome`, a rubrica e `autorizaUso` por 5 anos; rascunho nunca enviado
