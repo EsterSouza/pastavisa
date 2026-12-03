@@ -643,7 +643,7 @@ export function FormularioCliente({ token }: { token: string }) {
             <div className="q">
               <span className="lb">CPF de quem comprou<Req /></span>
               <span className="hint">
-                <b>{visao!.compra.cpf}</b>. Mostramos só parte do número. Usamos o CPF só para confirmar que é você.
+                <b>{visao!.compra.cpf}</b>. Mostramos só parte do número. Usamos o CPF para confirmar que é você e para enviar sua pasta.
               </span>
               <Radios nome="cpfConfere" valor={c.cpfConfere} opcoes={[["sim", "Está certo"], ["nao", "Não é o meu CPF"]]} onChange={(v) => mudar((n) => { n.cad.cpfConfere = v; })} />
               {c.cpfConfere === "nao" && <p className="note i">Sem problema. A Ester confere com você antes de começar.</p>}
@@ -1745,7 +1745,7 @@ function FormularioEnviado({ api, visao, onLiberado }: { api: string; visao: Vis
             }}
           >
             <label className="lb" htmlFor="cpf-liberar">Digite o CPF de quem comprou</label>
-            <span className="hint">Por segurança, só quem comprou corrige depois de enviar. Usamos o CPF só para confirmar que é você; ele não fica salvo.</span>
+            <span className="hint">Por segurança, só quem comprou corrige depois de enviar. O CPF digitado aqui serve só para conferir.</span>
             <div className="row">
               <input
                 id="cpf-liberar"

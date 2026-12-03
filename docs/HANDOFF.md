@@ -3627,10 +3627,14 @@ sem campo de nome; cláusula de suporte não incluso no item 1; sem a pergunta d
 Pedido da Ester: o CPF vem da compra e aparece para a cliente conferir, com cuidado de LGPD; depois
 de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
 
-- **O CPF nunca é gravado em claro, logado nem devolvido.** `POST /api/formularios` aceita `cpf`
-  (texto; número ou inválido dá 400) e grava só `compraCpfMascara` (`***.***.*47-**`, dois dígitos) e
-  `compraCpfHash` (HMAC-SHA256, chave tirada do `PLANNER_SIGNING_SECRET` por HKDF com o rótulo
-  `pastavisa:formulario:cpf:v1`). `lib/formulario/cpf.ts`.
+- **O CPF nunca é gravado em claro, logado nem devolvido à cliente.** `POST /api/formularios` aceita
+  `cpf` (texto; número ou inválido dá 400) e grava `compraCpfMascara` (`***.***.*47-**`, dois
+  dígitos), `compraCpfHash` (HMAC-SHA256, chave tirada do `PLANNER_SIGNING_SECRET` por HKDF com o
+  rótulo `pastavisa:formulario:cpf:v1`) e `compraCpfCifrado` (AES-256-GCM, outra chave HKDF, rótulo
+  `pastavisa:formulario:cpf-cifra:v1`). `lib/formulario/cpf.ts`.
+- **CPF inteiro para a etiqueta de envio** (decisão da Ester, 03/12: ela usa no fim do serviço; não
+  apagar antes da entrega). `GET /api/formularios/[id]/cpf`, só administradora, `no-store`; cada
+  leitura vai para o log com o id do formulário, sem o número. Ainda não há tela que chame a rota.
 - **Tela:** no Cadastro, "CPF de quem comprou" com a máscara e "Está certo" / "Não é o meu CPF"
   (obrigatório quando a compra tem CPF; "não é" vira aviso interno). A máscara só sai na visão
   enquanto o formulário é rascunho.
@@ -3645,18 +3649,17 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   criar link, link novo (zera a trava) e `POST /api/formularios/[id]/liberar` (libera sem CPF e, com
   `cpf`, troca máscara e hash). Compra sem CPF: só a Ester libera.
 - **Banco:** colunas `compraCpfHash`, `compraCpfMascara`, `liberarErros`, `liberarBloqueadoAte`
-  (`prisma/migrations/20261203180000_formulario_cpf`, `supabase/migrations/20261203180000_formulario_cpf.sql`).
+  e `compraCpfCifrado` (`prisma/migrations/20261203180000_formulario_cpf`, `..._formulario_cpf_cifrado`
+  e as duas `supabase/migrations/20261203*_formulario_cpf*.sql`).
   A do Supabase precisa entrar ANTES do deploy, senão o Prisma quebra em produção.
 - **Auditoria (subagente, 03/12):** nenhum vazamento de CPF. Corrigidos: corrida no limite de
   tentativas, máscara com 6 dígitos (deixava ~1000 CPFs possíveis), reenvio refazendo o aceite,
   corrida no envio, rotas internas abertas a operador, CPF numérico aceito em silêncio.
 - **Pendente (LGPD e segurança):**
-  - apagar `compraCpfHash` e `compraCpfMascara` quando a produção começa (`pastaId`) ou na entrega;
-    entra com o PV-038;
   - upload assinado pedido antes do envio ainda pode terminar depois; o arquivo fica órfão no
     Storage, sem entrar na resposta (a gravação do caminho exige rascunho);
-  - trocar o `PLANNER_SIGNING_SECRET` invalida a conferência dos links já gerados (a Ester libera
-    pela rota interna ou gera link com o CPF de novo).
+  - trocar o `PLANNER_SIGNING_SECRET` invalida a conferência e a leitura do CPF dos links já gerados
+    (a Ester grava o CPF de novo pela rota interna de liberar).
 
 ---
 

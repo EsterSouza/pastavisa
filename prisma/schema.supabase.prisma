@@ -206,6 +206,7 @@ model FormularioCliente {
   compraCpfHash    String?
   /// "***.456.789-**", para a cliente conferir
   compraCpfMascara String?
+  compraCpfCifrado String?
   /// Tentativas erradas de CPF para corrigir depois de enviar; 5 erros travam 24 h
   liberarErros        Int       @default(0)
   liberarBloqueadoAte DateTime?
