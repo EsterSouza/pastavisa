@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     const resposta = lerResposta(formulario.resposta);
     const arquivos = await arquivosQueChegaram(formulario.id, lerArquivos(formulario.arquivos));
-    const pendencias = calcularPendencias(resposta, arquivos);
+    const pendencias = calcularPendencias(resposta, arquivos, formulario.compraVersao);
     const travas = bloqueios(pendencias);
     if (travas.length) {
       return NextResponse.json(

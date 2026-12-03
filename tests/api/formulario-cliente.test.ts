@@ -415,6 +415,17 @@ describe("pendências do formulário", () => {
     expect(JSON.stringify(vista.pendencias)).not.toMatch(/competência/);
   });
 
+  it("pasta impressa pede o endereço de entrega; só digital, não", () => {
+    const travas = (entrega: object | undefined, versao: string | null) =>
+      calcularPendencias({ ...RESPOSTA_COMPLETA, entrega }, {}, versao).filter((x) => x.bloqueia).map((x) => x.texto);
+    const falta = "Falta o endereço para receber a pasta.";
+    expect(travas(undefined, "Impressa colorida + digital")).toContain(falta);
+    expect(travas(undefined, null)).toContain(falta);
+    expect(travas({ mesmo: true }, "Impressa em preto e branco + digital")).not.toContain(falta);
+    expect(travas({ mesmo: false, endereco: "Rua A, 10, Centro, Niterói, RJ, 24000-000" }, null)).not.toContain(falta);
+    expect(travas(undefined, "Digital")).not.toContain(falta);
+  });
+
   it("profissão \"Outra\" pede qual é", () => {
     const travas = (eu: object) =>
       calcularPendencias({ ...RESPOSTA_COMPLETA, eu: { nome: "Profissional", ...eu } }, {}).filter((x) => x.bloqueia).map((x) => x.texto);

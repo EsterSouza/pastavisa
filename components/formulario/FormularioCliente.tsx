@@ -19,6 +19,7 @@ import {
   servicoVago,
 } from "@/lib/formulario/opcoes";
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/formulario/termos";
+import { pedeEntrega } from "@/lib/formulario/pendencias";
 
 /* Formulário da Pasta Personalizada (PV-037): o protótipo v2 ligado às rotas do
    PV-036. A resposta é salva sozinha no servidor; arquivos sobem na hora; as
@@ -69,6 +70,7 @@ interface Resposta {
   semLogo: boolean;
   autoriza: string;
   adicionais: string;
+  entrega: { mesmo: boolean; endereco: string };
 }
 
 type ArquivoVisto = { nome: string; tipo: string; tamanho: number; em: string };
@@ -99,6 +101,7 @@ const vazia = (): Resposta => ({
   semLogo: false,
   autoriza: "",
   adicionais: "",
+  entrega: { mesmo: false, endereco: "" },
 });
 
 /** Junta o rascunho salvo com a resposta vazia, campo a campo, para versões antigas não quebrarem a tela. */
@@ -110,6 +113,7 @@ function completar(salva: Partial<Resposta>): Resposta {
     cad: { ...base.cad, ...salva.cad },
     eu: { ...base.eu, ...salva.eu },
     est: { ...base.est, ...salva.est },
+    entrega: { ...base.entrega, ...salva.entrega },
     aparelhos: (salva.aparelhos ?? []).map((a): Aparelho => ({ ...novoAparelho(), ...(a as Partial<Aparelho>) })),
     equipe: (salva.equipe ?? []).map((p): Pessoa => ({ ...novaPessoa(), ...(p as Partial<Pessoa>) })),
     // Dedetização e caixa d'água sempre aparecem, mesmo em rascunho antigo.
@@ -603,6 +607,7 @@ export function FormularioCliente({ token }: { token: string }) {
   /* ---------- etapas ---------- */
   function sCad(): ReactNode {
     const c = r.cad;
+    const enderecoDoNegocio = c.semCnpj ? c.endereco : c.rf?.end || "";
     return (
       <>
         <div className="card">
@@ -668,6 +673,26 @@ export function FormularioCliente({ token }: { token: string }) {
             </>
           )}
         </div>
+        {pedeEntrega(visao!.compra.versao) && (
+          <div className="card">
+            <h3>Entrega da pasta</h3>
+            <div className="q">
+              <label className="choice">
+                <input type="checkbox" checked={r.entrega.mesmo} onChange={(e) => mudar((n) => { n.entrega.mesmo = e.target.checked; })} />
+                <span>
+                  Enviar para o endereço do estabelecimento
+                  {r.entrega.mesmo && enderecoDoNegocio && <small>{enderecoDoNegocio}</small>}
+                </span>
+              </label>
+            </div>
+            {!r.entrega.mesmo && (
+              <div className="q">
+                <label className="lb" htmlFor="ent-end">Endereço para receber a pasta<Req /></label>
+                <Texto id="ent-end" ph="Rua, número, complemento, bairro, cidade, estado e CEP" valor={r.entrega.endereco} onChange={(v) => mudar((n) => { n.entrega.endereco = v; })} />
+              </div>
+            )}
+          </div>
+        )}
         <div className="card">
           <h3>Seu negócio</h3>
           <div className="q">
@@ -1187,6 +1212,9 @@ export function FormularioCliente({ token }: { token: string }) {
               <tr><td>Negócio</td><td>{r.cad.rf?.fantasia || r.cad.rf?.razao || r.cad.fantasia}</td></tr>
               <tr><td>Atividade</td><td>{r.cad.ativ === "Outra" ? r.cad.ativOutra : r.cad.ativ}</td></tr>
               <tr><td>Situação</td><td>{obra ? "Em obra ou vai abrir" : r.cad.func ? "Funcionando" : ""}</td></tr>
+              {pedeEntrega(visao!.compra.versao) && (
+                <tr><td>Entrega da pasta</td><td>{r.entrega.mesmo ? "No endereço do estabelecimento" : r.entrega.endereco}</td></tr>
+              )}
               {r.servicos.filter((s) => s.proc).map((s, i) => (
                 <tr key={i}>
                   <td>{s.proc}</td>

@@ -35,7 +35,7 @@ export function visaoPublica(f: FormularioCliente) {
         lista.map(({ nome, tipo, tamanho, em }) => ({ nome, tipo, tamanho, em })),
       ])
     ),
-    pendencias: paraCliente(calcularPendencias(resposta, arquivos)),
+    pendencias: paraCliente(calcularPendencias(resposta, arquivos, f.compraVersao)),
     salvoEm: f.atualizadoEm,
     enviadoEm: f.enviadoEm,
     expiraEm: f.expiraEm,

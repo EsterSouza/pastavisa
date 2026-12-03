@@ -11,6 +11,7 @@
  * `etapa` é a posição da etapa na tela (0 = Cadastro), para a cliente ir direto.
  */
 
+import { pastaImpressa } from "@/lib/contagem-paginas";
 import type { ArquivosFormulario } from "./arquivos";
 import {
   ATIVIDADE_EMBELEZAMENTO,
@@ -37,6 +38,9 @@ const txt = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const sim = (v: unknown) => v === true;
 
+/** Pasta impressa vai pelo correio; versão não informada também pergunta, por segurança. */
+export const pedeEntrega = (versao?: string | null) => !versao || pastaImpressa(versao);
+
 /** Posição de cada etapa na tela. */
 const E = { cad: 0, eq: 1, ap: 2, sv: 3, es: 4, ft: 5, tm: 6 } as const;
 
@@ -45,7 +49,11 @@ const VIAS_OZONIO_SEM_ALERTA = new Set(["Não se aplica", "Tópica"]);
 const PROFISSOES_SEM_COMPETENCIA = new Set(["Esteticista", "Outra", ""]);
 const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFormulario): Pendencia[] {
+/**
+ * `versao` é a versão da compra: pasta impressa (ou versão não informada) pede o endereço de
+ * entrega; só digital, não.
+ */
+export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFormulario, versao?: string | null): Pendencia[] {
   const r = obj(respostaBruta);
   const cad = obj(r.cad);
   const est = obj(r.est);
@@ -91,6 +99,10 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   else if (txt(cad.ativ) === "Outra" && !txt(cad.ativOutra)) falta("Falta escrever qual é a atividade.", E.cad);
   if (!txt(cad.func)) falta("Falta dizer se o espaço já funciona ou está em obra.", E.cad);
   else if (!obra && !txt(cad.horario)) falta("Falta o horário de funcionamento.", E.cad);
+  if (pedeEntrega(versao)) {
+    const ent = obj(r.entrega);
+    if (!sim(ent.mesmo) && !txt(ent.endereco)) falta("Falta o endereço para receber a pasta.", E.cad);
+  }
 
   // Quem atende
   if (!papel) falta("Falta escolher quem atende.", E.eq);
