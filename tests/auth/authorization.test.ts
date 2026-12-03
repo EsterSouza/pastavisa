@@ -42,6 +42,8 @@ describe("authorization", () => {
     expect(isAdminOnlyPath("/legislacoes")).toBe(true);
     expect(isAdminOnlyPath("/api/pastas")).toBe(false);
     expect(isAdminOnlyPath("/api/formularios")).toBe(true);
+    expect(isAdminOnlyPath("/formularios/f1")).toBe(true);
+    expect(isAdminOnlyPath("/formulario/abc")).toBe(false);
     expect(isAdminOnlyPath("/api/formularios/f1/liberar")).toBe(true);
     expect(isAdminOnlyPath("/api/formulario/abc/liberar")).toBe(false);
   });

@@ -3,9 +3,18 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { gerarToken, validadeDoLink } from "@/lib/formulario/acesso";
 import { cpfDaCompra, cpfValido } from "@/lib/formulario/cpf";
+import { itemDaLista } from "@/lib/formulario/interna";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Lista para a tela interna: só quem é e em que pé está, sem as respostas. */
+export async function GET() {
+  const negado = await requireAdmin();
+  if (negado) return negado;
+  const formularios = await prisma.formularioCliente.findMany({ orderBy: { atualizadoEm: "desc" }, take: 500 });
+  return NextResponse.json({ formularios: formularios.map(itemDaLista) }, { headers: { "Cache-Control": "no-store, private" } });
+}
 
 const campo = (v: unknown, max = 200) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 

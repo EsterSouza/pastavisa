@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 export const ROLES = ["admin", "operador"] as const;
 export type UserRole = (typeof ROLES)[number];
 
-// /api/formularios: criar link com CPF, gerar link novo e liberar formulário enviado (auditoria de 03/12).
-const ADMIN_PREFIXES = ["/templates", "/legislacoes", "/api/templates", "/api/legislacoes", "/api/formularios"];
+// /formularios e /api/formularios: respostas das clientes, CPF da etiqueta, criar e liberar link (03/12).
+const ADMIN_PREFIXES = ["/templates", "/legislacoes", "/api/templates", "/api/legislacoes", "/formularios", "/api/formularios"];
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);

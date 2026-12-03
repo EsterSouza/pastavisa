@@ -205,10 +205,11 @@ model FormularioCliente {
   compraNome   String?
   compraEmail  String?
   compraVersao String?
-  /// HMAC do CPF da compra (lib/formulario/cpf.ts); o CPF nunca é gravado
+  /// HMAC do CPF da compra (lib/formulario/cpf.ts), para a cliente liberar a edição
   compraCpfHash    String?
-  /// "***.456.789-**", para a cliente conferir
+  /// "***.***.*89-**", para a cliente conferir
   compraCpfMascara String?
+  /// CPF cifrado (AES-256-GCM) para a etiqueta de envio; só administradora decifra
   compraCpfCifrado String?
   /// Tentativas erradas de CPF para corrigir depois de enviar; 5 erros travam 24 h
   liberarErros        Int       @default(0)

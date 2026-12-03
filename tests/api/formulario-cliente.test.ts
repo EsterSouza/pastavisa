@@ -59,6 +59,7 @@ const banco = vi.hoisted(() => {
         if (!l) throw new Error("não existe");
         return tocar(l, data);
       }),
+      findMany: vi.fn(async () => Array.from(linhas.values()).map((l) => ({ ...l }))),
       updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown> & { id: string }; data: Record<string, unknown> }) => {
         const l = linhas.get(where.id);
         const bate = (atual: unknown, v: unknown) => {
@@ -106,6 +107,10 @@ vi.mock("@/lib/file-storage", async (importOriginal) => {
       ref: `supabase://pasta-visa/storage/formularios/${caminho}`,
     })),
     deleteFormularioFile: vi.fn(),
+    readStorageBuffer: vi.fn(async (ref: string) => {
+      if (!storage.existentes.has(ref)) throw new Error("não existe");
+      return Buffer.from([1, 2, 3]);
+    }),
   };
 });
 
@@ -116,6 +121,9 @@ import { DELETE as apagarArquivo, POST as subir } from "@/app/api/formulario/[to
 import { POST as liberar } from "@/app/api/formulario/[token]/liberar/route";
 import { POST as liberarInterno } from "@/app/api/formularios/[id]/liberar/route";
 import { GET as lerCpf } from "@/app/api/formularios/[id]/cpf/route";
+import { GET as listar } from "@/app/api/formularios/route";
+import { GET as abrirInterno } from "@/app/api/formularios/[id]/route";
+import { GET as abrirArquivo } from "@/app/api/formularios/[id]/arquivo/route";
 import { cifrarCpf, cpfConfere, cpfValido, decifrarCpf, hashCpf, mascararCpf } from "@/lib/formulario/cpf";
 import { POST as enviar } from "@/app/api/formulario/[token]/enviar/route";
 import { zerarLimites } from "@/lib/formulario/acesso";
@@ -609,6 +617,64 @@ describe("CPF da compra e trava depois do envio (LGPD)", () => {
 
     const { id: semCpf } = await comCpf(null);
     expect((await lerCpf(pedido(`/api/formularios/${semCpf}/cpf`), { params: { id: semCpf } })).status).toBe(404);
+  });
+
+  it("tela interna: lista sem respostas, formulário inteiro sem CPF nem caminho do Storage, arquivo pela posição", async () => {
+    const { id, token } = await enviado();
+    const linha = banco.linhas.get(id)!;
+    admin.negar = true;
+    try {
+      expect((await listar()).status).toBe(403);
+      expect((await abrirInterno(pedido(`/api/formularios/${id}`), { params: { id } })).status).toBe(403);
+      expect((await abrirArquivo(pedido(`/api/formularios/${id}/arquivo?chave=logo&i=0`), { params: { id } })).status).toBe(403);
+    } finally {
+      admin.negar = false;
+    }
+
+    const lista = await (await listar()).json();
+    expect(lista.formularios).toHaveLength(1);
+    expect(lista.formularios[0]).toMatchObject({ id, nome: "Cliente", situacao: "Enviado" });
+    expect(JSON.stringify(lista)).not.toMatch(/Limpeza de pele|Profissional/);
+
+    const res = await abrirInterno(pedido(`/api/formularios/${id}`), { params: { id } });
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const f = await res.json();
+    expect(f.cpfMascara).toBe("***.***.*47-**");
+    const cadastro = f.secoes.find((x: { titulo: string }) => x.titulo === "Cadastro");
+    expect(cadastro.linhas).toContainEqual(["Versão da pasta", "Pasta digital"]);
+    expect(cadastro.linhas).toContainEqual(["CPF da compra confere?", "Sim"]);
+    expect(f.secoes.find((x: { titulo: string }) => x.titulo === "Serviços").linhas[0][0]).toBe("Limpeza de pele");
+    expect(f.arquivos.map((g: { titulo: string }) => g.titulo)).toEqual(expect.arrayContaining(["Fotos do espaço", "Logo", "Assinatura"]));
+    const texto = JSON.stringify(f);
+    for (const segredo of [CPF_DIGITOS, CPF, linha.compraCpfHash, linha.compraCpfCifrado, "supabase://", token]) expect(texto).not.toContain(segredo as string);
+
+    const arq = await abrirArquivo(pedido(`/api/formularios/${id}/arquivo?chave=logo&i=0`), { params: { id } });
+    expect(arq.status).toBe(200);
+    expect(arq.headers.get("content-type")).toBe("image/jpeg");
+    expect(arq.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(arq.headers.get("content-disposition")).toMatch(/^inline/);
+    for (const ruim of ["chave=logo&i=9", "chave=logo&i=-1", "chave=../x&i=0", "chave=logo&i=0.5", "i=0"]) {
+      expect((await abrirArquivo(pedido(`/api/formularios/${id}/arquivo?${ruim}`), { params: { id } })).status).toBe(404);
+    }
+  });
+
+  it("arquivo que o navegador poderia rodar (SVG, Word) baixa em vez de abrir", async () => {
+    const { id, token } = await comCpf();
+    expect((await mandarArquivo(token, "logo", "image/svg+xml", "logo.svg")).status).toBe(200);
+    const arq = await abrirArquivo(pedido(`/api/formularios/${id}/arquivo?chave=logo&i=0`), { params: { id } });
+    expect(arq.headers.get("content-type")).toBe("application/octet-stream");
+    expect(arq.headers.get("content-disposition")).toMatch(/^attachment/);
+    expect(arq.headers.get("content-security-policy")).toContain("sandbox");
+  });
+
+  it("trocar só o CPF não libera o formulário enviado", async () => {
+    const { id } = await enviado();
+    const interno = (corpo: unknown) =>
+      liberarInterno(pedido(`/api/formularios/${id}/liberar`, { method: "POST", ...json(corpo) }), { params: { id } });
+    expect((await interno({ soCpf: true })).status).toBe(400);
+    expect((await interno({ cpf: "111.444.777-35", soCpf: true })).status).toBe(200);
+    expect(banco.linhas.get(id)!.estado).toBe("enviada");
+    expect(banco.linhas.get(id)!.compraCpfMascara).toBe("***.***.*77-**");
   });
 
   it("CPF que não é texto é recusado na criação do link", async () => {
