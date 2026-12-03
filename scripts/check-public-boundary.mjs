@@ -75,7 +75,7 @@ const PUBLIC_SURFACE = [
 
 // Caminhos que exigem papel `admin`. Tirar um daqui rebaixa a proteção para
 // "qualquer pessoa logada", que inclui o operador.
-const ADMIN_SURFACE = ["/templates", "/legislacoes", "/api/templates", "/api/legislacoes", "/formularios", "/api/formularios"];
+const ADMIN_SURFACE = ["/templates", "/legislacoes", "/api/templates", "/api/legislacoes", "/api/formularios"];
 
 function checkPublicSurface() {
   const source = read("lib/auth/authorization.ts");

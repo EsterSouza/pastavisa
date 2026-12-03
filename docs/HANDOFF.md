@@ -3634,14 +3634,7 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   `pastavisa:formulario:cpf-cifra:v1`). `lib/formulario/cpf.ts`.
 - **CPF inteiro para a etiqueta de envio** (decisão da Ester, 03/12: ela usa no fim do serviço; não
   apagar antes da entrega). `GET /api/formularios/[id]/cpf`, só administradora, `no-store`; cada
-  leitura vai para o log com o id do formulário, sem o número.
-- **Tela interna `/formularios`** (só administradora, 03/12): criar o link de cada compra (nome,
-  e-mail, versão, CPF), lista com a situação (Preenchendo, Enviado, Liberado para corrigir, Link
-  vencido, Em produção) e, em `/formularios/[id]`, as respostas por etapa
-  (`lib/formulario/leitura.ts`), as pendências com os avisos internos, os arquivos (abrem por
-  `GET /api/formularios/[id]/arquivo?chave=&i=`; SVG e Word baixam, nunca abrem na página), o CPF
-  completo para a etiqueta, liberar para corrigir, gerar link novo e trocar o CPF (`soCpf: true`
-  não mexe no estado).
+  leitura vai para o log com o id do formulário, sem o número. Ainda não há tela que chame a rota.
 - **Tela:** no Cadastro, "CPF de quem comprou" com a máscara e "Está certo" / "Não é o meu CPF"
   (obrigatório quando a compra tem CPF; "não é" vira aviso interno). A máscara só sai na visão
   enquanto o formulário é rascunho.
