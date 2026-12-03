@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/DocumentPreviewModal";
+import { ConferenciaEntrega } from "@/components/pasta/ConferenciaEntrega";
 import { PastaHeader, usePastaCabecalho } from "@/components/pasta/PastaHeader";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Surface";
@@ -150,6 +151,8 @@ export default function VarreduraPasta() {
           </details>
         )}
       </Card>
+
+      <ConferenciaEntrega />
 
       <DocumentPreviewModal preview={preview} onClose={() => setPreview(null)} />
     </div>
