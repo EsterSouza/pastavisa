@@ -426,6 +426,19 @@ esta seção que diz se o card fechou.
 | PV-025 | Rodada autenticada de homologação | **Concluído** | Duas rodadas em 19/08: local (25/25) e contra produção (26/27, o resto é a análise paga). Papéis e ciclo da pasta verdes; limpeza conferida no banco e no Storage de produção. Achado: a conta QA do PV-003 nunca teve senha utilizável e foi substituída. O smoke do PV-019 entrou medindo **405** — o card previa 404 e estava errado. Rotação de credenciais: decisão da Ester, registrada no card. |
 | PV-026 | Limpeza e retenção do Supabase Storage | **Parcial** | **P1 custo.** Em 19/08: faxina (bucket de 713,1 MB para 534,7 MB) **e** as duas torneiras fechadas — o arquivo passa a sair junto com a linha. Falta decidir a retenção de `output/` (426,9 MB), a terceira torneira (`DELETE /api/templates/[id]`) e a varredura do que nasce órfão em `/api/extrair`. |
 | PV-027 | Teto do planner é por IP, não por atendimento | Pendente | Achado no PV-012. Equipe atrás de um mesmo IP divide 10 requisições a cada 5 minutos. |
+| PV-036 | Formulário próprio: dados, gravação e link da cliente | Pendente | Aberto em 03/12/2026. Começa por três decisões da Ester, listadas no card. |
+| PV-037 | Formulário próprio: tela da cliente | Bloqueado | Depende do PV-036. |
+| PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | Bloqueado | Depende do PV-037. |
+| PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
+| PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
+| PV-041 | Indicação de uso do equipamento no planejamento | Pendente | Seção 10 do handoff do formulário. |
+| PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | Pendente | Seção 10 do handoff do formulário. |
+| PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
+
+**Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
+(commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
+usados no repositório do Personalizador; por isso a numeração daqui salta para o PV-036. O painel
+acima e a contagem abaixo não foram reconferidos desde 19/08 e não contam estes cards.
 
 Contagem, sobre 28 cards: **18 concluídos**, **4 parciais** (PV-012, PV-013 encerrado, PV-017,
 PV-026), **6 pendentes** (PV-014, PV-015, PV-016, PV-021, PV-022, PV-027), **0 bloqueados**.
@@ -3382,6 +3395,204 @@ Não sabemos ainda se isso já mordeu alguém. O card começa por descobrir isso
 ### Commit
 
 `fix: tell the salesperson when the planner hits its limit`
+
+---
+
+## PV-036 — Formulário próprio: dados, gravação e link da cliente
+
+**Prioridade:** P1 produto · **Esforço:** alto · **Depende de:** três decisões da Ester (abaixo)
+**Resultado:** a resposta da cliente passa a existir no banco do PastaVISA, com rascunho salvo e
+arquivos no Storage, pronta para a tela do PV-037.
+
+### Contexto
+
+Fonte: seções 3, 4 e 5 de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`. O protótipo
+`prototipo-formulario-v2.html` é a especificação de comportamento (campos, condicionais, bloqueios,
+texto dos termos). Hoje a resposta vem do forms.app (`lib/formsapp.ts`, `app/api/formsapp/**`), que
+não baixa fotos pela API e não faz condicional por tipo de estabelecimento.
+
+### Decisões a pedir à Ester antes de codar
+
+1. **Como nasce o link da cliente:** gerado à mão no app, por pasta, ou automático a partir da venda na
+   Cakto.
+2. **Exceção às regras globais 7 a 9:** o formulário é público e precisa guardar dados pessoais e
+   fotos. Registrar no card o que a interface pública pode dizer e por quanto tempo a resposta fica
+   guardada (a retenção de 30 dias do PV-026 conta da entrega).
+3. **Proteção do link:** token longo por pasta basta, ou pede também CNPJ ou e-mail para abrir.
+
+### Implementação
+
+- Tabela nova com a resposta estruturada (JSON), estado (`rascunho`, `enviada`), token do link e
+  datas. Manter `schema.prisma` e `schema.supabase.prisma`, com migration.
+- Rotas públicas só para: abrir pelo token, salvar rascunho, subir arquivo, enviar. Rate limit e
+  tamanho máximo de arquivo. Nada de listagem.
+- Fotos, logo, rubrica e termos próprios anexados no bucket `pasta-visa`, numa área própria, com a
+  mesma trava de área do PV-026.
+- O servidor confere os bloqueios de envio da seção 4 (fotos ou projeto, logo, aceite e rubrica); o
+  resto vira lista de pendências gravada com a resposta.
+- `check-public-boundary.mjs` passa a cobrir as rotas novas.
+
+### Testes e aceite
+
+- Token errado ou vencido não abre nada; resposta de uma pasta nunca aparece em outra.
+- Envio sem foto, logo, aceite ou rubrica é recusado pelo servidor, não só pela tela.
+- Rascunho salvo num aparelho abre em outro pelo mesmo link.
+
+### Fora de escopo
+
+A tela (PV-037), a ligação com o planejamento (PV-038) e a busca Anvisa (PV-039).
+
+---
+
+## PV-037 — Formulário próprio: tela da cliente
+
+**Prioridade:** P1 produto · **Esforço:** alto · **Depende de:** PV-036
+**Resultado:** a cliente preenche no PastaVISA o que hoje preenche no forms.app.
+
+### Implementação
+
+- Portar o protótipo v2 para o app, com as decisões de 3.9 que ainda não estão nele: vínculo CLT ou
+  PJ de cada pessoa da equipe, fachada facultativa, região só com as quatro caixas e detalhe
+  facultativo, via facultativa com múltipla escolha, produto em campo livre.
+- Campo para a cliente **anexar os termos que já usa** (achado da seção 10).
+- Consulta do CNPJ pela BrasilAPI, com a opção "Ainda não tenho CNPJ".
+- Aparelhos em texto livre e foto da etiqueta até o PV-039 existir.
+- Termos com o texto integral do protótipo (`TERMS` e `AUTH`), já com Cakto no item 9.
+- Identidade da seção 6 e regras de escrita da seção 9 (sem travessão, embelezamento sem
+  "paciente").
+- Esta tela é pública e é usada no celular. A decisão "PastaVISA só desktop" de 4.5 vale para o app
+  interno, não para ela.
+
+### Testes e aceite
+
+- `teste-prototipo.py` adaptado ao app: fluxo completo com dados de teste, sem erro de JS e sem
+  rolagem horizontal a 390 px.
+- Condicionais: sozinha não mostra "quem faz"; embelezamento esconde os itens de saúde; em obra troca
+  fotos por projeto.
+
+---
+
+## PV-038 — Formulário próprio: ligar à produção e aposentar o forms.app
+
+**Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-037
+**Resultado:** o planejamento e a criação da pasta leem a resposta nova, e o forms.app sai.
+
+### Implementação
+
+- O planejamento (`lib/planejamento/*`) ganha "Trazer do formulário" ao lado de "Trazer do forms.app",
+  com fotos e logo vindos do Storage, sem passar pelo Drive.
+- `lib/pasta-criar.ts` preenche os campos `cliente*` de `Pasta` a partir da resposta estruturada, sem
+  mudar o gerador.
+- Checagens da seção 5 mostradas na tela, nunca no documento: serviço sem aparelho e o inverso,
+  aparelho alugado sem CNPJ, termo genérico sem técnica ("injetáveis", "peeling", "laser"),
+  terceirizado sem CNPJ, foto faltando.
+- O forms.app só sai depois de uma pasta real rodar inteira pelo caminho novo (memória "testar com
+  cliente real").
+
+---
+
+## PV-039 — Aparelhos pela consulta Anvisa do InspecVISA
+
+**Prioridade:** P2 · **Esforço:** médio · **Bloqueado:** falta decidir onde mora a consulta Anvisa do
+InspecVISA e como o PastaVISA a chama (API, tabela compartilhada ou cópia periódica). Pendência da
+seção 8 do handoff do formulário.
+**Resultado:** a cliente acha o aparelho por registro, nome ou marca e só corrige.
+
+Sem base de terceiros. Quando não achar, segue o texto livre do PV-037. A leitura da etiqueta por foto
+é fase 4 e não entra aqui.
+
+---
+
+## PV-040 — Termo próprio da cliente preservado na produção
+
+**Prioridade:** P1 qualidade · **Esforço:** médio · **Depende de:** — (o anexo pelo formulário vem
+com o PV-037; até lá o termo chega pelos arquivos do planejamento)
+**Resultado:** o termo que a cliente já usa não é reescrito no padrão da pasta sem ela ver.
+
+### Contexto
+
+Achado de 02/12/2026 (Cliente G): o TCLE próprio dela foi reescrito no padrão da pasta, ganhou cuidados
+sem fonte e perdeu o laser e o LED do acompanhamento. Quem percebeu foi a cliente.
+
+### Implementação
+
+- No planejamento, marcar um arquivo como "termo próprio da cliente" e ligá-lo ao TCLE
+  correspondente.
+- Na geração, esse TCLE parte do texto da cliente, e o app lista as mudanças técnicas (o que entrou,
+  o que saiu) para Ester aprovar antes de seguir.
+
+### Aceite
+
+- Nenhuma etapa, equipamento ou cuidado do termo original some sem aparecer na lista de mudanças.
+
+---
+
+## PV-041 — Indicação de uso do equipamento no planejamento
+
+**Prioridade:** P1 sanitário · **Esforço:** médio · **Depende de:** —
+**Resultado:** procedimento feito com equipamento fora da indicação registrada vira alerta antes da
+pasta ser produzida.
+
+### Contexto
+
+Achado de Ester em 02/12/2026: o manual V1.3 do Adorned (Probio, notificação 81405469002) não traz
+região íntima, e o aplicador íntimo do Ultramed MPT (Medical San, registro 81243819008) é só para
+pele. A pasta descrevia os dois em uso íntimo.
+
+### Implementação
+
+- Para cada par procedimento e equipamento do planejamento, registrar a indicação de uso tirada do
+  manual registrado (arquivo do manual nos anexos do planejamento ou texto colado).
+- Sinalizar na tela quando a região ou a via do procedimento não estiver na indicação. O alerta fica
+  na tela, nunca no documento.
+- Começar por indicação digitada ou extraída do manual anexado. Ligar à consulta Anvisa é do PV-039.
+
+### Aceite
+
+- Os dois casos acima, com os manuais reais, geram alerta; um par dentro da indicação não gera.
+
+---
+
+## PV-042 — Checagens de liberação: arquivo duplicado e Guia × entrega
+
+**Prioridade:** P1 qualidade · **Esforço:** baixo a médio · **Depende de:** —
+**Resultado:** a pasta não sai com arquivo sobrescrito, sobrando ou faltando.
+
+### Contexto
+
+Dois achados da revisão de 03/12/2026: o DOCX "MODELO DE PROTOCOLO INSTITUCIONAL" ficou idêntico ao
+protocolo curto, e o PDF dele ia para a impressão com o nome do modelo; e PDFs com nome antigo
+(microagulhamento) ficaram ao lado dos renomeados, na pasta de impressão e no Drive da cliente.
+
+### Implementação
+
+- Ao lado da varredura atual (`lib/revisao/varredura.ts`, rota `pastas/[id]/varredura`):
+  1. alerta quando dois arquivos têm o mesmo conteúdo (hash) e nomes diferentes;
+  2. comparação da lista do Guia de Utilização com os arquivos da pasta de entrega, apontando o que
+     sobra e o que falta. A pasta de entrega é escolhida no disco, como o seletor de pasta do
+     planejamento.
+
+### Aceite
+
+- Os dois casos acima reproduzidos com arquivos de teste geram alerta; pasta coerente não gera.
+
+---
+
+## PV-043 — Registro de alteração depois da entrega
+
+**Prioridade:** P2 qualidade · **Esforço:** médio · **Depende de:** —
+**Resultado:** correção feita depois da entrega não fica só na pasta de trabalho.
+
+### Contexto
+
+Em 03/12/2026 uma correção pós-entrega precisou ser levada à mão para o Drive da cliente, em DOCX e PDF.
+
+### Implementação
+
+- Quando um documento muda numa pasta com etapa "entregue", o app cria um registro de alteração com
+  duas marcações: pasta de trabalho atualizada e Drive da cliente atualizado (DOCX e PDF).
+- A tela da pasta lista os registros com marcação em aberto.
+- Registro de não conformidade do SGQ (fase 3) pode reaproveitar esta tabela; não entra aqui.
 
 ---
 
