@@ -4,30 +4,70 @@ import { gerarDocxPlanejamento } from "@/lib/planejamento/docx";
 import { conferirIndicacoes, conferirPar, idsDeEquipamento } from "@/lib/planejamento/indicacao";
 import type { Planejamento } from "@/lib/planejamento/tipos";
 
-// PV-041. Os trechos abaixo são PROVISÓRIOS: resumem o achado de 02/12/2026
-// (docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md, seção 10), não são o texto
-// dos manuais. Trocar pelos trechos reais quando a Ester mandar os manuais
-// (Adorned V1.3 da Probio, notificação 81405469002; Ultramed MPT da Medical San,
-// registro 81243819008).
-const PROVISORIO_ADORNED = "Indicado para tratamentos faciais e corporais.";
-const PROVISORIO_ULTRAMED_APLICADOR_INTIMO = "Aplicador íntimo: uso exclusivo sobre a pele.";
+// PV-041. Trechos dos manuais reais que a Ester mandou em 03/12/2026, copiados como
+// a IA ou a Ester colariam na tela (extraídos do PDF, quebras de linha da extração).
+
+/** Adorned, Manual do usuário V1.3 (Probio, notificação 81405469002), item 7, p. 4. */
+const MANUAL_ADORNED = `7. INDICAÇÕES DO PRODUTO
+Trata-se de equipamento para auxílio no tratamento de:
+• Retração das estrias;
+• Tratamento em cicatrizes pós cirúrgicas;
+• Tratamento em cicatrizes atróficas e hipertróficas;
+• Flacidez tissular.
+Diferente de outros equipamentos, o equipamento ADORNED® atinge somente o ESTRATO CÓRNEO do tecido epidérmico.
+
+10.1. Contra-indicações do equipamento:
+É contra indicado em casos de manchas cancerígenas, do tipo: Altas, enrugadas ou escuras, verrugas plantares, verrugas anogenitais ou condilomas venéreos.`;
+
+/** Ultramed MPT, versão especial (Medical San, registro 81243819008), itens 1.2, 1.3 (p. 5-6) e 4.9 (p. 20). */
+const MANUAL_ULTRAMED = `1.2 - Indicação de uso
+O ULTRAMED MPT é um ultrassom de alta intensidade, indicado para o auxílio no tratamento de:
+● Gordura localizada e flacidez.
+
+1.3 - Contraindicações
+Partes do corpo que não deve ser utilizado ● Áreas inflamadas; ● Infecções ativas; ● Proximidade óssea; ● Proximidade cardíaca; ● Região ocular.
+
+4.9 - Partes aplicadas (tipo de parte, tipo de contato, duração)
+Aplicador Íntimo MPT Destacável Pele <60 min`;
 
 describe("indicação de uso do equipamento (PV-041)", () => {
-  it("Adorned (Probio, 81405469002): manual sem região íntima gera alerta no uso íntimo", () => {
-    const r = conferirPar("Rejuvenescimento íntimo", PROVISORIO_ADORNED);
+  it("Adorned V1.3 (Probio, 81405469002): manual sem região íntima gera alerta no uso íntimo", () => {
+    const r = conferirPar("Rejuvenescimento íntimo", MANUAL_ADORNED);
     expect(r.situacao).toBe("fora");
     expect(r.motivos).toEqual(["a indicação não traz região íntima"]);
   });
 
-  it("Ultramed MPT (Medical San, 81243819008): aplicador íntimo só para pele gera alerta no uso íntimo", () => {
-    const r = conferirPar("Radiofrequência íntima", PROVISORIO_ULTRAMED_APLICADOR_INTIMO);
+  it("Ultramed MPT (Medical San, 81243819008): o nome \"aplicador íntimo\" não indica a região, e o contato é só pele", () => {
+    const r = conferirPar("Ultrassom microfocado íntimo", MANUAL_ULTRAMED);
     expect(r.situacao).toBe("fora");
     expect(r.motivos).toEqual(["a indicação não traz região íntima"]);
+    expect(conferirPar("Ultrassom microfocado intravaginal", MANUAL_ULTRAMED).motivos).toEqual([
+      "a indicação não traz uso intracavitário ou em mucosa",
+    ]);
+  });
+
+  it("Ultramed MPT: a região ocular, excluída no manual, gera alerta", () => {
+    expect(conferirPar("Ultrassom microfocado periorbital", MANUAL_ULTRAMED).motivos).toEqual(["o manual exclui região dos olhos"]);
+  });
+
+  it("texto extraído do PDF com espaços duplos e lista com ponto e vírgula", () => {
+    // Como sai do PDF do Ultramed: "Aplicador  Íntimo  MPT  Destacável  Pele".
+    expect(conferirPar("Ultrassom microfocado íntimo", "Aplicador  Íntimo  MPT  Destacável  Pele  <60  min").situacao).toBe("fora");
+    expect(conferirPar("Tratamento periorbital", "Indicado para face e corpo. Não usar em: mucosas; região ocular.").motivos).toEqual([
+      "o manual exclui região dos olhos",
+    ]);
   });
 
   it("par dentro da indicação não gera alerta", () => {
-    expect(conferirPar("Radiofrequência facial", PROVISORIO_ADORNED)).toEqual({ situacao: "dentro", motivos: [] });
-    expect(conferirPar("Ultrassom microfocado em abdômen e glúteos", PROVISORIO_ADORNED).situacao).toBe("dentro");
+    // Os dois manuais indicam por condição, sem delimitar região: face e corpo ficam dentro.
+    expect(conferirPar("Tratamento de cicatrizes atróficas na face", MANUAL_ADORNED)).toEqual({ situacao: "dentro", motivos: [] });
+    expect(conferirPar("Ultrassom microfocado em abdômen e glúteos", MANUAL_ULTRAMED)).toEqual({ situacao: "dentro", motivos: [] });
+    expect(conferirPar("Ultrassom microfocado facial", MANUAL_ULTRAMED).situacao).toBe("dentro");
+  });
+
+  it("manual que delimita regiões cobra as que faltam; olhos ficam dentro da face", () => {
+    expect(conferirPar("Radiofrequência facial", "Indicado para abdômen e flancos.").motivos).toEqual(["a indicação não traz face"]);
+    expect(conferirPar("Tratamento de olheiras", "Indicado para face e pescoço.").situacao).toBe("dentro");
   });
 
   it("o que o manual exclui pesa mais que o que ele indica", () => {
@@ -53,7 +93,7 @@ describe("indicação de uso do equipamento (PV-041)", () => {
 
   it("sem trecho do manual ou sem região no procedimento não vira alerta, só aviso", () => {
     expect(conferirPar("Rejuvenescimento íntimo", "  ").situacao).toBe("sem-indicacao");
-    expect(conferirPar("Depilação a laser", PROVISORIO_ADORNED).situacao).toBe("sem-regiao");
+    expect(conferirPar("Depilação a laser", MANUAL_ADORNED).situacao).toBe("sem-regiao");
   });
 
   it("confere cada par da matriz com a indicação registrada para ele", () => {
@@ -69,7 +109,7 @@ describe("indicação de uso do equipamento (PV-041)", () => {
         { id: "E02", nome: "Ultramed MPT", marca: "Medical San", serie: "", registroAnvisa: "81243819008" },
       ],
       [
-        { procedimento: "P01", equipamento: "E01", texto: PROVISORIO_ADORNED, fonte: "teste" },
+        { procedimento: "P01", equipamento: "E01", texto: MANUAL_ADORNED, fonte: "Adorned V1.3, p. 4" },
         { procedimento: "P02", equipamento: "E02", texto: "Aplicador facial: face e pescoço.", fonte: "teste" },
       ]
     );

@@ -4,11 +4,17 @@ import type { EquipamentoPlanejado, IndicacaoUso, LinhaMatriz } from "./tipos";
 // de uso do manual registrado. Achado de 02/12/2026: a pasta descrevia em uso íntimo
 // dois aparelhos cujo manual não traz a região íntima. O resultado vai só para a
 // tela; nada daqui entra no DOCX.
+//
+// Os dois manuais do achado (Adorned V1.3 e Ultramed MPT) indicam por condição
+// (estrias, flacidez, gordura localizada) e não por região. Por isso a região íntima
+// e o uso em mucosa precisam estar escritos no manual; face, olhos, pescoço, corpo e
+// couro cabeludo só são cobrados quando o manual delimita regiões ou exclui a região.
 
-type Alvo = "intima" | "face" | "pescoco" | "corpo" | "couro" | "intracavitaria";
+type Alvo = "intima" | "olhos" | "face" | "pescoco" | "corpo" | "couro" | "intracavitaria";
 
 const ROTULO_ALVO: Record<Alvo, string> = {
   intima: "região íntima",
+  olhos: "região dos olhos",
   face: "face",
   pescoco: "pescoço e colo",
   corpo: "corpo",
@@ -30,18 +36,26 @@ const TERMOS: Termo[] = [
   { alvo: "intima", re: /\b(intim[ao]s?|regiao genital|genita(l|is)|vulva\w*|vagina(l|is)?|perine\w*|perianal|anal|pequenos labios|grandes labios|clitor\w*|monte de venus|ninfo\w*)\b/g },
   { alvo: "couro", re: /\b(couro cabeludo|capilar(es)?|cabelos?)\b/g, geral: true },
   { alvo: "pescoco", re: /\b(pescoco|colo(?! (do )?uter)|papada)\b/g, geral: true },
-  { alvo: "face", re: /\b(face|facia(l|is)|rosto|palpebra\w*|periorbita\w*|periocular|perioral|labios?|olheiras?|testa|mento)\b/g },
+  { alvo: "olhos", re: /\b(regiao ocular|oculare?s?|olhos?|palpebra\w*|periorbita\w*|periocular(es)?|olheiras?)\b/g, geral: true },
+  { alvo: "face", re: /\b(face|facia(l|is)|rosto|perioral|labios?|testa|mento)\b/g },
   { alvo: "corpo", re: /\b(corpo|corpora(l|is)|abdom\w*|barriga|glute\w*|coxas?|culotes?|flancos?|bracos?|costas|dorso|pernas?|quadris?|mamas?|seios?)\b/g },
 ];
 
 /** Gerais além dos marcados acima: estes termos nomeiam a região toda. */
 const GERAL = /^(intim[ao]s?|regiao genital|genita(l|is)|face|facia(l|is)|rosto|corpo|corpora(l|is))$/;
 
+/** Só contam como indicadas se o manual as escrever com todas as letras. */
+const SENSIVEIS = new Set<Alvo>(["intima", "intracavitaria"]);
+/** A região de dentro fica coberta quando o manual indica a de fora. */
+const DENTRO_DE: Partial<Record<Alvo, Alvo>> = { olhos: "face" };
+
 /** Palavras que viram a frase ao contrário a partir de onde aparecem. */
 const NEGACAO = /\b(nao|nunca|exceto|salvo|evit\w*|proibid\w*|vedad\w*|contra-?indica\w*)\b/;
 /** Título de bloco de contraindicações, advertências ou precauções (vale até a linha em branco). */
-const TITULO_NEGATIVO = /^\W*(contra-?indica\w*|advertencias?|precau\w*|restri\w*)\b[^.]{0,40}:?\s*$/;
-const TITULO_POSITIVO = /^\W*(indica\w*|aplica\w*|finalidade|uso pretendido|destina\w*)\b[^.]{0,40}:?\s*$/;
+const TITULO_NEGATIVO = /^[\W\d]*(contra-?indica\w*|advertencias?|precau\w*|restri\w*)\b[^.]{0,40}:?\s*$/;
+const TITULO_POSITIVO = /^[\W\d]*(indica\w*|aplica\w*|finalidade|uso pretendido|destina\w*)\b[^.]{0,40}:?\s*$/;
+/** "Partes do corpo que não deve ser utilizado" (Ultramed MPT) não fala do corpo como região. */
+const GENERICO = /\b(partes|regioes|areas) do corpo\b/g;
 
 /**
  * Nome de acessório não é indicação: no achado de 02/12/2026 o "aplicador íntimo" do
@@ -54,7 +68,8 @@ const NOME_DE_ACESSORIO =
 const ACENTOS = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`, "g");
 
 function normalizar(texto: string): string {
-  return texto.normalize("NFD").replace(ACENTOS, "").toLocaleLowerCase("pt-BR");
+  // Texto extraído de PDF vem com espaços duplos ("Aplicador  Íntimo"): vira um espaço só.
+  return texto.normalize("NFD").replace(ACENTOS, "").replace(/[^\S\n]+/g, " ").toLocaleLowerCase("pt-BR");
 }
 
 interface Ocorrencia {
@@ -85,14 +100,16 @@ export function lerIndicacao(texto: string): { cobre: Ocorrencia[]; exclui: Ocor
   const cobre: Ocorrencia[] = [];
   const exclui: Ocorrencia[] = [];
   let blocoNegativo = false;
-  for (const linha of normalizar(texto).replace(NOME_DE_ACESSORIO, "$1").split(/\n/)) {
+  const limpo = normalizar(texto).replace(NOME_DE_ACESSORIO, "$1").replace(GENERICO, " ");
+  for (const linha of limpo.split(/\n/)) {
     if (!linha.trim()) {
       blocoNegativo = false;
       continue;
     }
     if (TITULO_NEGATIVO.test(linha)) blocoNegativo = true;
     else if (TITULO_POSITIVO.test(linha)) blocoNegativo = false;
-    for (const frase of linha.split(/[.;]/)) {
+    // ";" separa itens de uma lista que segue sob o mesmo "não usar em": só o ponto fecha a frase.
+    for (const frase of linha.split(/\./)) {
       const corte = blocoNegativo ? 0 : frase.search(NEGACAO);
       if (corte < 0) cobre.push(...acharTermos(frase));
       else {
@@ -122,11 +139,15 @@ export function conferirPar(procedimento: string, indicacao: string): { situacao
   const pedidos = alvosDoProcedimento(procedimento);
   if (!pedidos.length) return { situacao: "sem-regiao", motivos: [] };
   const { cobre, exclui } = lerIndicacao(indicacao);
+  // Manual que não cita região nenhuma indica por condição: só as sensíveis são cobradas.
+  const delimitaRegioes = cobre.length > 0;
   const motivos: string[] = [];
   const vistos = new Set<string>();
   for (const pedido of pedidos) {
     const excluido = exclui.find((e) => e.alvo === pedido.alvo && (e.geral || e.termo === pedido.termo));
-    const coberto = cobre.some((c) => c.alvo === pedido.alvo);
+    const coberto =
+      cobre.some((c) => c.alvo === pedido.alvo || c.alvo === DENTRO_DE[pedido.alvo]) ||
+      (!SENSIVEIS.has(pedido.alvo) && !delimitaRegioes);
     const motivo = excluido
       ? `o manual exclui ${ROTULO_ALVO[pedido.alvo]}`
       : coberto

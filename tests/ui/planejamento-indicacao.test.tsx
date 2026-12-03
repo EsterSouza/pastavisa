@@ -6,7 +6,10 @@ import type { Planejamento } from "@/lib/planejamento/tipos";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-// Trechos provisórios: resumo do achado de 02/12/2026, não o texto dos manuais (PV-041).
+// PV-041. Trecho do manual Adorned V1.3 (Probio, 81405469002), item 7, p. 4.
+const MANUAL_ADORNED =
+  "Trata-se de equipamento para auxílio no tratamento de: Retração das estrias; cicatrizes pós cirúrgicas; Flacidez tissular.";
+
 const plano: Planejamento = {
   nomeCliente: "Clínica Teste",
   cidadeUf: "Niterói/RJ",
@@ -27,7 +30,7 @@ const plano: Planejamento = {
     { id: "P01", procedimento: "Rejuvenescimento íntimo", equipamentos: "E01" },
     { id: "P02", procedimento: "Radiofrequência facial", equipamentos: "E02" },
   ],
-  indicacoes: [{ procedimento: "P01", equipamento: "E01", texto: "Indicado para tratamentos faciais e corporais.", fonte: "teste" }],
+  indicacoes: [{ procedimento: "P01", equipamento: "E01", texto: MANUAL_ADORNED, fonte: "Adorned V1.3, p. 4" }],
   referencias: [],
   cnaes: [],
 };
@@ -68,7 +71,7 @@ describe("tela do planejamento: indicação de uso (PV-041)", () => {
     expect(screen.getByText("Sem indicação registrada")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Indicação de uso: P02 × E02"), {
-      target: { value: "Aplicador facial: face e pescoço." },
+      target: { value: "O ULTRAMED MPT é um ultrassom de alta intensidade, indicado para o auxílio no tratamento de: Gordura localizada e flacidez." },
     });
     expect(await screen.findByText("Dentro da indicação")).toBeInTheDocument();
 
@@ -76,6 +79,6 @@ describe("tela do planejamento: indicação de uso (PV-041)", () => {
     await waitFor(() => expect(corpos.some((c) => c.includes("Clínica Teste"))).toBe(true));
     const docx = corpos.find((c) => c.includes("Clínica Teste"))!;
     expect(JSON.parse(docx).indicacoes).toBeUndefined();
-    expect(docx).not.toContain("faciais e corporais");
+    expect(docx).not.toContain("estrias");
   });
 });
