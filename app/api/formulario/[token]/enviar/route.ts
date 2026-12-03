@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: { token: string } };
 
 /** Campos de arquivo que travam o envio (seção 4 do handoff do formulário). */
-const CHAVES_OBRIGATORIAS = ["salas", "banheiro", "dml", "abrigo", "projeto", "logo", "rubrica"];
+const CHAVES_OBRIGATORIAS = ["espaco", "salas", "banheiro", "dml", "abrigo", "projeto", "logo", "rubrica"];
 
 /**
  * Envia a resposta salva. O servidor refaz as pendências e recusa o envio sem
@@ -51,7 +51,8 @@ export async function POST(req: NextRequest, { params }: Params) {
         enviadoEm: agora,
         pendencias: JSON.stringify(pendencias),
         aceiteEm: agora,
-        aceiteNome: String(resposta.rubNome).trim().slice(0, 200),
+        // Sem campo de nome desde 03/12: quem aceita é quem comprou, e a assinatura é a prova.
+        aceiteNome: String(resposta.rubNome || formulario.compraNome || "").trim().slice(0, 200) || null,
         autorizaUso: typeof resposta.autoriza === "string" ? resposta.autoriza.slice(0, 40) : null,
       },
     });
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     );
   } catch (erro) {
     logFormulario("enviar", 500, erro, formularioId);
-    return NextResponse.json({ error: "Não consegui enviar agora. Suas respostas continuam salvas." }, { status: 500 });
+    return NextResponse.json({ error: "Não conseguimos enviar agora. Suas respostas continuam salvas." }, { status: 500 });
   }
 }
 

@@ -4,6 +4,7 @@ import { createSignedStorageUpload, deleteFormularioFile, saveStorageBuffer, sto
 import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
 import {
   caminhoArquivo,
+  chaveValida,
   conferirArquivo,
   lerArquivos,
   registrarArquivo,
@@ -43,7 +44,57 @@ export async function POST(req: NextRequest, { params }: Params) {
     return await prepararUploadDireto(req, formulario);
   } catch (erro) {
     logFormulario("arquivo", 500, erro, formularioId);
-    return NextResponse.json({ error: "Não consegui receber o arquivo. Tente de novo." }, { status: 500 });
+    return NextResponse.json({ error: "Não conseguimos receber o arquivo. Tente de novo." }, { status: 500 });
+  }
+}
+
+/**
+ * Apaga um arquivo que a cliente mandou errado. Ela informa a chave, a posição na
+ * lista e o nome (os dois têm de bater); a referência do Storage nunca sai daqui.
+ * A assinatura não se apaga: assinar de novo substitui.
+ */
+export async function DELETE(req: NextRequest, { params }: Params) {
+  const limite = limitar(req, "arquivo");
+  if (limite) return limite;
+  let formularioId: string | undefined;
+  try {
+    const formulario = await formularioPorToken(params.token);
+    if (!formulario) return naoEncontrado();
+    formularioId = formulario.id;
+    if (formularioTravado(formulario)) {
+      return NextResponse.json({ error: "A produção da sua pasta já começou." }, { status: 409 });
+    }
+    const corpo = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const { chave, indice, nome } = corpo ?? {};
+    if (!chaveValida(chave) || chave === "rubrica" || typeof indice !== "number" || typeof nome !== "string") {
+      return NextResponse.json({ error: "Arquivo inválido." }, { status: 400 });
+    }
+    for (let tentativa = 0; tentativa < 8; tentativa++) {
+      const atual = await prisma.formularioCliente.findUnique({
+        where: { id: formulario.id },
+        select: { arquivos: true, atualizadoEm: true },
+      });
+      if (!atual) return naoEncontrado();
+      const arquivos = lerArquivos(atual.arquivos);
+      const lista = arquivos[chave] ?? [];
+      const alvo = lista[indice];
+      if (!alvo || alvo.nome !== nome) return NextResponse.json({ error: "Este arquivo já foi apagado." }, { status: 404 });
+      const resto = lista.filter((_, i) => i !== indice);
+      const novos = { ...arquivos, [chave]: resto };
+      if (!resto.length) delete novos[chave];
+      const { count } = await prisma.formularioCliente.updateMany({
+        where: { id: formulario.id, atualizadoEm: atual.atualizadoEm },
+        data: { arquivos: JSON.stringify(novos) },
+      });
+      if (count === 1) {
+        await deleteFormularioFile(alvo.ref).catch((erro) => logFormulario("arquivo", 500, erro, formularioId));
+        return NextResponse.json({ ok: true }, { headers: SEM_CACHE });
+      }
+    }
+    throw new Error("Concorrência ao apagar arquivo do formulário");
+  } catch (erro) {
+    logFormulario("arquivo", 500, erro, formularioId);
+    return NextResponse.json({ error: "Não conseguimos apagar o arquivo. Tente de novo." }, { status: 500 });
   }
 }
 

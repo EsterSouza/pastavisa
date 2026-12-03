@@ -34,8 +34,15 @@ describe("auth boundary", () => {
       fs.readFileSync(file, "utf8").includes("export async function DELETE")
     );
     expect(destructive.length).toBeGreaterThan(0);
-    destructive.forEach((file) =>
-      expect(fs.readFileSync(file, "utf8"), path.relative(process.cwd(), file)).toContain("requireAdmin")
-    );
+    destructive.forEach((file) => {
+      const fonte = fs.readFileSync(file, "utf8");
+      // Exceção única: a cliente apaga a própria foto pelo link do formulário (03/12). Lá a
+      // proteção é o token, conferido em cada handler pelo scripts/check-public-boundary.mjs.
+      if (file.includes(path.join("api", "formulario", "[token]"))) {
+        expect(fonte).toContain("formularioPorToken(params.token)");
+        return;
+      }
+      expect(fonte, path.relative(process.cwd(), file)).toContain("requireAdmin");
+    });
   });
 });

@@ -66,6 +66,8 @@ const PUBLIC_SURFACE = [
   // Formulário da cliente (PV-036): token no caminho, limite de pedidos em cada
   // rota. Conferido em detalhe por checkFormularioPublico abaixo.
   "/api/formulario",
+  // Tela do formulário (PV-037): só carrega o que /api/formulario devolve.
+  "/formulario",
 ];
 
 // Caminhos que exigem papel `admin`. Tirar um daqui rebaixa a proteção para
@@ -157,7 +159,7 @@ function checkSafeLogging() {
 // pelo limite de pedidos e só registra log pela via segura.
 const FORMULARIO_ROTAS = "app/api/formulario";
 const FORMULARIO_LIB = "lib/formulario";
-const FORMULARIO_ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST"], "enviar/route.ts": ["POST"] };
+const FORMULARIO_ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST", "DELETE"], "enviar/route.ts": ["POST"], "aparelhos/route.ts": ["GET"] };
 
 function checkFormularioPublico() {
   const rotas = walk(FORMULARIO_ROTAS, (name) => name === "route.ts");
@@ -221,6 +223,8 @@ function checkPublicVocabulary() {
     // Textos que o formulário devolve para a cliente (pendências e erros).
     ...walk(FORMULARIO_ROTAS, isSource),
     ...walk(FORMULARIO_LIB, isSource),
+    ...walk("app/(formulario)", isSource),
+    ...walk("components/formulario", isSource),
   ];
   const offenders = [];
   for (const file of files) {

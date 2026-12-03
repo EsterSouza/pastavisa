@@ -33,6 +33,8 @@ describe("authorization", () => {
     expect(isPublicPath("/api/cron/retencao-pastas")).toBe(true);
     expect(isPublicPath("/api/cronometro")).toBe(false);
     expect(isPublicPath("/api/formulario/abc/enviar")).toBe(true);
+    expect(isPublicPath("/formulario/abc")).toBe(true);
+    expect(isPublicPath("/formularios")).toBe(false);
     // Criar e renovar o link da cliente é interno: exige login.
     expect(isPublicPath("/api/formularios")).toBe(false);
     expect(isPublicPath("/api/formularios/f1/link")).toBe(false);

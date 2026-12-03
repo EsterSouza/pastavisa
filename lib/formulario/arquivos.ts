@@ -23,6 +23,9 @@ const TERMO_PROPRIO =
 
 /** Campos de arquivo da tela. `et<id>` é a foto da etiqueta de cada aparelho. */
 const CHAVES_FIXAS: Record<string, RegExp> = {
+  // Fotos do espaço num campo só, na ordem que a cliente quiser (03/12). As chaves por
+  // ambiente abaixo ficam para rascunhos antigos.
+  espaco: IMAGEM_OU_PDF,
   fachada: IMAGEM_OU_PDF,
   recepcao: IMAGEM_OU_PDF,
   salas: IMAGEM_OU_PDF,
@@ -44,6 +47,8 @@ export const TAMANHO_MAXIMO = 25 * 1024 * 1024;
 /** Pelo corpo da requisição a Vercel recusa acima de ~4,5 MB; maior vai por upload direto. */
 export const TAMANHO_MAXIMO_DIRETO_NA_ROTA = 4 * 1024 * 1024;
 export const ARQUIVOS_POR_CHAVE = 20;
+/** Fotos do espaço: todos os ambientes entram no mesmo campo. */
+const ARQUIVOS_DO_ESPACO = 60;
 export const ARQUIVOS_POR_FORMULARIO = 120;
 
 export function tipoAceito(chave: string, tipo: string): boolean {
@@ -68,7 +73,8 @@ export function conferirArquivo(
   if (tamanho > TAMANHO_MAXIMO) return "Arquivo grande demais. O limite é 25 MB.";
   const total = Object.values(arquivos).reduce((soma, lista) => soma + lista.length, 0);
   if (total >= ARQUIVOS_POR_FORMULARIO) return "Limite de arquivos do formulário atingido.";
-  if (chave !== "rubrica" && (arquivos[chave]?.length ?? 0) >= ARQUIVOS_POR_CHAVE) {
+  const teto = chave === "espaco" ? ARQUIVOS_DO_ESPACO : ARQUIVOS_POR_CHAVE;
+  if (chave !== "rubrica" && (arquivos[chave]?.length ?? 0) >= teto) {
     return "Limite de arquivos deste campo atingido.";
   }
   return null;

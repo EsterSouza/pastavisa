@@ -54,6 +54,8 @@ const LIMITES = {
   salvar: { pedidos: 60, janelaMs: 60_000 },
   arquivo: { pedidos: 40, janelaMs: 60_000 },
   enviar: { pedidos: 10, janelaMs: 60_000 },
+  // Busca de aparelho enquanto a cliente digita.
+  aparelhos: { pedidos: 60, janelaMs: 60_000 },
 } as const;
 
 export type AcaoFormulario = keyof typeof LIMITES;

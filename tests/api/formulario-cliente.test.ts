@@ -118,11 +118,26 @@ async function mandarArquivo(token: string, chave: string, tipo = "image/jpeg", 
 }
 
 const RESPOSTA_COMPLETA = {
-  cad: { cnpj: "00000000000000", rf: { razao: "X" }, ativ: "Clínica/Centro de Estética", func: "sim" },
+  cad: { cnpj: "00000000000000", rf: { razao: "X" }, confere: "sim", ativ: "Clínica/Centro de Estética", func: "sim", horario: "seg a sex, 9h às 18h" },
   papel: "sozinha",
-  eu: { nome: "Profissional", prof: "Biomédica" },
+  eu: { nome: "Profissional", prof: "Biomédica", num: "123", uf: "RJ" },
+  semAparelhos: true,
   servicos: [{ proc: "Limpeza de pele", area: ["Facial"], vias: ["Tópica"] }],
-  est: { dml: "Não tem", res: "Na própria sala, em lixeira com tampa" },
+  est: {
+    amb: ["Sala de atendimento", "Banheiro"],
+    salas: "1",
+    dml: "Não tem",
+    dmlOnde: "Armário da copa",
+    res: "Outro",
+    resOutro: "Lixeira com tampa na sala",
+    nsColeta: true,
+    ester: "Todos os materiais são descartáveis",
+    refri: "Não",
+  },
+  terc: [
+    { serv: "Dedetização", ns: true },
+    { serv: "Limpeza da caixa d'água", ns: true },
+  ],
   termos: true,
   rubNome: "Quem Assina",
   autoriza: "Não autorizo",
@@ -130,7 +145,7 @@ const RESPOSTA_COMPLETA = {
 
 async function prontoParaEnviar(token: string, resposta: Record<string, unknown> = RESPOSTA_COMPLETA) {
   await salvar(pedido(`/api/formulario/${token}`, { method: "PUT", ...json({ resposta }) }), p(token));
-  for (const chave of ["salas", "banheiro", "logo"]) expect((await mandarArquivo(token, chave)).status).toBe(200);
+  for (const chave of ["espaco", "logo"]) expect((await mandarArquivo(token, chave)).status).toBe(200);
   expect((await mandarArquivo(token, "rubrica", "image/png", "rubrica.png")).status).toBe(200);
 }
 
@@ -173,7 +188,7 @@ describe("formulário próprio: link e token (PV-036)", () => {
     const res = await novoLink(pedido(`/api/formularios/${id}/link`, { method: "POST" }), { params: { id } });
     const novo = (await res.json()).link.split("/formulario/")[1];
     expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(404);
-    expect((await (await abrir(pedido(`/api/formulario/x`), p(novo))).json()).resposta).toEqual({ futuros: "x" });
+    expect((await (await abrir(pedido(`/api/formulario/x`), p(novo))).json()).resposta).toMatchObject({ futuros: "x" });
   });
 
   it("a mesma venda não ganha dois formulários", async () => {
@@ -199,7 +214,7 @@ describe("formulário próprio: rascunho e arquivos (PV-036)", () => {
     const r1 = await salvar(pedido(`/api/formulario/${token}`, { method: "PUT", body: JSON.stringify({ resposta }), headers: celular }), p(token));
     expect(r1.status).toBe(200);
     const r2 = await abrir(pedido(`/api/formulario/${token}`, { headers: computador }), p(token));
-    expect((await r2.json()).resposta).toEqual(resposta);
+    expect((await r2.json()).resposta).toMatchObject(resposta);
   });
 
   it("resposta e arquivos de um formulário nunca aparecem em outro", async () => {
@@ -283,12 +298,10 @@ describe("formulário próprio: envio conferido no servidor (PV-036)", () => {
   });
 
   it.each([
-    ["sem foto das salas", "salas", null],
-    ["sem foto do banheiro", "banheiro", null],
+    ["sem fotos do espaço", "espaco", null],
     ["sem logo", "logo", null],
     ["sem rubrica", "rubrica", null],
     ["sem aceite", null, { termos: false }],
-    ["sem nome de quem assina", null, { rubNome: "" }],
   ])("recusa o envio %s", async (_caso, semArquivo, mudanca) => {
     const { token, id } = await novoFormulario();
     await prontoParaEnviar(token, { ...RESPOSTA_COMPLETA, ...(mudanca ?? {}) });
@@ -347,12 +360,40 @@ describe("formulário próprio: envio conferido no servidor (PV-036)", () => {
 });
 
 describe("pendências do formulário", () => {
-  it("fachada não trava mais; DML e abrigo travam quando existem", () => {
-    const base = { ...RESPOSTA_COMPLETA, est: { dml: "Tem, só nosso", res: "Abrigo de resíduos próprio" } };
-    const textos = calcularPendencias(base, {}).filter((x) => x.bloqueia).map((x) => x.texto);
-    expect(textos).toContain("Falta foto do DML.");
-    expect(textos).toContain("Falta foto do abrigo de resíduos.");
-    expect(textos.join(" ")).not.toMatch(/fachada/i);
+  it("fotos do espaço num campo só; rascunho antigo com fotos por ambiente também vale", () => {
+    const travas = (arquivos: Record<string, unknown[]>) =>
+      calcularPendencias(RESPOSTA_COMPLETA, arquivos as never).filter((x) => x.bloqueia).map((x) => x.texto);
+    expect(travas({})).toContain("Faltam as fotos do espaço.");
+    expect(travas({ espaco: [{}] })).not.toContain("Faltam as fotos do espaço.");
+    expect(travas({ salas: [{}] })).not.toContain("Faltam as fotos do espaço.");
+  });
+
+  it("furos de 03/12: aparelhos, logo, Receita e equipe", () => {
+    const textos = (mudanca: Record<string, unknown>, arquivos: Record<string, unknown[]> = {}) =>
+      calcularPendencias({ ...RESPOSTA_COMPLETA, ...mudanca }, arquivos as never);
+    const t = (m: Record<string, unknown>, a?: Record<string, unknown[]>) => textos(m, a).map((x) => x.texto);
+    expect(t({ semAparelhos: false })).toContain("Falta cadastrar os aparelhos ou marcar que não usa.");
+    expect(t({ semAparelhos: true })).not.toContain("Falta cadastrar os aparelhos ou marcar que não usa.");
+    expect(textos({}).find((x) => x.texto.startsWith("Falta a logo"))?.bloqueia).toBe(true);
+    expect(textos({ semLogo: true }).find((x) => x.texto.includes("ainda não tem logo"))).toMatchObject({ bloqueia: false, interno: true });
+    expect(t({ cad: { ...RESPOSTA_COMPLETA.cad, confere: "", rf: { razao: "X", situacao: "BAIXADA" } } })).toEqual(
+      expect.arrayContaining(["Aviso interno: CNPJ com situação baixada na Receita Federal.", "Falta confirmar os dados da Receita Federal."])
+    );
+    expect(t({ papel: "equipe", equipe: [] })).toContain("Falta cadastrar quem atende.");
+    expect(t({ papel: "equipe", equipe: [{ nome: "" }] })).toContain("Falta o nome da pessoa 1 da equipe.");
+    const interno = textos({ cad: { ...RESPOSTA_COMPLETA.cad, ativ: "Salão/Estúdio de embelezamento" }, servicos: [{ proc: "Toxina botulínica", area: ["Facial"] }] });
+    expect(interno.some((x) => x.interno && x.texto.includes("salão de embelezamento"))).toBe(true);
+  });
+
+  it("aparelho basta com nome, registro ou foto; alugado pede a empresa", () => {
+    const textos = (aparelhos: unknown[], arquivos = {}) => calcularPendencias({ ...RESPOSTA_COMPLETA, aparelhos }, arquivos).map((x) => x.texto);
+    const semNada = "Falta o nome, o registro ou a foto do aparelho 1.";
+    expect(textos([{ id: "a1" }])).toContain(semNada);
+    expect(textos([{ id: "a1", nome: "Laser" }])).not.toContain(semNada);
+    expect(textos([{ id: "a1" }], { eta1: [{}] })).not.toContain(semNada);
+    expect(textos([{ id: "a1", nome: "Laser", posse: "Alugado" }])).toContain('Falta a empresa que aluga o aparelho "Laser".');
+    expect(textos([{ id: "a1", nome: "Laser", posse: "Alugado", nsLoc: true }])).not.toContain('Falta a empresa que aluga o aparelho "Laser".');
+    expect(textos([{ id: "a1", nome: "Laser" }])).toContain('Falta escolher em qual serviço você usa o aparelho "Laser".');
   });
 
   it("aviso de competência é só da Ester e não vai para a tela da cliente", async () => {
@@ -364,7 +405,7 @@ describe("pendências do formulário", () => {
     };
     const todas = calcularPendencias(resposta, {});
     expect(todas.some((x) => x.interno && /competência/.test(x.texto))).toBe(true);
-    expect(todas.map((x) => x.texto)).toContain('Parceira PJ "Pessoa" sem CNPJ.');
+    expect(todas.map((x) => x.texto)).toContain('Falta o CNPJ da parceira "Pessoa".');
 
     banco.reset();
     zerarLimites();
@@ -374,9 +415,40 @@ describe("pendências do formulário", () => {
     expect(JSON.stringify(vista.pendencias)).not.toMatch(/competência/);
   });
 
-  it("termo genérico pede a técnica", () => {
-    const resposta = { ...RESPOSTA_COMPLETA, servicos: [{ proc: "Injetáveis", area: ["Facial"] }] };
-    expect(calcularPendencias(resposta, {}).map((x) => x.texto)).toContain('"Injetáveis" é genérico: dizer qual técnica.');
+  it("termo vago pede quais procedimentos; laser de luz pulsada e vapor de ozônio passam", () => {
+    const travas = (proc: string) =>
+      calcularPendencias({ ...RESPOSTA_COMPLETA, servicos: [{ proc, area: ["Facial"] }] }, {}).filter((x) => x.bloqueia).map((x) => x.texto);
+    const pede = "é muito geral. Escreva quais procedimentos você faz, um em cada serviço.";
+    for (const vago of ["Injetáveis", "Injetáveis faciais", "harmonização facial", "Laser", "peeling facial", "Procedimentos estéticos"]) {
+      expect(travas(vago)).toContain(`"${vago}" ${pede}`);
+    }
+    for (const ok of ["Laser de luz pulsada", "Vapor de ozônio", "Harmonização glútea", "toxina botulínica"]) {
+      expect(travas(ok).some((t) => t.includes("muito geral"))).toBe(false);
+    }
+    expect(travas("Toxina, preenchimento etc")).toContain('"Toxina, preenchimento etc" é muito geral. Cadastre um serviço por vez.');
+  });
+
+  it("tudo o que falta trava o envio, e \"Não tenho essa informação\" libera com aviso para a Ester", () => {
+    const travas = (m: Record<string, unknown>) =>
+      calcularPendencias({ ...RESPOSTA_COMPLETA, ...m }, {}).filter((x) => x.bloqueia).map((x) => x.texto);
+    expect(travas({ terc: [] })).toEqual(expect.arrayContaining(["Falta a empresa de dedetização.", "Falta a empresa de limpeza da caixa d'água."]));
+    expect(travas({ terc: [{ serv: "Dedetização", nome: "Mata Bicho" }, { serv: "Limpeza da caixa d'água", ns: true }] })).toContain(
+      "Falta o CNPJ da empresa de dedetização."
+    );
+    expect(travas({ terc: [{ serv: "Dedetização", nome: "Mata Bicho", cnpj: "11.111.111/1111-12" }, { serv: "Limpeza da caixa d'água", ns: true }] })).toContain(
+      "Confira o CNPJ da empresa de dedetização. Esse número não existe."
+    );
+    expect(travas({ est: { ...RESPOSTA_COMPLETA.est, nsColeta: false } })).toContain("Falta o nome da empresa da coleta de resíduos.");
+    expect(travas({ cad: { ...RESPOSTA_COMPLETA.cad, horario: "" } })).toContain("Falta o horário de funcionamento.");
+    expect(travas({ autoriza: "" })).toContain("Falta responder à autorização de uso institucional.");
+    const equipe = (p: Record<string, unknown>) => travas({ papel: "equipe", equipe: [{ nome: "Ana", vinc: "PJ", prof: "Enfermeira", ...p }], servicos: [{ proc: "Limpeza de pele", quem: ["e0"] }] });
+    expect(equipe({})).toEqual(expect.arrayContaining(['Falta o CNPJ da parceira "Ana".', 'Falta o número e a UF do COREN de "Ana".']));
+    expect(equipe({ nsCnpj: true, nsNum: true }).filter((t) => t.includes("Ana"))).toEqual([]);
+    const todas = calcularPendencias({ ...RESPOSTA_COMPLETA }, {});
+    expect(todas.filter((x) => x.interno).map((x) => x.texto)).toEqual(
+      expect.arrayContaining(["Aviso interno: a cliente não tem a empresa de dedetização.", "Aviso interno: a cliente não tem a empresa da coleta de resíduos."])
+    );
+    expect(todas.filter((x) => x.bloqueia).every((x) => typeof x.etapa === "number")).toBe(true);
   });
 });
 

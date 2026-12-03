@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
-import { formularioTravado, TAMANHO_MAXIMO_RESPOSTA, visaoPublica } from "@/lib/formulario/visao";
+import { formularioTravado, lerResposta, TAMANHO_MAXIMO_RESPOSTA, visaoPublica } from "@/lib/formulario/visao";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: Params) {
     return NextResponse.json(visaoPublica(formulario), { headers: SEM_CACHE });
   } catch (erro) {
     logFormulario("abrir", 500, erro);
-    return NextResponse.json({ error: "Não consegui abrir agora. Tente de novo." }, { status: 500 });
+    return NextResponse.json({ error: "Não conseguimos abrir agora. Tente de novo." }, { status: 500 });
   }
 }
 
@@ -52,13 +52,42 @@ export async function PUT(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Resposta inválida." }, { status: 400 });
     }
 
-    const atualizado = await prisma.formularioCliente.update({
-      where: { id: formulario.id },
-      data: { resposta: JSON.stringify(resposta), estado: "rascunho" },
-    });
+    const atualizado = await gravar(formulario, resposta as Record<string, unknown>);
+    if (!atualizado) {
+      return NextResponse.json(
+        { conflito: true, error: "Este formulário foi alterado em outra aba ou aparelho. Recarregue a página para continuar." },
+        { status: 409, headers: SEM_CACHE }
+      );
+    }
     return NextResponse.json(visaoPublica(atualizado), { headers: SEM_CACHE });
   } catch (erro) {
     logFormulario("salvar", 500, erro);
-    return NextResponse.json({ error: "Não consegui salvar agora. Suas respostas continuam na tela." }, { status: 500 });
+    return NextResponse.json({ error: "Não conseguimos salvar agora. Suas respostas continuam na tela." }, { status: 500 });
   }
+}
+
+type Formulario = NonNullable<Awaited<ReturnType<typeof formularioPorToken>>>;
+
+/**
+ * Grava a resposta com a versão `_v` que a tela leu. Se outra aba ou outro
+ * aparelho gravou antes, a versão não bate e nada é gravado (devolve null), para
+ * uma não apagar a outra sem aviso. Resposta sem `_v` (tela antiga) grava como antes.
+ * O upload de arquivo também muda `atualizadoEm`; por isso a nova leitura antes de
+ * desistir.
+ */
+async function gravar(formulario: Formulario, resposta: Record<string, unknown>) {
+  let atual: Pick<Formulario, "resposta" | "atualizadoEm"> = formulario;
+  for (let tentativa = 0; tentativa < 6; tentativa++) {
+    const versao = Number(lerResposta(atual.resposta)._v) || 0;
+    if (typeof resposta._v === "number" && resposta._v !== versao) return null;
+    const { count } = await prisma.formularioCliente.updateMany({
+      where: { id: formulario.id, atualizadoEm: atual.atualizadoEm },
+      data: { resposta: JSON.stringify({ ...resposta, _v: versao + 1 }), estado: "rascunho" },
+    });
+    if (count === 1) return prisma.formularioCliente.findUnique({ where: { id: formulario.id } });
+    const relido = await prisma.formularioCliente.findUnique({ where: { id: formulario.id }, select: { resposta: true, atualizadoEm: true } });
+    if (!relido) return null;
+    atual = relido;
+  }
+  throw new Error("Concorrência ao salvar o formulário");
 }

@@ -427,7 +427,7 @@ esta seção que diz se o card fechou.
 | PV-026 | Limpeza e retenção do Supabase Storage | **Parcial** | **P1 custo.** Em 19/08: faxina (bucket de 713,1 MB para 534,7 MB) **e** as duas torneiras fechadas — o arquivo passa a sair junto com a linha. Falta decidir a retenção de `output/` (426,9 MB), a terceira torneira (`DELETE /api/templates/[id]`) e a varredura do que nasce órfão em `/api/extrair`. |
 | PV-027 | Teto do planner é por IP, não por atendimento | Pendente | Achado no PV-012. Equipe atrás de um mesmo IP divide 10 requisições a cada 5 minutos. |
 | PV-036 | Formulário próprio: dados, gravação e link da cliente | **Parcial** | Código e testes prontos em 03/12 (`f0fd094`) e publicado em 03/12 (`74389f8`, Vercel `success`). Tabela `FormularioCliente` criada no Supabase de produção no mesmo dia, com RLS ligada e zero privilégio para `anon`, `authenticated` e `service_role` (em 03/12 a produção ainda gravava no Supabase; a saída para o servidor do Michel não tinha acontecido). Falta: a Ester confirmar as decisões 2 e 3 e o limite global no firewall. A tela da cliente é o PV-037 e ainda não existe. |
-| PV-037 | Formulário próprio: tela da cliente | Pendente | As rotas do PV-036 existem; o contrato está no card. |
+| PV-037 | Formulário próprio: tela da cliente | Publicado | Publicado em 03/12/2026; falta conferir a busca Anvisa em produção. |
 | PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | Bloqueado | Depende do PV-037. |
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
@@ -3554,6 +3554,28 @@ produção.
 **Prioridade:** P1 produto · **Esforço:** alto · **Depende de:** PV-036
 **Resultado:** a cliente preenche no PastaVISA o que hoje preenche no forms.app.
 
+**Estado em 03/12/2026:** publicado no `main` com o ok da Ester ("Pode publicar"). Tela em
+`app/(formulario)/formulario/[token]` e `components/formulario`. Ajustes dela no mesmo dia: textos curtos e diretos; aparelho por
+busca na consulta Anvisa do InspecVISA (nome, registro ou foto; caixinha "alugado"); via só no
+ozônio; resíduos com "Outro"; fotos do espaço num campo só (`espaco`); assinatura aceita os termos,
+sem campo de nome; cláusula de suporte não incluso no item 1; sem a pergunta da Consultoria 360º.
+- A busca de aparelho chama `public.anvisa_buscar_aparelho` no Supabase do InspecVISA
+  (`pfjacmawaigndqclgvpn`), criada em 03/12 com autorização da Ester; a migração está em
+  `C:\Saas\App\supabase\migrations\20261203110000_anvisa_busca_de_aparelho_pastavisa.sql`, ainda sem
+  commit no repositório do InspecVISA. Só responde com a chave do PastaVISA (o banco guarda o sha256).
+- Variáveis: `INSPECVISA_SUPABASE_URL`, `INSPECVISA_SUPABASE_ANON_KEY` e `INSPECVISA_CHAVE_CONSULTA`,
+  já no `.env.local`. Em 03/12 a Ester disse que colocou as três na Vercel do Michel. O conector da Vercel
+  desta máquina só vê a conta da Ester, então não deu para conferir: o teste é a busca de aparelho
+  responder no link de produção depois do primeiro deploy com o PV-037. Sem elas o formulário funciona,
+  mas a lista avisa que a busca está fora do ar.
+- Rodada final de 03/12, pedidos da Ester: o que falta trava o envio e a pendência é da cliente
+  (aviso interno não aparece para ela); "Não tenho essa informação" onde ela pode não saber;
+  terceirizados (dedetização e caixa d'água fixos) pedem nome e CNPJ; serviço vago ("injetáveis
+  faciais") pede um procedimento por serviço; "Salvar e continuar depois" com o link para voltar;
+  barra de baixo menor, com "Enviar para a Ester" ao lado do salvar, desligado enquanto falta algo;
+  só os dois azuis do TreinaVISA. Duas abas abertas não se apagam: a resposta guarda a versão
+  (`_v`) e o servidor devolve 409. Foto apagada some do Storage (`DELETE .../arquivo`).
+
 ### Implementação
 
 - Portar o protótipo v2 para o app, com as decisões de 3.9 que ainda não estão nele: vínculo CLT ou
@@ -3818,6 +3840,20 @@ Em 03/12/2026 uma correção pós-entrega precisou ser levada à mão para o Dri
 **Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-036 e um PR no ERP
 **Resultado:** a Ester vê no PastaVISA as vendas das duas pastas personalizadas e aperta "enviar
 link" em cada uma que aprovar, sem cadastrar a cliente à mão.
+
+**Estado em 03/12/2026 (lado do ERP pronto, card 10310 do ERP):**
+- Rotas em https://adm.treinavisa.com.br, capacidade `pasta_operar`, `Authorization: Bearer` só do
+  servidor: `GET /api/integracao/pastas` → `{itens:[{id, status (paga|reembolsada), pago_em,
+  reembolsada_em, nome, email, produto, versao, produto_id, plataforma (cakto|hotmart|direta)}]}`,
+  da mais antiga para a mais nova; `POST /api/integracao/pastas/{id}/enviado` → 204, 409
+  `ja_enviado`, 409 `fora_da_fila` (reembolsada) ou 404. Valem os nomes do ERP (`enviado`), não
+  `enviada` como está mais abaixo.
+- Entram as duas pastas personalizadas, qualquer plataforma, só o pedido principal da Cakto, vendas
+  pagas a partir de 03/12/2026. Reembolsada sem link aparece até o dia seguinte e sai (PR #1007 do ERP).
+- Variáveis: `ERP_URL` e `ERP_API_KEY`. Dev: já gravadas no `.env.local` com a conta de teste
+  (`so_pessoas_teste`; a lista só mostra venda de pessoa de teste). Produção: a chave da conta
+  "PastaVISA" ainda não existe; quem criar (ERP, Equipe → Acessos) grava direto na Vercel do
+  Michel, ambiente Production, com `ERP_URL`.
 
 ### Contexto
 

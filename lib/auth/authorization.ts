@@ -32,7 +32,9 @@ export function isPublicPath(pathname: string): boolean {
     pathname === "/api/planejamento-comercial/pdf" ||
     // Formulário da cliente (PV-036): cada rota confere o token e o limite de
     // pedidos. `/api/formularios` (interno, cria o link) continua com login.
-    matchesPrefix(pathname, "/api/formulario")
+    matchesPrefix(pathname, "/api/formulario") ||
+    // A tela do formulário (PV-037): só mostra o que a rota acima devolve.
+    matchesPrefix(pathname, "/formulario")
   );
 }
 
