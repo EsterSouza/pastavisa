@@ -38,8 +38,8 @@ export async function GET(req: NextRequest, { params }: Params) {
       logFormulario("aparelhos", res.status, new Error("consulta Anvisa indisponível"));
       return NextResponse.json({ aparelhos: [], indisponivel: true }, { headers: SEM_CACHE });
     }
-    const dados = (await res.json()) as { aparelhos?: Aparelho[]; base?: string };
-    return NextResponse.json({ aparelhos: dados.aparelhos ?? [], base: dados.base ?? null }, { headers: SEM_CACHE });
+    const dados = (await res.json()) as { aparelhos?: Aparelho[]; aproximado?: boolean; base?: string };
+    return NextResponse.json({ aparelhos: dados.aparelhos ?? [], aproximado: dados.aproximado === true, base: dados.base ?? null }, { headers: SEM_CACHE });
   } catch (erro) {
     logFormulario("aparelhos", 500, erro);
     return NextResponse.json({ aparelhos: [], indisponivel: true }, { headers: SEM_CACHE });

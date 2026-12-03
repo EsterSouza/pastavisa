@@ -1417,6 +1417,7 @@ function BuscaAparelho({ api, onEscolher, onDigitado }: { api: string; onEscolhe
   const [termo, setTermo] = useState("");
   const [achados, setAchados] = useState<AchadoAnvisa[]>([]);
   const [estado, setEstado] = useState<"" | "buscando" | "pronto" | "fora">("");
+  const [aproximado, setAproximado] = useState(false);
   const [aberta, setAberta] = useState(false);
   const [marcado, setMarcado] = useState(0);
   const campo = useRef<HTMLInputElement>(null);
@@ -1435,6 +1436,7 @@ function BuscaAparelho({ api, onEscolher, onDigitado }: { api: string; onEscolhe
         const res = await fetch(`${api}/aparelhos?q=${encodeURIComponent(t)}`, { signal: ctl.signal, cache: "no-store" });
         const d = await res.json().catch(() => ({}));
         setAchados(Array.isArray(d.aparelhos) ? d.aparelhos : []);
+        setAproximado(d.aproximado === true);
         setEstado(d.indisponivel || !res.ok ? "fora" : "pronto");
         setMarcado(0);
       } catch (e) {
@@ -1499,6 +1501,7 @@ function BuscaAparelho({ api, onEscolher, onDigitado }: { api: string; onEscolhe
           {estado === "buscando" && achados.length === 0 && <li className="aviso">Buscando na Anvisa…</li>}
           {estado === "fora" && <li className="aviso">A busca na Anvisa está fora do ar agora. Adicione como você digitou.</li>}
           {estado === "pronto" && achados.length === 0 && <li className="aviso">Não achamos na Anvisa. Confira o nome ou adicione como você digitou.</li>}
+          {estado === "pronto" && aproximado && achados.length > 0 && <li className="aviso">Não achamos exatamente &quot;{t}&quot;. Veja os parecidos:</li>}
           {opcoes.map((o, i) => (
             <li key={o.a ? `${o.a.registro}-${i}` : "texto"} role="option" aria-selected={i === marcado}>
               <button type="button" className={i === marcado ? "on" : ""} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setMarcado(i)} onClick={() => escolher(i)}>
