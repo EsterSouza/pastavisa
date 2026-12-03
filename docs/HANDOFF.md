@@ -3812,6 +3812,10 @@ Card do lado do ERP: `tasks/10308-fila-pasta-personalizada-pastavisa.md` no repo
    ser olhada antes (exemplo dela: dentista comprando a pasta). O GET traz o status de cada venda e
    a marca de enviado só se grava pelo botão.
 
+**Pergunta aberta:** o formulário do PV-036/PV-037 é o da Pasta de saúde, estética e beleza (atividades,
+serviços, aparelhos, DML). A pasta de Serviços de Alimentação pede outras perguntas. Antes do botão
+mandar o mesmo link para as duas, decidir com a Ester qual formulário a de alimentação recebe.
+
 ### Implementação
 
 - **No ERP (PR próprio, mergeado antes):** capacidade nova (por exemplo `pasta_operar`), conta de
