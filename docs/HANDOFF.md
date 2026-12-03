@@ -427,7 +427,7 @@ esta seção que diz se o card fechou.
 | PV-026 | Limpeza e retenção do Supabase Storage | **Parcial** | **P1 custo.** Em 19/08: faxina (bucket de 713,1 MB para 534,7 MB) **e** as duas torneiras fechadas — o arquivo passa a sair junto com a linha. Falta decidir a retenção de `output/` (426,9 MB), a terceira torneira (`DELETE /api/templates/[id]`) e a varredura do que nasce órfão em `/api/extrair`. |
 | PV-027 | Teto do planner é por IP, não por atendimento | Pendente | Achado no PV-012. Equipe atrás de um mesmo IP divide 10 requisições a cada 5 minutos. |
 | PV-036 | Formulário próprio: dados, gravação e link da cliente | **Parcial** | Código e testes prontos em 03/12 (`f0fd094`) e publicado em 03/12 (`74389f8`, Vercel `success`). Tabela `FormularioCliente` criada no Supabase de produção no mesmo dia, com RLS ligada e zero privilégio para `anon`, `authenticated` e `service_role` (em 03/12 a produção ainda gravava no Supabase; a saída para o servidor do Michel não tinha acontecido). Falta: a Ester confirmar as decisões 2 e 3 e o limite global no firewall. A tela da cliente (PV-037) foi publicada em 03/12 (`4a8f3b6`, Vercel `success`). |
-| PV-037 | Formulário próprio: tela da cliente | Publicado | Publicado em 03/12/2026 (`4a8f3b6`, Vercel `success`); falta conferir a busca Anvisa num link real de produção. |
+| PV-037 | Formulário próprio: tela da cliente | Publicado | Publicado em 03/12/2026 (`4a8f3b6`, Vercel `success`); busca Anvisa conferida em produção no mesmo dia (link de teste `teste8f34b0cfa1f4fed2`, vence em 10/12). |
 | PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | Bloqueado | Depende do PV-037. |
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
@@ -3568,6 +3568,9 @@ sem campo de nome; cláusula de suporte não incluso no item 1; sem a pergunta d
   desta máquina só vê a conta da Ester, então não deu para conferir: o teste é a busca de aparelho
   responder no link de produção depois do primeiro deploy com o PV-037. Sem elas o formulário funciona,
   mas a lista avisa que a busca está fora do ar.
+  Conferido em 03/12 depois do deploy: a busca respondeu em produção (`?q=ultrassom` trouxe registros
+  válidos), então as três variáveis estão na Vercel. O link de teste é a linha
+  `teste8f34b0cfa1f4fed2` da `FormularioCliente`, criada direto no banco, vence em 10/12/2026.
 - Rodada final de 03/12, pedidos da Ester: o que falta trava o envio e a pendência é da cliente
   (aviso interno não aparece para ela); "Não tenho essa informação" onde ela pode não saber;
   terceirizados (dedetização e caixa d'água fixos) pedem nome e CNPJ; serviço vago ("injetáveis
