@@ -118,7 +118,7 @@ async function mandarArquivo(token: string, chave: string, tipo = "image/jpeg", 
 }
 
 const RESPOSTA_COMPLETA = {
-  cad: { cnpj: "00000000000000", rf: { razao: "X" }, confere: "sim", ativ: "Clínica/Centro de Estética", func: "sim", horario: "seg a sex, 9h às 18h" },
+  cad: { cnpj: "00000000000000", rf: { razao: "X" }, confere: "sim", ativ: "Clínica/Centro de Estética", func: "sim", horario: "seg a sex, 9h às 18h", versao: "Pasta digital" },
   papel: "sozinha",
   eu: { nome: "Profissional", prof: "Biomédica", num: "123", uf: "RJ" },
   semAparelhos: true,
@@ -415,15 +415,20 @@ describe("pendências do formulário", () => {
     expect(JSON.stringify(vista.pendencias)).not.toMatch(/competência/);
   });
 
-  it("pasta impressa pede o endereço de entrega; só digital, não", () => {
-    const travas = (entrega: object | undefined, versao: string | null) =>
-      calcularPendencias({ ...RESPOSTA_COMPLETA, entrega }, {}, versao).filter((x) => x.bloqueia).map((x) => x.texto);
+  it("a versão da pasta decide se pede o endereço de entrega", () => {
+    const travas = (marcada: string, entrega?: object, daCompra: string | null = null) =>
+      calcularPendencias({ ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, versao: marcada }, entrega }, {}, daCompra)
+        .filter((x) => x.bloqueia)
+        .map((x) => x.texto);
     const falta = "Falta o endereço para receber a pasta.";
-    expect(travas(undefined, "Impressa colorida + digital")).toContain(falta);
-    expect(travas(undefined, null)).toContain(falta);
-    expect(travas({ mesmo: true }, "Impressa em preto e branco + digital")).not.toContain(falta);
-    expect(travas({ mesmo: false, endereco: "Rua A, 10, Centro, Niterói, RJ, 24000-000" }, null)).not.toContain(falta);
-    expect(travas(undefined, "Digital")).not.toContain(falta);
+    expect(travas("")).toContain("Falta escolher a versão da pasta que você comprou.");
+    expect(travas("", undefined, "Impressa colorida + digital")).toContain(falta);
+    expect(travas("", undefined, "Digital")).not.toContain(falta);
+    expect(travas("", undefined, "teste")).toContain("Falta escolher a versão da pasta que você comprou.");
+    expect(travas("Impressa colorida + digital")).toContain(falta);
+    expect(travas("Impressa em preto e branco + digital", { mesmo: true })).not.toContain(falta);
+    expect(travas("Impressa colorida + digital", { endereco: "Rua A, 10, Centro, Niterói, RJ, 24000-000" })).not.toContain(falta);
+    expect(travas("Pasta digital", undefined, "Impressa colorida + digital")).not.toContain(falta);
   });
 
   it("profissão \"Outra\" pede qual é", () => {

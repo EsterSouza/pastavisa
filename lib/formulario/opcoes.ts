@@ -126,3 +126,19 @@ export function servicoVago(proc: string): string | null {
 
 export const noCatalogo = (proc: string) => CATALOGO_SERVICOS.some((c) => semAcento(c) === semAcento(proc));
 export { semAcento };
+
+/** Versões da Pasta Personalizada, com os nomes do planner comercial (`FormatStep`). */
+export const VERSOES_PASTA: Array<[string, string, string]> = [
+  ["Pasta digital", "Pasta digital", "Você recebe os arquivos para usar e imprimir."],
+  ["Impressa em preto e branco + digital", "Impressa em preto e branco + digital", "Enviamos a pasta impressa e você recebe os arquivos."],
+  ["Impressa colorida + digital", "Impressa colorida + digital", "Enviamos a pasta impressa e você recebe os arquivos."],
+];
+
+/** Versão vinda da compra, já no nome da lista; texto que não dá para reconhecer volta vazio. */
+export function versaoDaCompra(versao: string | null | undefined): string {
+  const v = (versao || "").toLowerCase();
+  if (/colorid/.test(v)) return VERSOES_PASTA[2][0];
+  if (/preto/.test(v)) return VERSOES_PASTA[1][0];
+  if (/digital/.test(v)) return VERSOES_PASTA[0][0];
+  return "";
+}

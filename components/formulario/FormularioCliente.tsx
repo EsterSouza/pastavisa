@@ -17,9 +17,10 @@ import {
   noCatalogo,
   semAcento,
   servicoVago,
+  VERSOES_PASTA,
 } from "@/lib/formulario/opcoes";
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/formulario/termos";
-import { pedeEntrega } from "@/lib/formulario/pendencias";
+import { pedeEntrega, versaoEscolhida } from "@/lib/formulario/pendencias";
 
 /* Formulário da Pasta Personalizada (PV-037): o protótipo v2 ligado às rotas do
    PV-036. A resposta é salva sozinha no servidor; arquivos sobem na hora; as
@@ -56,7 +57,7 @@ interface Resposta {
   /** Versão gravada no servidor: duas abas abertas não se apagam sem aviso. */
   _v?: number;
   step: number;
-  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string };
+  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string };
   papel: string;
   eu: { nome: string; prof: string; profOutra: string; uf: string; num: string };
   equipe: Pessoa[];
@@ -87,7 +88,7 @@ interface Visao {
 
 const vazia = (): Resposta => ({
   step: 0,
-  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "" },
+  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "" },
   papel: "",
   eu: { nome: "", prof: "", profOutra: "", uf: "", num: "" },
   equipe: [],
@@ -608,12 +609,13 @@ export function FormularioCliente({ token }: { token: string }) {
   function sCad(): ReactNode {
     const c = r.cad;
     const enderecoDoNegocio = c.semCnpj ? c.endereco : c.rf?.end || "";
+    const versao = versaoEscolhida(c.versao, visao!.compra.versao);
     return (
       <>
         <div className="card">
           <h3>Seu CNPJ</h3>
           <p className="help">
-            Olá{compraNome ? `, ${compraNome}` : ""}. Seu nome, e-mail e a versão da pasta{visao!.compra.versao ? ` (${visao!.compra.versao})` : ""} já vieram da sua compra.
+            Olá{compraNome ? `, ${compraNome}` : ""}. Seu nome e e-mail já vieram da sua compra.
           </p>
           {!c.semCnpj && (
             <div className="q">
@@ -673,9 +675,14 @@ export function FormularioCliente({ token }: { token: string }) {
             </>
           )}
         </div>
-        {pedeEntrega(visao!.compra.versao) && (
-          <div className="card">
-            <h3>Entrega da pasta</h3>
+        <div className="card">
+          <h3>Sua pasta</h3>
+          <div className="q">
+            <span className="lb">Qual versão você comprou?<Req /></span>
+            <Radios nome="versao" valor={versao} opcoes={VERSOES_PASTA} onChange={(v) => mudar((n) => { n.cad.versao = v; })} />
+          </div>
+          {pedeEntrega(versao) && (
+            <>
             <div className="q">
               <label className="choice">
                 <input type="checkbox" checked={r.entrega.mesmo} onChange={(e) => mudar((n) => { n.entrega.mesmo = e.target.checked; })} />
@@ -691,8 +698,9 @@ export function FormularioCliente({ token }: { token: string }) {
                 <Texto id="ent-end" ph="Rua, número, complemento, bairro, cidade, estado e CEP" valor={r.entrega.endereco} onChange={(v) => mudar((n) => { n.entrega.endereco = v; })} />
               </div>
             )}
-          </div>
-        )}
+            </>
+          )}
+        </div>
         <div className="card">
           <h3>Seu negócio</h3>
           <div className="q">
@@ -1212,7 +1220,8 @@ export function FormularioCliente({ token }: { token: string }) {
               <tr><td>Negócio</td><td>{r.cad.rf?.fantasia || r.cad.rf?.razao || r.cad.fantasia}</td></tr>
               <tr><td>Atividade</td><td>{r.cad.ativ === "Outra" ? r.cad.ativOutra : r.cad.ativ}</td></tr>
               <tr><td>Situação</td><td>{obra ? "Em obra ou vai abrir" : r.cad.func ? "Funcionando" : ""}</td></tr>
-              {pedeEntrega(visao!.compra.versao) && (
+              <tr><td>Versão da pasta</td><td>{versaoEscolhida(r.cad.versao, visao!.compra.versao)}</td></tr>
+              {pedeEntrega(versaoEscolhida(r.cad.versao, visao!.compra.versao)) && (
                 <tr><td>Entrega da pasta</td><td>{r.entrega.mesmo ? "No endereço do estabelecimento" : r.entrega.endereco}</td></tr>
               )}
               {r.servicos.filter((s) => s.proc).map((s, i) => (

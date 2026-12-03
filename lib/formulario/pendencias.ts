@@ -21,6 +21,7 @@ import {
   cnpjValido,
   noCatalogo,
   servicoVago,
+  versaoDaCompra,
 } from "./opcoes";
 
 export interface Pendencia {
@@ -38,8 +39,12 @@ const txt = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const sim = (v: unknown) => v === true;
 
-/** Pasta impressa vai pelo correio; versão não informada também pergunta, por segurança. */
-export const pedeEntrega = (versao?: string | null) => !versao || pastaImpressa(versao);
+/** A versão que vale: a que a cliente marcou ou, sem marcação, a que veio da compra. */
+export const versaoEscolhida = (marcada: unknown, daCompra?: string | null) =>
+  (typeof marcada === "string" && marcada.trim()) || versaoDaCompra(daCompra);
+
+/** Só a pasta impressa vai pelo correio e pede o endereço de entrega. */
+export const pedeEntrega = (versao: string) => pastaImpressa(versao);
 
 /** Posição de cada etapa na tela. */
 const E = { cad: 0, eq: 1, ap: 2, sv: 3, es: 4, ft: 5, tm: 6 } as const;
@@ -50,8 +55,8 @@ const PROFISSOES_SEM_COMPETENCIA = new Set(["Esteticista", "Outra", ""]);
 const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
- * `versao` é a versão da compra: pasta impressa (ou versão não informada) pede o endereço de
- * entrega; só digital, não.
+ * `versao` é a versão que veio da compra; a cliente confirma ou escolhe no Cadastro. Pasta
+ * impressa pede o endereço de entrega; só digital, não.
  */
 export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFormulario, versao?: string | null): Pendencia[] {
   const r = obj(respostaBruta);
@@ -99,7 +104,9 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   else if (txt(cad.ativ) === "Outra" && !txt(cad.ativOutra)) falta("Falta escrever qual é a atividade.", E.cad);
   if (!txt(cad.func)) falta("Falta dizer se o espaço já funciona ou está em obra.", E.cad);
   else if (!obra && !txt(cad.horario)) falta("Falta o horário de funcionamento.", E.cad);
-  if (pedeEntrega(versao)) {
+  const versaoPasta = versaoEscolhida(cad.versao, versao);
+  if (!versaoPasta) falta("Falta escolher a versão da pasta que você comprou.", E.cad);
+  else if (pedeEntrega(versaoPasta)) {
     const ent = obj(r.entrega);
     if (!sim(ent.mesmo) && !txt(ent.endereco)) falta("Falta o endereço para receber a pasta.", E.cad);
   }
