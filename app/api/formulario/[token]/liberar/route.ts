@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
 import { cpfConfere } from "@/lib/formulario/cpf";
-import { formularioEnviado, formularioTravado, visaoPublica } from "@/lib/formulario/visao";
+import { edicaoLivreAte, formularioEnviado, formularioTravado, visaoPublica } from "@/lib/formulario/visao";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,8 +14,9 @@ const TENTATIVAS = 5;
 const TRAVA_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Libera para corrigir um formulário já enviado (03/12/2026, pedido da Ester):
- * só com o link não dá, porque ele pode ter sido repassado. A cliente digita o CPF
+ * Libera para corrigir um formulário já enviado (03/12/2026, pedido da Ester).
+ * Nas 24 h depois do envio basta o link. Depois, só o link não dá, porque ele
+ * pode ter sido repassado: a cliente digita o CPF
  * da compra; o servidor compara com o HMAC (o CPF nunca é gravado nem registrado
  * em log) e, se conferir, volta o estado para rascunho. Ela corrige e envia de novo.
  *
@@ -34,6 +35,15 @@ export async function POST(req: NextRequest, { params }: Params) {
     const id = (formularioId = formulario.id);
     if (formularioTravado(formulario)) return emProducao();
     if (!formularioEnviado(formulario)) return NextResponse.json(visaoPublica(formulario), { headers: SEM_CACHE });
+    // Nas 24 h depois do envio, editar não pede CPF (pedido da Ester, 03/12).
+    if (edicaoLivreAte(formulario)) {
+      await prisma.formularioCliente.updateMany({ where: { id, estado: "enviada", pastaId: null }, data: { estado: "rascunho" } });
+      const atual = await prisma.formularioCliente.findUnique({ where: { id } });
+      if (!atual) return naoEncontrado();
+      if (formularioTravado(atual)) return emProducao();
+      logFormulario("liberar", 200, undefined, id);
+      return NextResponse.json(visaoPublica(atual), { headers: SEM_CACHE });
+    }
     if (!formulario.compraCpfHash) {
       return NextResponse.json(
         { semCpf: true, error: "Para corrigir, fale com a Ester. Ela libera o formulário para você." },

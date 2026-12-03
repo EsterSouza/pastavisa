@@ -3636,7 +3636,9 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   enquanto o formulário é rascunho.
 - **Trava:** com o estado `enviada`, salvar, subir ou apagar arquivo e reenviar dão 409
   `{enviado:true}`; as gravações exigem `estado:"rascunho"` no `where`, e o envio só grava se resposta
-  e arquivos ainda são os conferidos. Para corrigir, a cliente digita o CPF em
+  e arquivos ainda são os conferidos. Nas 24 h depois do envio, o botão "Editar envio" reabre só
+  com o link (pedido da Ester, 03/12; a janela conta do último envio, `edicaoLivreAte` em
+  `lib/formulario/visao.ts`). Depois disso, a cliente digita o CPF em
   `POST /api/formulario/[token]/liberar`: a tentativa é gasta antes de comparar, numa gravação
   condicionada (pedidos em paralelo não furam o limite); 5 erros travam por 24 h.
 - **Rotas internas só para administradora** (`ADMIN_PREFIXES` e `requireAdmin` em cada rota):

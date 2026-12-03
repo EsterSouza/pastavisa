@@ -80,7 +80,7 @@ interface Visao {
   estado: string;
   travado: boolean;
   compra: { nome: string | null; versao: string | null; cpf: string | null };
-  liberacao: { comCpf: boolean; bloqueadoAte: string | null };
+  liberacao: { comCpf: boolean; livreAte: string | null; bloqueadoAte: string | null };
   resposta: Partial<Resposta>;
   arquivos: Record<string, ArquivoVisto[]>;
   pendencias: Pendencia[];
@@ -1671,9 +1671,9 @@ function CampoServico({ id, valor, catalogo, onChange }: { id: string; valor: st
 }
 
 /**
- * Formulário enviado: só com o link não se muda mais nada (ele pode ter sido
- * repassado). Para corrigir, a cliente digita o CPF da compra; o número vai só
- * para o servidor conferir e sai da tela na hora.
+ * Formulário enviado. Nas 24 h seguintes, "Editar envio" reabre só com o link.
+ * Depois, o link pode ter sido repassado: para corrigir, a cliente digita o CPF
+ * da compra; o número vai só para o servidor conferir e sai da tela na hora.
  */
 function FormularioEnviado({ api, visao, onLiberado }: { api: string; visao: Visao; onLiberado: (v: Visao) => void }) {
   const [abrir, setAbrir] = useState(false);
@@ -1681,15 +1681,17 @@ function FormularioEnviado({ api, visao, onLiberado }: { api: string; visao: Vis
   const [msg, setMsg] = useState<{ texto: string; tom: "w" | "i" } | null>(null);
   const [conferindo, setConferindo] = useState(false);
   const bloqueado = visao.liberacao?.bloqueadoAte && new Date(visao.liberacao.bloqueadoAte).getTime() > Date.now();
+  const livreAte = visao.liberacao?.livreAte ? new Date(visao.liberacao.livreAte) : null;
+  const livre = !!livreAte && livreAte.getTime() > Date.now();
 
-  async function conferir() {
+  async function conferir(corpo: { cpf?: string } = { cpf }) {
     setConferindo(true);
     setMsg(null);
     try {
       const res = await fetch(`${api}/liberar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cpf }),
+        body: JSON.stringify(corpo),
       });
       const d = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -1714,7 +1716,18 @@ function FormularioEnviado({ api, visao, onLiberado }: { api: string; visao: Vis
           {visao.enviadoEm ? `Enviado em ${new Date(visao.enviadoEm).toLocaleString("pt-BR")}. ` : ""}
           Em até 2 dias úteis você recebe o planejamento da sua pasta.
         </p>
-        {!abrir ? (
+        {livre ? (
+          <>
+            <p className="help" style={{ marginTop: 12 }}>
+              Você pode editar até {livreAte!.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às{" "}
+              {livreAte!.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}. Depois disso, pedimos o CPF de quem comprou.
+            </p>
+            <button className="btn p" type="button" style={{ marginTop: 20 }} disabled={conferindo} onClick={() => void conferir({})}>
+              {conferindo ? "Abrindo…" : "Editar envio"}
+            </button>
+            {msg && <p className={`note ${msg.tom}`} style={{ marginTop: 12 }}>{msg.texto}</p>}
+          </>
+        ) : !abrir ? (
           <button className="btn s" type="button" style={{ marginTop: 20 }} onClick={() => setAbrir(true)}>
             Quero corrigir algo
           </button>

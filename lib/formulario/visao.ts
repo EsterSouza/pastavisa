@@ -19,10 +19,20 @@ export function lerResposta(texto: string | null | undefined): Record<string, un
 export const formularioTravado = (f: Pick<FormularioCliente, "pastaId">) => !!f.pastaId;
 
 /**
- * Depois de enviado, ninguém muda nada só com o link (ele pode ter sido repassado):
- * para corrigir, a cliente confirma o CPF da compra em `POST .../liberar`.
+ * Depois de enviado, o formulário fica trancado: para editar, a cliente pede em
+ * `POST .../liberar`. Nas 24 h seguintes ao envio basta o link (pedido da Ester em
+ * 03/12); depois, só com o CPF da compra, porque o link pode ter sido repassado.
  */
 export const formularioEnviado = (f: Pick<FormularioCliente, "estado">) => f.estado === "enviada";
+
+export const EDICAO_LIVRE_MS = 24 * 60 * 60 * 1000;
+
+/** Até quando o formulário enviado se libera só com o link; null se já passou. */
+export function edicaoLivreAte(f: Pick<FormularioCliente, "estado" | "enviadoEm" | "pastaId">, agora = Date.now()): Date | null {
+  if (f.estado !== "enviada" || f.pastaId || !f.enviadoEm) return null;
+  const ate = f.enviadoEm.getTime() + EDICAO_LIVRE_MS;
+  return ate > agora ? new Date(ate) : null;
+}
 
 export const dadosDaCompra = (f: Pick<FormularioCliente, "compraVersao" | "compraCpfHash">) => ({
   versao: f.compraVersao,
@@ -44,6 +54,7 @@ export function visaoPublica(f: FormularioCliente) {
     compra: { nome: f.compraNome, versao: f.compraVersao, cpf: f.estado === "rascunho" ? f.compraCpfMascara : null },
     liberacao: {
       comCpf: !!f.compraCpfHash,
+      livreAte: edicaoLivreAte(f),
       bloqueadoAte: f.liberarBloqueadoAte && f.liberarBloqueadoAte.getTime() > Date.now() ? f.liberarBloqueadoAte : null,
     },
     resposta,

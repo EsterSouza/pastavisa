@@ -400,12 +400,38 @@ describe("CPF da compra e trava depois do envio (LGPD)", () => {
   const salvarAlgo = (token: string) =>
     salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { ...RESPOSTA_COM_CPF, adicionais: "corrigido" } }) }), p(token));
 
-  async function enviado() {
+  /** Simula que o envio foi há mais de 24 h: aí editar pede o CPF. */
+  const passar24h = (id: string) => {
+    banco.linhas.get(id)!.enviadoEm = new Date(Date.now() - 25 * 60 * 60 * 1000);
+  };
+
+  async function enviado({ recente = false } = {}) {
     const f = await comCpf();
     await prontoParaEnviar(f.token, RESPOSTA_COM_CPF);
     expect((await mandar(f.token)).status).toBe(200);
+    if (!recente) passar24h(f.id);
     return f;
   }
+
+  it("nas 24 h depois do envio, editar não pede CPF; depois, pede", async () => {
+    const { token, id } = await enviado({ recente: true });
+    const vista = await (await abrir(pedido(`/api/formulario/x`), p(token))).json();
+    const livreAte = new Date(vista.liberacao.livreAte).getTime();
+    expect(livreAte - Date.now()).toBeGreaterThan(23 * 60 * 60 * 1000);
+    expect((await salvarAlgo(token)).status).toBe(409);
+    const res = await pedirLiberacao(token, undefined);
+    expect(res.status).toBe(200);
+    expect((await res.json()).estado).toBe("rascunho");
+    expect(banco.linhas.get(id)!.liberarErros).toBe(0);
+    expect((await salvarAlgo(token)).status).toBe(200);
+    expect((await mandar(token)).status).toBe(200);
+
+    passar24h(id);
+    const depois = await (await abrir(pedido(`/api/formulario/x`), p(token))).json();
+    expect(depois.liberacao.livreAte).toBeNull();
+    expect((await pedirLiberacao(token, undefined)).status).toBe(403);
+    expect(banco.linhas.get(id)!.estado).toBe("enviada");
+  });
 
   it("o CPF vira máscara e HMAC: o número não fica no banco nem sai na resposta", async () => {
     const { res, corpo, id, token } = await comCpf();
@@ -469,6 +495,7 @@ describe("CPF da compra e trava depois do envio (LGPD)", () => {
     expect(banco.linhas.get(id)!.aceiteNome).toBe("Quem Assina");
     expect((await mandar(token)).status).toBe(200);
     expect(banco.linhas.get(id)!.estado).toBe("enviada");
+    passar24h(id);
     expect((await pedirLiberacao(token, CPF)).status).toBe(200);
   });
 
@@ -490,9 +517,10 @@ describe("CPF da compra e trava depois do envio (LGPD)", () => {
   });
 
   it("sem CPF na compra, só a Ester libera", async () => {
-    const { token } = await comCpf(null);
+    const { token, id } = await comCpf(null);
     await prontoParaEnviar(token);
     expect((await mandar(token)).status).toBe(200);
+    passar24h(id);
     const res = await pedirLiberacao(token, CPF);
     expect(res.status).toBe(409);
     expect((await res.json()).semCpf).toBe(true);
@@ -549,6 +577,7 @@ describe("CPF da compra e trava depois do envio (LGPD)", () => {
     expect(linha.compraCpfMascara).toBe("***.***.*77-**");
     expect(JSON.stringify(linha)).not.toContain("11144477735");
     expect((await mandar(token)).status).toBe(200);
+    passar24h(id);
     expect((await pedirLiberacao(token, CPF)).status).toBe(403);
     expect((await pedirLiberacao(token, "11144477735")).status).toBe(200);
     linha.pastaId = "pasta-1";
