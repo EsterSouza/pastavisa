@@ -434,7 +434,7 @@ esta seção que diz se o card fechou.
 | PV-041 | Indicação de uso do equipamento no planejamento | Pendente | Seção 10 do handoff do formulário. |
 | PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | **Concluído** | `8d89770`, 03/12/2026. Ainda sem push nem deploy: depende da decisão sobre o repositório privado. |
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
-| PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende de um PR no ERP (fila de vendas e marcação "enviada"). |
+| PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -3763,8 +3763,8 @@ Em 03/12/2026 uma correção pós-entrega precisou ser levada à mão para o Dri
 ## PV-044 — Vendas da Pasta Personalizada vindas do ERP
 
 **Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-036 e um PR no ERP
-**Resultado:** a Ester vê no PastaVISA as vendas pagas da Pasta Personalizada e aperta "enviar link"
-em cada uma, sem cadastrar a cliente à mão.
+**Resultado:** a Ester vê no PastaVISA as vendas das duas pastas personalizadas e aperta "enviar
+link" em cada uma que aprovar, sem cadastrar a cliente à mão.
 
 ### Contexto
 
@@ -3798,6 +3798,20 @@ ERP (`origin/main` `3bdbe8fb`), sem mudar nada:
   com a Ester se entra na fila.
 - `GET /api/hub/compras?email=` não serve de fila: só busca por e-mail e não traz nome nem versão.
 
+### Decisões da Ester (03/12/2026, registradas no card 10308 do ERP)
+
+Card do lado do ERP: `tasks/10308-fila-pasta-personalizada-pastavisa.md` no repositório do ERP
+(sem commit em 03/12). Repassadas pela sessão ERP "Acesso às pastas de produtos":
+
+1. Entram as **duas** pastas personalizadas: a 100% Personalizada e a de Serviços de Alimentação.
+2. A fila começa **no dia do deploy**, com data de corte gravada pela migration do ERP. Venda
+   anterior não aparece.
+3. Venda reembolsada aparece **marcada como reembolsada**, depois sai da fila, e o POST de
+   "enviado" dela responde 409.
+4. O ERP **nunca** manda o link sozinho. O envio é um botão no PastaVISA, porque cada compra precisa
+   ser olhada antes (exemplo dela: dentista comprando a pasta). O GET traz o status de cada venda e
+   a marca de enviado só se grava pelo botão.
+
 ### Implementação
 
 - **No ERP (PR próprio, mergeado antes):** capacidade nova (por exemplo `pasta_operar`), conta de
@@ -3812,7 +3826,9 @@ ERP (`origin/main` `3bdbe8fb`), sem mudar nada:
 
 ### Testes e aceite
 
-- Venda reembolsada ou já enviada não gera link; dois cliques não geram dois formulários.
+- Venda reembolsada aparece marcada e não gera link; venda já enviada também não; dois cliques não
+  geram dois formulários.
+- A tela mostra a compra (produto, versão, nome, e-mail) antes do botão, para a Ester decidir.
 - Conta de dev do ERP só enxerga pessoa de teste (`so_pessoas_teste`).
 - Uma venda `direta` por link de pagamento e uma da Cakto aparecem na fila com a versão certa.
 
