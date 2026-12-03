@@ -192,3 +192,32 @@ model ContagemPaginas {
 
   @@index([contadaEm])
 }
+
+// Formulário próprio da Pasta Personalizada (PV-036). A cliente abre pelo link
+// com o token; o banco guarda só o SHA-256 dele. Sem chave para Pasta: a
+// resposta nasce antes da pasta, e o PV-038 preenche pastaId ao começar.
+// resposta é o JSON da tela; arquivos é escrito só pelo servidor (referências
+// no Storage), para a cliente não poder apontar para arquivo de outra pasta.
+model FormularioCliente {
+  id           String    @id @default(cuid())
+  tokenHash    String    @unique
+  estado       String    @default("rascunho")
+  compraNome   String?
+  compraEmail  String?
+  compraVersao String?
+  vendaOrigem  String?
+  vendaId      String?   @unique
+  pastaId      String?
+  resposta     String    @default("{}")
+  arquivos     String    @default("{}")
+  pendencias   String?
+  aceiteEm     DateTime?
+  aceiteNome   String?
+  autorizaUso  String?
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+  enviadoEm    DateTime?
+  expiraEm     DateTime
+
+  @@index([estado, criadoEm])
+}

@@ -1,0 +1,93 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { isManagedStorageReference, storageFileExists } from "@/lib/file-storage";
+import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
+import { lerArquivos, type ArquivosFormulario } from "@/lib/formulario/arquivos";
+import { bloqueios, calcularPendencias, paraCliente } from "@/lib/formulario/pendencias";
+import { formularioTravado, lerResposta, visaoPublica } from "@/lib/formulario/visao";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type Params = { params: { token: string } };
+
+/** Campos de arquivo que travam o envio (seção 4 do handoff do formulário). */
+const CHAVES_OBRIGATORIAS = ["salas", "banheiro", "dml", "abrigo", "projeto", "logo", "rubrica"];
+
+/**
+ * Envia a resposta salva. O servidor refaz as pendências e recusa o envio sem
+ * fotos (ou projeto), logo, aceite e rubrica, não importa o que a tela diga.
+ * Grava o aceite (data e nome de quem assinou) em colunas próprias, que não
+ * mudam se a cliente corrigir a resposta depois.
+ */
+export async function POST(req: NextRequest, { params }: Params) {
+  const limite = limitar(req, "enviar");
+  if (limite) return limite;
+  let formularioId: string | undefined;
+  try {
+    const formulario = await formularioPorToken(params.token);
+    if (!formulario) return naoEncontrado();
+    formularioId = formulario.id;
+    if (formularioTravado(formulario)) {
+      return NextResponse.json({ error: "A produção da sua pasta já começou." }, { status: 409 });
+    }
+
+    const resposta = lerResposta(formulario.resposta);
+    const arquivos = await arquivosQueChegaram(formulario.id, lerArquivos(formulario.arquivos));
+    const pendencias = calcularPendencias(resposta, arquivos);
+    const travas = bloqueios(pendencias);
+    if (travas.length) {
+      return NextResponse.json(
+        { error: "Ainda falta o que é obrigatório para enviar.", bloqueios: travas.map((p) => p.texto) },
+        { status: 422, headers: SEM_CACHE }
+      );
+    }
+
+    const agora = new Date();
+    const enviado = await prisma.formularioCliente.update({
+      where: { id: formulario.id },
+      data: {
+        estado: "enviada",
+        enviadoEm: agora,
+        pendencias: JSON.stringify(pendencias),
+        aceiteEm: agora,
+        aceiteNome: String(resposta.rubNome).trim().slice(0, 200),
+        autorizaUso: typeof resposta.autoriza === "string" ? resposta.autoriza.slice(0, 40) : null,
+      },
+    });
+    return NextResponse.json(
+      { ...visaoPublica(enviado), pendencias: paraCliente(pendencias) },
+      { headers: SEM_CACHE }
+    );
+  } catch (erro) {
+    logFormulario("enviar", 500, erro, formularioId);
+    return NextResponse.json({ error: "Não consegui enviar agora. Suas respostas continuam salvas." }, { status: 500 });
+  }
+}
+
+/**
+ * Nos campos obrigatórios, só conta arquivo que está mesmo no Storage e dentro
+ * da área deste formulário. O upload direto é anotado na assinatura, antes de o
+ * navegador mandar o arquivo; aqui se confirma que ele chegou.
+ */
+async function arquivosQueChegaram(id: string, arquivos: ArquivosFormulario): Promise<ArquivosFormulario> {
+  const conferidos: ArquivosFormulario = { ...arquivos };
+  const area = `/storage/formularios/${id}/`;
+  await Promise.all(
+    CHAVES_OBRIGATORIAS.map(async (chave) => {
+      const lista = arquivos[chave] ?? [];
+      for (const arquivo of lista) {
+        const local = !arquivo.ref.startsWith("supabase://");
+        const naArea = local
+          ? arquivo.ref.replace(/\\/g, "/").includes(area)
+          : isManagedStorageReference(arquivo.ref, "formularios") && arquivo.ref.includes(area);
+        if (naArea && (await storageFileExists(arquivo.ref))) {
+          conferidos[chave] = [arquivo];
+          return;
+        }
+      }
+      delete conferidos[chave];
+    })
+  );
+  return conferidos;
+}

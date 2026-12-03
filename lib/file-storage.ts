@@ -4,7 +4,7 @@ import path from "path";
 import { createClient } from "@supabase/supabase-js";
 import { resolveProjectPath } from "./storage-paths";
 
-type StorageFolder = "uploads" | "templates" | "logos" | "output";
+type StorageFolder = "uploads" | "templates" | "logos" | "output" | "formularios";
 type StorageDriver = "local" | "supabase";
 
 export interface SignedStorageUpload {
@@ -300,6 +300,14 @@ export async function deleteUploadedFile(ref?: string | null): Promise<void> {
  */
 export async function deleteLogoFile(ref?: string | null): Promise<void> {
   return deleteManagedStorageFile(ref, "logos");
+}
+
+/**
+ * Arquivo que a cliente mandou pelo formulário próprio (PV-036): fotos, logo,
+ * rubrica e termos dela. Vive em `storage/formularios/<id do formulário>/`.
+ */
+export async function deleteFormularioFile(ref?: string | null): Promise<void> {
+  return deleteManagedStorageFile(ref, "formularios");
 }
 
 export async function materializeStorageFile(ref?: string | null): Promise<string> {

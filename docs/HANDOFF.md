@@ -426,14 +426,15 @@ esta seção que diz se o card fechou.
 | PV-025 | Rodada autenticada de homologação | **Concluído** | Duas rodadas em 19/08: local (25/25) e contra produção (26/27, o resto é a análise paga). Papéis e ciclo da pasta verdes; limpeza conferida no banco e no Storage de produção. Achado: a conta QA do PV-003 nunca teve senha utilizável e foi substituída. O smoke do PV-019 entrou medindo **405** — o card previa 404 e estava errado. Rotação de credenciais: decisão da Ester, registrada no card. |
 | PV-026 | Limpeza e retenção do Supabase Storage | **Parcial** | **P1 custo.** Em 19/08: faxina (bucket de 713,1 MB para 534,7 MB) **e** as duas torneiras fechadas — o arquivo passa a sair junto com a linha. Falta decidir a retenção de `output/` (426,9 MB), a terceira torneira (`DELETE /api/templates/[id]`) e a varredura do que nasce órfão em `/api/extrair`. |
 | PV-027 | Teto do planner é por IP, não por atendimento | Pendente | Achado no PV-012. Equipe atrás de um mesmo IP divide 10 requisições a cada 5 minutos. |
-| PV-036 | Formulário próprio: dados, gravação e link da cliente | Pendente | Aberto em 03/12/2026. Começa por três decisões da Ester, listadas no card. |
-| PV-037 | Formulário próprio: tela da cliente | Bloqueado | Depende do PV-036. |
+| PV-036 | Formulário próprio: dados, gravação e link da cliente | **Parcial** | Código e testes prontos em 03/12 (`f0fd094`), sem push. Falta: a Ester confirmar as decisões 2 e 3 (adotadas pelo padrão recomendado), aplicar a migration no Supabase de produção junto com o deploy e o limite global no firewall. |
+| PV-037 | Formulário próprio: tela da cliente | Pendente | As rotas do PV-036 existem; o contrato está no card. |
 | PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | Bloqueado | Depende do PV-037. |
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
 | PV-041 | Indicação de uso do equipamento no planejamento | **Concluído** | Conferido com os manuais reais do Adorned V1.3 e do Ultramed MPT (`e3b3b10`, `6ccf3e3`). Região íntima e mucosa só valem se escritas no manual. Publicado em 03/12/2026. |
 | PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | **Concluído** | `8d89770`, publicado em 03/12/2026 (`c5e63f4`, Vercel `success`). |
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
+| PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -3400,6 +3401,10 @@ Não sabemos ainda se isso já mordeu alguém. O card começa por descobrir isso
 
 ## PV-036 — Formulário próprio: dados, gravação e link da cliente
 
+> **Estado: PARCIAL** — código, migration e testes prontos no branch, sem push. Falta a Ester
+> confirmar as decisões 2 e 3, aplicar a migration em produção com o deploy e o limite global no
+> firewall. Ver `### Resultado — 03/12/2026`.
+
 **Prioridade:** P1 produto · **Esforço:** alto · **Depende de:** três decisões da Ester (abaixo)
 **Resultado:** a resposta da cliente passa a existir no banco do PastaVISA, com rascunho salvo e
 arquivos no Storage, pronta para a tela do PV-037.
@@ -3419,6 +3424,23 @@ não baixa fotos pela API e não faz condicional por tipo de estabelecimento.
    fotos. Registrar no card o que a interface pública pode dizer e por quanto tempo a resposta fica
    guardada (a retenção de 30 dias do PV-026 conta da entrega).
 3. **Proteção do link:** token longo por pasta basta, ou pede também CNPJ ou e-mail para abrir.
+
+### Respostas da Ester (03/12/2026)
+
+1. **Link semiautomático, puxado do ERP, com o clique dela.** Não puxar direto da Cakto: o ERP já
+   recebe a Cakto e pega também as vendas por link de pagamento. O app lista as vendas da Pasta
+   Personalizada e a Ester aperta "enviar link"; nada sai para a cliente sem esse clique. A fila do
+   ERP virou o **PV-044**. Até ele existir, o link nasce pela rota interna `POST /api/formularios`
+   com os dados da compra digitados.
+2. **Retenção: não respondida.** Adotado o padrão recomendado, **a confirmar com a Ester**: fotos,
+   logo e resposta saem 30 dias depois da entrega, junto com a pasta (PV-026); o aceite (data, nome
+   de quem assinou e rubrica) fica 5 anos como prova da contratação; rascunho nunca enviado sai em
+   90 dias. As regras 7 a 9 continuam valendo para o planner. O formulário é exceção a elas só no
+   que guarda (resposta, arquivos e aceite); o vocabulário da regra 8 vale também para ele, e o
+   `check-public-boundary` confere isso.
+3. **Proteção: não respondida.** Adotado o padrão recomendado, **a confirmar com a Ester**: só o
+   token, de 256 bits, que vence em 90 dias; a Ester gera outro quando precisar. Pedir e-mail
+   trava quem comprou com outro; pedir CNPJ não serve para quem ainda não tem.
 
 ### Implementação
 
@@ -3442,6 +3464,88 @@ não baixa fotos pela API e não faz condicional por tipo de estabelecimento.
 
 A tela (PV-037), a ligação com o planejamento (PV-038) e a busca Anvisa (PV-039).
 
+### Resultado — 03/12/2026
+
+Commit `f0fd094` no branch `claude/stoic-jang-086fb9`, **sem push**: a visibilidade do
+repositório e o deploy na Vercel do Michel estão em discussão, e a Ester não pediu push.
+
+**O que entrou**
+
+- Tabela `FormularioCliente` em `schema.prisma` e `schema.supabase.prisma`, com
+  `prisma/migrations/20261203120000_add_formulario_cliente` (SQLite) e
+  `supabase/migrations/20261203120000_add_formulario_cliente.sql` (RLS ligada, sem privilégio para
+  `anon`, `authenticated` e `service_role`, como a `ContagemPaginas`). Colunas: `resposta` (JSON da
+  tela), `arquivos` (referências no Storage, escritas só pelo servidor), `estado`
+  (`rascunho`/`enviada`), `tokenHash`, dados da compra, `vendaId` único e `vendaOrigem`
+  (`manual`/`erp`), `pastaId` sem chave estrangeira (o PV-038 preenche), `pendencias` gravadas no
+  envio, `aceiteEm`, `aceiteNome`, `autorizaUso`, `expiraEm`.
+- Rotas públicas, só estas quatro, em `app/api/formulario/[token]/`: `GET` abre, `PUT` salva o
+  rascunho, `arquivo` (`POST`) sobe arquivo, `enviar` (`POST`) envia. Nenhuma lista nada. Token
+  mal formado, desconhecido ou vencido dá o mesmo 404. Limite de pedidos por IP em cada rota
+  (`lib/formulario/acesso.ts`: abrir 30, salvar 60, arquivo 40, enviar 10 por minuto, por instância).
+- Rotas internas, com login: `POST /api/formularios` cria o link de uma compra (devolve o link uma
+  vez só; o banco guarda o SHA-256 do token) e `POST /api/formularios/[id]/link` gera outro, que
+  derruba o anterior e mantém o rascunho. A mesma `vendaId` não ganha dois formulários (409).
+- Arquivos em `storage/formularios/<id do formulário>/<campo>/`, caminho decidido pelo servidor a
+  partir de uma lista fechada de campos e tipos (`lib/formulario/arquivos.ts`). Até 4 MB pela rota;
+  acima disso, upload assinado direto ao Supabase, como o `/api/uploads/sign`. Teto de 25 MB por
+  arquivo, 20 por campo e 120 por formulário. `deleteFormularioFile` usa a trava de área do PV-026.
+  Envio simultâneo de várias fotos não perde referência (gravação condicionada a `atualizadoEm`).
+- Envio conferido no servidor (`lib/formulario/pendencias.ts`, porta do `pend()` do protótipo com
+  os ajustes de 3.9): trava sem foto das salas e do banheiro (e do DML e do abrigo quando existem),
+  ou sem o projeto se está em obra, sem logo, sem aceite, sem rubrica ou sem o nome de quem assina.
+  Só conta arquivo que existe no Storage e está na área do próprio formulário. O resto vira
+  pendência gravada; o aviso de competência é marcado `interno` e não vai para a tela da cliente.
+- Corrigir depois de enviar é permitido até o PV-038 gravar `pastaId` (como no protótipo, "se
+  corrigir algo, envie de novo"); salvar volta o estado para `rascunho`. O aceite gravado no envio
+  não muda com a correção. Com `pastaId`, a cliente só lê (409).
+- `scripts/check-public-boundary.mjs`: `/api/formulario` entra na superfície pública e uma checagem
+  nova reprova rota pública do formulário sem `formularioPorToken(params.token)` e `limitar(...)`,
+  método ou arquivo não previsto, acesso a outra tabela, `findMany`/`count`/`create`/`delete`, e
+  `console.*` fora de `logFormulario`. O vocabulário da regra 8 passa a ser conferido também em
+  `app/api/formulario` e `lib/formulario`. Conferido à mão: uma rota `lista` com `findMany` e
+  `console.log` faz o script falhar com as três razões.
+- **Achado e corrigido:** o script já falhava no `main` antes deste card, porque o `/api/cron` foi
+  liberado no `isPublicPath` sem entrar na lista `PUBLIC_SURFACE`. Entrou declarado.
+
+**Testes**
+
+- `tests/api/formulario-cliente.test.ts`, 25 casos com banco falso em memória e as rotas reais:
+  token errado, mal formado, de caminho (`../../etc/passwd`) e vencido não abrem nem escrevem nada;
+  resposta e arquivos de um formulário não aparecem em outro, e a resposta pública não traz
+  `supabase://`; envio recusado pelo servidor sem foto das salas, sem banheiro, sem logo, sem
+  rubrica, sem aceite e sem nome de quem assina; foto anotada que não chegou ao Storage e referência
+  apontando para fora da área também são recusadas; rascunho salvo de um aparelho (IP e navegador
+  diferentes) abre em outro pelo mesmo link; novo link derruba o anterior; 31º pedido seguido do
+  mesmo IP recebe 429; em obra o projeto substitui as fotos; a trava de área recusa apagar fora de
+  `storage/formularios`.
+- `tests/auth/authorization.test.ts`: `/api/formulario/...` público, `/api/formularios` e
+  `/api/formularios/[id]/link` não.
+- `npx tsc --noEmit` limpo; Vitest com 406 testes verdes antes do rebase e **415 verdes** depois
+  dele, sobre `c5e63f4` (o PV-042 trouxe os 9 a mais); `check-public-boundary` e `check:deploy` sem
+  falha.
+  O `npx next lint` dentro do worktree acusa conflito do plugin `@next/next` porque herda o
+  `.eslintrc.json` da pasta-mãe; o ESLint com a configuração do projeto
+  (`--no-eslintrc -c .eslintrc.json` em `app`, `components`, `lib` e `middleware.ts`) saiu limpo.
+
+**Ação remota: nenhuma.** Sem push, sem migration aplicada no Supabase de produção, sem regra de
+firewall. Quando a Ester liberar o deploy, aplicar
+`supabase/migrations/20261203120000_add_formulario_cliente.sql` **antes** do código chegar à
+produção.
+
+**O que falta (por isso Parcial)**
+
+1. A Ester confirmar as decisões 2 (retenção) e 3 (proteção do link), adotadas pelo padrão
+   recomendado.
+2. Migration em produção e deploy, quando ela liberar.
+3. Limite global por IP no firewall da Vercel para `/api/formulario/*`. O limite do código é por
+   instância da função. O plano Hobby tinha uma regra só (PV-007); com o deploy na conta do Michel,
+   conferir o plano antes.
+4. Apagar os arquivos na retenção: vai para o PV-038, que liga a resposta à pasta (ver lá).
+
+**Fora de escopo, registrado:** a fila de vendas do ERP (PV-044), a tela (PV-037) e a produção
+(PV-038).
+
 ---
 
 ## PV-037 — Formulário próprio: tela da cliente
@@ -3462,6 +3566,21 @@ A tela (PV-037), a ligação com o planejamento (PV-038) e a busca Anvisa (PV-03
   "paciente").
 - Esta tela é pública e é usada no celular. A decisão "PastaVISA só desktop" de 4.5 vale para o app
   interno, não para ela.
+- **Contrato com o PV-036.** Página em `/formulario/[token]` (acrescentar em `isPublicPath` e em
+  `PUBLIC_SURFACE` do `check-public-boundary`, com a checagem de vocabulário cobrindo a página).
+  `GET /api/formulario/[token]` devolve `estado`, `travado`, `compra`, `resposta`, `arquivos` (sem
+  referência do Storage), `pendencias` da cliente e `salvoEm`. `PUT` com `{ resposta }` substitui a
+  resposta inteira: salvar só quando algo mudar, porque salvar volta o estado para rascunho. Arquivo:
+  multipart (`chave`, `arquivo`) até 4 MB; acima, `POST` JSON (`chave`, `nome`, `tipo`, `tamanho`)
+  devolve o upload assinado. Rubrica é arquivo PNG na chave `rubrica`, não vai no JSON. Envio:
+  `POST .../enviar` usa a resposta salva; 422 traz `bloqueios`.
+- **Nomes que o servidor lê na resposta** (`lib/formulario/pendencias.ts`): os do protótipo, mais
+  `servicos[i].vias` (lista, troca o `via` único), `equipe[i].vinc` = `CLT` ou `PJ` com
+  `equipe[i].cnpj` na PJ, e a foto da etiqueta na chave `et<id do aparelho>`. As listas de opções
+  estão em `lib/formulario/opcoes.ts`.
+- **Ozônio:** a lista de vias de 3.9 não tem mais "Bolsa ou insuflação". O servidor marca como
+  pendência "conferir na NT Anvisa 41/2026" qualquer via além de "Não se aplica" e "Tópica"; a tela
+  não deve afirmar o que a nota reconhece sem a nota conferida.
 
 ### Testes e aceite
 
@@ -3488,6 +3607,12 @@ A tela (PV-037), a ligação com o planejamento (PV-038) e a busca Anvisa (PV-03
   terceirizado sem CNPJ, foto faltando.
 - O forms.app só sai depois de uma pasta real rodar inteira pelo caminho novo (memória "testar com
   cliente real").
+- **Vindo do PV-036:** ao começar a produção, gravar `FormularioCliente.pastaId` (a cliente passa a
+  só ler). As pendências gravadas no envio, com os avisos `interno`, aparecem para a Ester.
+- **Retenção (decisão 2 do PV-036, a confirmar):** quando a pasta sai pelo cron de 30 dias, apagar
+  com `deleteFormularioFile` as fotos, a logo e os termos da cliente e limpar a `resposta`,
+  mantendo `aceiteEm`, `aceiteNome`, a rubrica e `autorizaUso` por 5 anos; rascunho nunca enviado
+  sai em 90 dias.
 
 ---
 
@@ -3685,6 +3810,83 @@ Em 03/12/2026 uma correção pós-entrega precisou ser levada à mão para o Dri
   duas marcações: pasta de trabalho atualizada e Drive da cliente atualizado (DOCX e PDF).
 - A tela da pasta lista os registros com marcação em aberto.
 - Registro de não conformidade do SGQ (fase 3) pode reaproveitar esta tabela; não entra aqui.
+
+
+## PV-044 — Vendas da Pasta Personalizada vindas do ERP
+
+**Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-036 e um PR no ERP
+**Resultado:** a Ester vê no PastaVISA as vendas das duas pastas personalizadas e aperta "enviar
+link" em cada uma que aprovar, sem cadastrar a cliente à mão.
+
+### Contexto
+
+Decisão 1 do PV-036 (03/12/2026): o link é semiautomático. O PastaVISA não puxa da Cakto: puxa do
+ERP, que já recebe a Cakto e também as vendas por link de pagamento. Quem decide o envio é a Ester.
+
+Levantamento feito pela sessão do ERP "Integração personalizador com validação Cakto" no código do
+ERP (`origin/main` `3bdbe8fb`), sem mudar nada:
+
+- A venda fica no núcleo `venda` (Hotmart e Cakto); o bruto da Cakto em `cakto_transacoes`
+  (`payload_bruto`). O produto se liga à variação por `produto_canal` e `vw_vinculo_produto`. A
+  Pasta Sanitária 100% Personalizada tem três variações em `produto_variacao`: Digital, Impressa
+  P&B e Impressa Colorida.
+- Campos por venda: `id`, `plataforma`, `id_externo`, `data_transacao`, `status`, `pessoa_id`
+  (nome e e-mail em `pessoa` e `identidade`), `nome_produto`. Pago é `APPROVED`/`COMPLETE`;
+  reembolso é `REFUNDED`/`CHARGEBACK`. Só o pedido principal (`offer_type` `main` ou ausente).
+- Já existe o molde: contas de serviço com chave `tv_secret_…` em `Authorization: Bearer` e
+  capacidades (é assim que o InspecVISA entra), e a fila de convites
+  (`GET /api/integracao/convites` mais `POST .../{id}/convidada`).
+- **Venda por link de pagamento** (corrigido pela sessão ERP "Acesso às pastas de produtos", que
+  leu o código depois): entra na mesma tabela `venda` com `plataforma = 'direta'` e
+  `tipo_pagamento = 'link_pagamento'` (migration 000276), lançada na tela de Vendas, botão "Nova
+  venda" (`internal/vendadireta`, card 10118). Na venda `direta`, `id_produto_externo` já é o id da
+  folha. A primeira sessão, que procurou só `payment_link` na ingestão da Cakto, não tinha achado.
+  A fila precisa incluir a plataforma `direta`, além de `cakto` e `hotmart`. Um pagamento com dois
+  produtos vira duas vendas.
+- A versão é a folha do produto (`produto_variacao`), lida por `vw_vinculo_produto` com
+  `(plataforma, id_produto_externo)`; não ler as colunas `id_variacao`, marcadas para sair. Pelo
+  card 309 do ERP, as folhas são Digital, Física Colorida e Impressa P&B (ids não conferidos em
+  produção). Existe também a "Pasta Sanitária Personalizada para Serviços de Alimentação": decidir
+  com a Ester se entra na fila.
+- `GET /api/hub/compras?email=` não serve de fila: só busca por e-mail e não traz nome nem versão.
+
+### Decisões da Ester (03/12/2026, registradas no card 10308 do ERP)
+
+Card do lado do ERP: `tasks/10308-fila-pasta-personalizada-pastavisa.md` no repositório do ERP
+(sem commit em 03/12). Repassadas pela sessão ERP "Acesso às pastas de produtos":
+
+1. Entram as **duas** pastas personalizadas: a 100% Personalizada e a de Serviços de Alimentação.
+2. A fila começa **no dia do deploy**, com data de corte gravada pela migration do ERP. Venda
+   anterior não aparece.
+3. Venda reembolsada aparece **marcada como reembolsada**, depois sai da fila, e o POST de
+   "enviado" dela responde 409.
+4. O ERP **nunca** manda o link sozinho. O envio é um botão no PastaVISA, porque cada compra precisa
+   ser olhada antes (exemplo dela: dentista comprando a pasta). O GET traz o status de cada venda e
+   a marca de enviado só se grava pelo botão.
+
+**Pergunta aberta:** o formulário do PV-036/PV-037 é o da Pasta de saúde, estética e beleza (atividades,
+serviços, aparelhos, DML). A pasta de Serviços de Alimentação pede outras perguntas. Antes do botão
+mandar o mesmo link para as duas, decidir com a Ester qual formulário a de alimentação recebe.
+
+### Implementação
+
+- **No ERP (PR próprio, mergeado antes):** capacidade nova (por exemplo `pasta_operar`), conta de
+  serviço do PastaVISA, `GET /api/integracao/pastas` com as vendas pagas, só o pedido principal,
+  das três variações, ainda não marcadas (id da venda, data, nome, e-mail, versão, status), e
+  `POST /api/integracao/pastas/{id}/enviada`, com tabela de marcação `UNIQUE (venda_id)` e 409
+  `ja_enviada` ou `fora_da_fila`, no molde de `convite.Registrar`.
+- **No PastaVISA:** tela interna que puxa a fila quando a Ester abre (sem webhook, sem URL pública
+  nova); o botão "enviar link" chama o `POST /api/integracao/pastas/{id}/enviada` e, com 2xx, cria
+  o formulário por `POST /api/formularios` com `vendaId` e `origem: "erp"` (a coluna `vendaId` já é
+  única) e manda o link à cliente. Chave do ERP só no servidor, em variável de ambiente.
+
+### Testes e aceite
+
+- Venda reembolsada aparece marcada e não gera link; venda já enviada também não; dois cliques não
+  geram dois formulários.
+- A tela mostra a compra (produto, versão, nome, e-mail) antes do botão, para a Ester decidir.
+- Conta de dev do ERP só enxerga pessoa de teste (`so_pessoas_teste`).
+- Uma venda `direta` por link de pagamento e uma da Cakto aparecem na fila com a versão certa.
 
 ---
 

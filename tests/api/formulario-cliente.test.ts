@@ -1,0 +1,390 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+type Linha = Record<string, unknown> & { id: string; tokenHash: string; atualizadoEm: Date };
+
+const banco = vi.hoisted(() => {
+  const linhas = new Map<string, Linha>();
+  let seq = 0;
+  const achar = (where: Record<string, unknown>) =>
+    Array.from(linhas.values()).find((l) => Object.entries(where).every(([k, v]) => l[k] === v)) ?? null;
+  const tocar = (l: Linha, data: Record<string, unknown>) => {
+    Object.assign(l, data, { atualizadoEm: new Date(l.atualizadoEm.getTime() + 1) });
+    return { ...l };
+  };
+  return {
+    linhas,
+    reset: () => {
+      linhas.clear();
+      seq = 0;
+    },
+    formularioCliente: {
+      findUnique: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+        const l = achar(where);
+        return l ? { ...l } : null;
+      }),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        const l = {
+          id: `f${++seq}`,
+          estado: "rascunho",
+          resposta: "{}",
+          arquivos: "{}",
+          pastaId: null,
+          pendencias: null,
+          enviadoEm: null,
+          aceiteEm: null,
+          aceiteNome: null,
+          autorizaUso: null,
+          vendaId: null,
+          criadoEm: new Date(),
+          atualizadoEm: new Date(),
+          ...data,
+        } as unknown as Linha;
+        linhas.set(l.id, l);
+        return { ...l };
+      }),
+      update: vi.fn(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+        const l = linhas.get(where.id);
+        if (!l) throw new Error("não existe");
+        return tocar(l, data);
+      }),
+      updateMany: vi.fn(async ({ where, data }: { where: { id: string; atualizadoEm: Date }; data: Record<string, unknown> }) => {
+        const l = linhas.get(where.id);
+        if (!l || l.atualizadoEm.getTime() !== where.atualizadoEm.getTime()) return { count: 0 };
+        tocar(l, data);
+        return { count: 1 };
+      }),
+    },
+  };
+});
+
+const storage = vi.hoisted(() => ({
+  existentes: new Set<string>(),
+  saveStorageBuffer: vi.fn(async (_pasta: string, caminho: string) => `supabase://pasta-visa/storage/formularios/${caminho}`),
+}));
+
+vi.mock("@/lib/prisma", () => ({ prisma: { formularioCliente: banco.formularioCliente } }));
+vi.mock("@/lib/file-storage", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/file-storage")>();
+  return {
+    ...real,
+    saveStorageBuffer: vi.fn(async (...args: Parameters<typeof storage.saveStorageBuffer>) => {
+      const ref = await storage.saveStorageBuffer(...args);
+      storage.existentes.add(ref);
+      return ref;
+    }),
+    storageFileExists: vi.fn(async (ref: string) => storage.existentes.has(ref)),
+    storageDriver: vi.fn(() => "supabase"),
+    createSignedStorageUpload: vi.fn(async (_pasta: string, caminho: string) => ({
+      bucket: "pasta-visa",
+      path: `storage/formularios/${caminho}`,
+      token: "assinatura",
+      ref: `supabase://pasta-visa/storage/formularios/${caminho}`,
+    })),
+    deleteFormularioFile: vi.fn(),
+  };
+});
+
+import { POST as criar } from "@/app/api/formularios/route";
+import { POST as novoLink } from "@/app/api/formularios/[id]/link/route";
+import { GET as abrir, PUT as salvar } from "@/app/api/formulario/[token]/route";
+import { POST as subir } from "@/app/api/formulario/[token]/arquivo/route";
+import { POST as enviar } from "@/app/api/formulario/[token]/enviar/route";
+import { zerarLimites } from "@/lib/formulario/acesso";
+import { calcularPendencias } from "@/lib/formulario/pendencias";
+import { deleteFormularioFile as apagarDeVerdade } from "@/lib/file-storage";
+
+const BASE = "https://pastavisa.test";
+let ipSeq = 0;
+const pedido = (caminho: string, init: { method?: string; body?: BodyInit; headers?: Record<string, string> } = {}) =>
+  new NextRequest(`${BASE}${caminho}`, {
+    ...init,
+    headers: { "x-forwarded-for": `10.0.0.${++ipSeq % 250}`, ...init.headers },
+  });
+const json = (corpo: unknown) => ({ body: JSON.stringify(corpo), headers: { "content-type": "application/json" } });
+const p = (token: string) => ({ params: { token } });
+
+async function novoFormulario(nome = "Cliente da compra") {
+  const res = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome, email: "c@exemplo.test", versao: "Digital" }) }));
+  const corpo = await res.json();
+  return { id: corpo.id as string, token: (corpo.link as string).split("/formulario/")[1] };
+}
+
+async function mandarArquivo(token: string, chave: string, tipo = "image/jpeg", nome = "foto.jpg") {
+  const dados = new FormData();
+  dados.set("chave", chave);
+  dados.set("arquivo", new File([new Uint8Array([1, 2, 3])], nome, { type: tipo }));
+  return subir(pedido(`/api/formulario/${token}/arquivo`, { method: "POST", body: dados }), p(token));
+}
+
+const RESPOSTA_COMPLETA = {
+  cad: { cnpj: "00000000000000", rf: { razao: "X" }, ativ: "Clínica/Centro de Estética", func: "sim" },
+  papel: "sozinha",
+  eu: { nome: "Profissional", prof: "Biomédica" },
+  servicos: [{ proc: "Limpeza de pele", area: ["Facial"], vias: ["Tópica"] }],
+  est: { dml: "Não tem", res: "Na própria sala, em lixeira com tampa" },
+  termos: true,
+  rubNome: "Quem Assina",
+  autoriza: "Não autorizo",
+};
+
+async function prontoParaEnviar(token: string, resposta: Record<string, unknown> = RESPOSTA_COMPLETA) {
+  await salvar(pedido(`/api/formulario/${token}`, { method: "PUT", ...json({ resposta }) }), p(token));
+  for (const chave of ["salas", "banheiro", "logo"]) expect((await mandarArquivo(token, chave)).status).toBe(200);
+  expect((await mandarArquivo(token, "rubrica", "image/png", "rubrica.png")).status).toBe(200);
+}
+
+describe("formulário próprio: link e token (PV-036)", () => {
+  beforeEach(() => {
+    banco.reset();
+    storage.existentes.clear();
+    zerarLimites();
+    vi.clearAllMocks();
+  });
+
+  it("guarda só o hash do token, e o link abre o formulário", async () => {
+    const { token } = await novoFormulario();
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const [linha] = Array.from(banco.linhas.values());
+    expect(JSON.stringify(linha)).not.toContain(token);
+    const res = await abrir(pedido(`/api/formulario/${token}`), p(token));
+    expect(res.status).toBe(200);
+    expect((await res.json()).compra.nome).toBe("Cliente da compra");
+  });
+
+  it("token errado, mal formado ou vencido não abre nada", async () => {
+    const { token, id } = await novoFormulario();
+    const errado = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+    for (const t of [errado, "curto", "../../etc/passwd", ""]) {
+      expect((await abrir(pedido(`/api/formulario/x`), p(t))).status).toBe(404);
+      expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: {} }) }), p(t))).status).toBe(404);
+      expect((await mandarArquivo(t, "logo")).status).toBe(404);
+      expect((await enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(t))).status).toBe(404);
+    }
+    banco.linhas.get(id)!.expiraEm = new Date(Date.now() - 1000);
+    expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(404);
+    expect(banco.formularioCliente.update).not.toHaveBeenCalled();
+    expect(banco.formularioCliente.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("novo link derruba o anterior e mantém o rascunho", async () => {
+    const { token, id } = await novoFormulario();
+    await salvar(pedido(`/api/formulario/${token}`, { method: "PUT", ...json({ resposta: { futuros: "x" } }) }), p(token));
+    const res = await novoLink(pedido(`/api/formularios/${id}/link`, { method: "POST" }), { params: { id } });
+    const novo = (await res.json()).link.split("/formulario/")[1];
+    expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(404);
+    expect((await (await abrir(pedido(`/api/formulario/x`), p(novo))).json()).resposta).toEqual({ futuros: "x" });
+  });
+
+  it("a mesma venda não ganha dois formulários", async () => {
+    const corpo = { nome: "A", vendaId: "venda-1" };
+    expect((await criar(pedido("/api/formularios", { method: "POST", ...json(corpo) }))).status).toBe(201);
+    expect((await criar(pedido("/api/formularios", { method: "POST", ...json(corpo) }))).status).toBe(409);
+  });
+});
+
+describe("formulário próprio: rascunho e arquivos (PV-036)", () => {
+  beforeEach(() => {
+    banco.reset();
+    storage.existentes.clear();
+    zerarLimites();
+    vi.clearAllMocks();
+  });
+
+  it("rascunho salvo num aparelho abre em outro pelo mesmo link", async () => {
+    const { token } = await novoFormulario();
+    const resposta = { cad: { ativ: "ILPI" }, futuros: "Bioestimulador em março" };
+    const celular = { "user-agent": "celular", "x-forwarded-for": "200.1.1.1" };
+    const computador = { "user-agent": "computador", "x-forwarded-for": "177.2.2.2" };
+    const r1 = await salvar(pedido(`/api/formulario/${token}`, { method: "PUT", body: JSON.stringify({ resposta }), headers: celular }), p(token));
+    expect(r1.status).toBe(200);
+    const r2 = await abrir(pedido(`/api/formulario/${token}`, { headers: computador }), p(token));
+    expect((await r2.json()).resposta).toEqual(resposta);
+  });
+
+  it("resposta e arquivos de um formulário nunca aparecem em outro", async () => {
+    const a = await novoFormulario("Cliente A");
+    const b = await novoFormulario("Cliente B");
+    await prontoParaEnviar(b.token);
+    await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { futuros: "só da A" } }) }), p(a.token));
+
+    const vistaA = await (await abrir(pedido(`/api/formulario/x`), p(a.token))).json();
+    expect(vistaA.compra.nome).toBe("Cliente A");
+    expect(vistaA.arquivos).toEqual({});
+    const vistaB = await (await abrir(pedido(`/api/formulario/x`), p(b.token))).json();
+    expect(vistaB.resposta.futuros).toBeUndefined();
+    // Sem referência do Storage para fora.
+    expect(JSON.stringify(vistaB)).not.toContain("supabase://");
+    const refsB = Object.values(JSON.parse(banco.linhas.get(b.id)!.arquivos as string)).flat() as { ref: string }[];
+    refsB.forEach(({ ref }) => expect(ref).toContain(`/storage/formularios/${b.id}/`));
+    // A A não envia com as fotos da B.
+    expect((await enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(a.token))).status).toBe(422);
+  });
+
+  it("recusa campo inventado, tipo errado e resposta que não é objeto", async () => {
+    const { token } = await novoFormulario();
+    expect((await mandarArquivo(token, "../../output")).status).toBe(400);
+    expect((await mandarArquivo(token, "logo", "application/x-msdownload", "virus.exe")).status).toBe(400);
+    expect((await mandarArquivo(token, "rubrica", "image/jpeg")).status).toBe(400);
+    expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: [1] }) }), p(token))).status).toBe(400);
+    expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", body: "{" }), p(token))).status).toBe(400);
+  });
+
+  it("arquivo grande recebe upload assinado dentro da área do formulário", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://projeto.supabase.test");
+    vi.stubEnv("SUPABASE_ANON_KEY", "chave-publica-de-teste");
+    const { token, id } = await novoFormulario();
+    const res = await subir(
+      pedido(`/api/formulario/x/arquivo`, { method: "POST", ...json({ chave: "projeto", nome: "projeto.pdf", tipo: "application/pdf", tamanho: 12_000_000 }) }),
+      p(token)
+    );
+    const corpo = await res.json();
+    expect(corpo.mode).toBe("direct");
+    expect(corpo.path).toMatch(new RegExp(`^storage/formularios/${id}/projeto/`));
+    vi.unstubAllEnvs();
+  });
+
+  it("limita pedidos seguidos do mesmo IP", async () => {
+    const { token } = await novoFormulario();
+    const mesmoIp = { "x-forwarded-for": "9.9.9.9" };
+    for (let i = 0; i < 30; i++) expect((await abrir(pedido(`/api/formulario/x`, { headers: mesmoIp }), p(token))).status).toBe(200);
+    expect((await abrir(pedido(`/api/formulario/x`, { headers: mesmoIp }), p(token))).status).toBe(429);
+  });
+
+  it("depois que a produção começa, a cliente só lê", async () => {
+    const { token, id } = await novoFormulario();
+    banco.linhas.get(id)!.pastaId = "pasta-1";
+    expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(200);
+    expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: {} }) }), p(token))).status).toBe(409);
+    expect((await mandarArquivo(token, "logo")).status).toBe(409);
+  });
+});
+
+describe("formulário próprio: envio conferido no servidor (PV-036)", () => {
+  beforeEach(() => {
+    banco.reset();
+    storage.existentes.clear();
+    zerarLimites();
+    vi.clearAllMocks();
+  });
+
+  const mandar = (token: string) => enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(token));
+
+  it("envia completo e grava o aceite", async () => {
+    const { token, id } = await novoFormulario();
+    await prontoParaEnviar(token);
+    const res = await mandar(token);
+    expect(res.status).toBe(200);
+    const linha = banco.linhas.get(id)!;
+    expect(linha.estado).toBe("enviada");
+    expect(linha.aceiteNome).toBe("Quem Assina");
+    expect(linha.aceiteEm).toBeInstanceOf(Date);
+    expect(JSON.parse(linha.pendencias as string).some((x: { bloqueia: boolean }) => x.bloqueia)).toBe(false);
+  });
+
+  it.each([
+    ["sem foto das salas", "salas", null],
+    ["sem foto do banheiro", "banheiro", null],
+    ["sem logo", "logo", null],
+    ["sem rubrica", "rubrica", null],
+    ["sem aceite", null, { termos: false }],
+    ["sem nome de quem assina", null, { rubNome: "" }],
+  ])("recusa o envio %s", async (_caso, semArquivo, mudanca) => {
+    const { token, id } = await novoFormulario();
+    await prontoParaEnviar(token, { ...RESPOSTA_COMPLETA, ...(mudanca ?? {}) });
+    if (semArquivo) {
+      const linha = banco.linhas.get(id)!;
+      const arquivos = JSON.parse(linha.arquivos as string);
+      delete arquivos[semArquivo];
+      linha.arquivos = JSON.stringify(arquivos);
+    }
+    const res = await mandar(token);
+    expect(res.status).toBe(422);
+    expect((await res.json()).bloqueios.length).toBeGreaterThan(0);
+    expect(banco.linhas.get(id)!.estado).toBe("rascunho");
+  });
+
+  it("não aceita foto anotada que não chegou ao Storage", async () => {
+    const { token, id } = await novoFormulario();
+    await prontoParaEnviar(token);
+    const logo = JSON.parse(banco.linhas.get(id)!.arquivos as string).logo[0].ref;
+    storage.existentes.delete(logo);
+    expect((await mandar(token)).status).toBe(422);
+  });
+
+  it("não aceita referência apontando para fora da área do formulário", async () => {
+    const { token, id } = await novoFormulario();
+    await prontoParaEnviar(token);
+    const linha = banco.linhas.get(id)!;
+    const arquivos = JSON.parse(linha.arquivos as string);
+    const alheio = "supabase://pasta-visa/storage/logos/outra-cliente.png";
+    storage.existentes.add(alheio);
+    arquivos.logo = [{ ...arquivos.logo[0], ref: alheio }];
+    linha.arquivos = JSON.stringify(arquivos);
+    expect((await mandar(token)).status).toBe(422);
+  });
+
+  it("em obra, o projeto substitui as fotos", async () => {
+    const { token } = await novoFormulario();
+    const resposta = { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, func: "obra" } };
+    await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta }) }), p(token));
+    await mandarArquivo(token, "logo");
+    await mandarArquivo(token, "rubrica", "image/png", "r.png");
+    const semProjeto = await mandar(token);
+    expect((await semProjeto.json()).bloqueios).toEqual(["Falta o projeto arquitetônico ou 3D."]);
+    await mandarArquivo(token, "projeto", "application/pdf", "projeto.pdf");
+    expect((await mandar(token)).status).toBe(200);
+  });
+
+  it("corrigir depois de enviar volta para rascunho até reenviar", async () => {
+    const { token, id } = await novoFormulario();
+    await prontoParaEnviar(token);
+    await mandar(token);
+    await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { ...RESPOSTA_COMPLETA, adicionais: "x" } }) }), p(token));
+    expect(banco.linhas.get(id)!.estado).toBe("rascunho");
+    expect(banco.linhas.get(id)!.aceiteNome).toBe("Quem Assina");
+  });
+});
+
+describe("pendências do formulário", () => {
+  it("fachada não trava mais; DML e abrigo travam quando existem", () => {
+    const base = { ...RESPOSTA_COMPLETA, est: { dml: "Tem, só nosso", res: "Abrigo de resíduos próprio" } };
+    const textos = calcularPendencias(base, {}).filter((x) => x.bloqueia).map((x) => x.texto);
+    expect(textos).toContain("Falta foto do DML.");
+    expect(textos).toContain("Falta foto do abrigo de resíduos.");
+    expect(textos.join(" ")).not.toMatch(/fachada/i);
+  });
+
+  it("aviso de competência é só da Ester e não vai para a tela da cliente", async () => {
+    const resposta = {
+      ...RESPOSTA_COMPLETA,
+      papel: "equipe",
+      equipe: [{ nome: "Pessoa", prof: "Esteticista", vinc: "PJ" }],
+      servicos: [{ proc: "Toxina botulínica", area: ["Facial"], quem: ["e0"] }],
+    };
+    const todas = calcularPendencias(resposta, {});
+    expect(todas.some((x) => x.interno && /competência/.test(x.texto))).toBe(true);
+    expect(todas.map((x) => x.texto)).toContain('Parceira PJ "Pessoa" sem CNPJ.');
+
+    banco.reset();
+    zerarLimites();
+    const { token } = await novoFormulario();
+    await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta }) }), p(token));
+    const vista = await (await abrir(pedido(`/api/formulario/x`), p(token))).json();
+    expect(JSON.stringify(vista.pendencias)).not.toMatch(/competência/);
+  });
+
+  it("termo genérico pede a técnica", () => {
+    const resposta = { ...RESPOSTA_COMPLETA, servicos: [{ proc: "Injetáveis", area: ["Facial"] }] };
+    expect(calcularPendencias(resposta, {}).map((x) => x.texto)).toContain('"Injetáveis" é genérico: dizer qual técnica.');
+  });
+});
+
+describe("trava de área do Storage (PV-026) para o formulário", () => {
+  it("recusa apagar arquivo fora de storage/formularios", async () => {
+    const real = await vi.importActual<typeof import("@/lib/file-storage")>("@/lib/file-storage");
+    await expect(real.deleteFormularioFile("supabase://pasta-visa/storage/output/doc.docx")).rejects.toThrow(/fora/);
+    await expect(real.deleteFormularioFile("storage/logos/logo.png")).rejects.toThrow(/fora/);
+    expect(apagarDeVerdade).toBeDefined();
+  });
+});
