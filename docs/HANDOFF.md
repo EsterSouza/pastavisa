@@ -3784,9 +3784,19 @@ ERP (`origin/main` `3bdbe8fb`), sem mudar nada:
 - Já existe o molde: contas de serviço com chave `tv_secret_…` em `Authorization: Bearer` e
   capacidades (é assim que o InspecVISA entra), e a fila de convites
   (`GET /api/integracao/convites` mais `POST .../{id}/convidada`).
-- Venda por link de pagamento: o ERP não tem tratamento próprio. Se o link gera produto ou oferta
-  própria na Cakto, esse produto precisa estar ligado à variação certa no Catálogo do ERP, senão a
-  venda fica sem produto. **Conferir com um pedido real de link antes de depender disso.**
+- **Venda por link de pagamento** (corrigido pela sessão ERP "Acesso às pastas de produtos", que
+  leu o código depois): entra na mesma tabela `venda` com `plataforma = 'direta'` e
+  `tipo_pagamento = 'link_pagamento'` (migration 000276), lançada na tela de Vendas, botão "Nova
+  venda" (`internal/vendadireta`, card 10118). Na venda `direta`, `id_produto_externo` já é o id da
+  folha. A primeira sessão, que procurou só `payment_link` na ingestão da Cakto, não tinha achado.
+  A fila precisa incluir a plataforma `direta`, além de `cakto` e `hotmart`. Um pagamento com dois
+  produtos vira duas vendas.
+- A versão é a folha do produto (`produto_variacao`), lida por `vw_vinculo_produto` com
+  `(plataforma, id_produto_externo)`; não ler as colunas `id_variacao`, marcadas para sair. Pelo
+  card 309 do ERP, as folhas são Digital, Física Colorida e Impressa P&B (ids não conferidos em
+  produção). Existe também a "Pasta Sanitária Personalizada para Serviços de Alimentação": decidir
+  com a Ester se entra na fila.
+- `GET /api/hub/compras?email=` não serve de fila: só busca por e-mail e não traz nome nem versão.
 
 ### Implementação
 
@@ -3804,7 +3814,7 @@ ERP (`origin/main` `3bdbe8fb`), sem mudar nada:
 
 - Venda reembolsada ou já enviada não gera link; dois cliques não geram dois formulários.
 - Conta de dev do ERP só enxerga pessoa de teste (`so_pessoas_teste`).
-- Uma venda real por link de pagamento aparece na fila com a versão certa.
+- Uma venda `direta` por link de pagamento e uma da Cakto aparecem na fila com a versão certa.
 
 ---
 
