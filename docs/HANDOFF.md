@@ -435,7 +435,7 @@ esta seção que diz se o card fechou.
 | PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | **Concluído** | `8d89770`, 03/12/2026. Ainda sem push nem deploy: depende da decisão sobre o repositório privado. |
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
 | PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
-| PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário em DOCX da Ana, RDC 216/2004); falta a Ester validar a lista. |
+| PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -3856,15 +3856,30 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
 
 - **Antes de codar:** a Ester define as perguntas, os campos obrigatórios e o que trava o envio.
   Não inventar a lista a partir de norma: a fonte aqui é ela.
-- **Ponto de partida achado em 03/12/2026:** o formulário que a Ana Roberta passou não é Google
-  Forms, é um documento: "FORMULÁRIO – PERSONALIZAÇÃO DE PASTA SANITÁRIA" (DOCX e PDF, versão de
+- **Ponto de partida achado em 03/12/2026:** a Ana Roberta fez o formulário em duas formas.
+  (1) Documento "FORMULÁRIO – PERSONALIZAÇÃO DE PASTA SANITÁRIA" (DOCX e PDF, versão de
   25/03/2026, "Baseado na RDC 216/2004"), no Drive da Ester, pasta "Ana Roberta" > "Pasta
-  personalizada". Tem 17 seções: dados da empresa (com tipo: restaurante, lanchonete, padaria,
+  personalizada". (2) Google Forms "FORMULÁRIO – PASTA SANITÁRIA SERVIÇO DE ALIMENTAÇÃO", que a
+  Ester achou no WhatsApp (o link não vai para o repositório). A Ester perguntou à Ana se ela muda
+  algo antes de fazer a primeira pasta: **esperar essa resposta antes de fechar a lista.** O
+  documento tem 17 seções: dados da empresa (com tipo: restaurante, lanchonete, padaria,
   delivery, buffet, outro), funcionamento, estrutura física, abastecimento de água, controle de
   pragas, manipuladores, higienização, hortifrúti, armazenamento, controle de temperatura,
   descongelamento, amostras, resíduos, manutenção, transporte, documentação e observações. Não tem
   fotos, logo, termos nem rubrica: a Ester decide o que do formulário de saúde (cadastro pelo CNPJ,
   fotos, logo, termos, rubrica) entra também aqui, e o que a Ana confirma ou atualiza.
+- **O Google Forms comparado com o documento (lido em 03/12/2026, sem preencher):** mesmas
+  perguntas, numa página só e sem os títulos das seções. Diferenças:
+  - faltam "Nome do responsável técnico (se houver)" e "Recebem treinamento? Sim/Não" (ficou só
+    a frequência dos treinamentos);
+  - duas perguntas repetidas: "Alimentos são identificados?" duas vezes, e "Possui lixeiras com
+    tampa e pedal?" uma vez como texto e outra como Sim/Não;
+  - **todas as perguntas são obrigatórias, sem desvio:** quem responde "Não" a dedetizadora,
+    caixa d'água, transporte, setores ou amostras ainda tem de escrever nome da empresa,
+    frequência, tipo de transporte etc.;
+  - falta a frase final do documento sobre montar a pasta a partir das respostas.
+  Proposta, a confirmar com a Ester: no formulário próprio, a pergunta que depende de um "Sim" só
+  aparece depois dele e só então é obrigatória.
 - Coluna `modelo` em `FormularioCliente` (`saude-estetica` por padrão, `alimentacao`), nos dois
   schemas, com migration. `calcularPendencias` e a lista de campos de arquivo passam a depender
   do modelo; as rotas públicas e o `check-public-boundary` do PV-036 continuam valendo sem mudança.
