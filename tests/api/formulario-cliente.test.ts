@@ -44,7 +44,6 @@ const banco = vi.hoisted(() => {
           vendaId: null,
           compraCpfHash: null,
           compraCpfMascara: null,
-          compraCpfCifrado: null,
           liberarErros: 0,
           liberarBloqueadoAte: null,
           criadoEm: new Date(),
@@ -115,8 +114,7 @@ import { GET as abrir, PUT as salvar } from "@/app/api/formulario/[token]/route"
 import { DELETE as apagarArquivo, POST as subir } from "@/app/api/formulario/[token]/arquivo/route";
 import { POST as liberar } from "@/app/api/formulario/[token]/liberar/route";
 import { POST as liberarInterno } from "@/app/api/formularios/[id]/liberar/route";
-import { GET as lerCpf } from "@/app/api/formularios/[id]/cpf/route";
-import { cifrarCpf, cpfConfere, cpfValido, decifrarCpf, hashCpf, mascararCpf } from "@/lib/formulario/cpf";
+import { cpfConfere, cpfValido, hashCpf, mascararCpf } from "@/lib/formulario/cpf";
 import { POST as enviar } from "@/app/api/formulario/[token]/enviar/route";
 import { zerarLimites } from "@/lib/formulario/acesso";
 import { calcularPendencias } from "@/lib/formulario/pendencias";
@@ -450,7 +448,6 @@ describe("CPF da compra e trava depois do envio (LGPD)", () => {
     expect(vista.compra).not.toHaveProperty("email");
     const texto = JSON.stringify(vista);
     expect(texto).not.toContain(linha.compraCpfHash as string);
-    expect(texto).not.toContain(linha.compraCpfCifrado as string);
     expect(texto).not.toContain(CPF_DIGITOS);
     expect(texto).not.toContain("c@exemplo.test");
   });
@@ -587,30 +584,6 @@ describe("CPF da compra e trava depois do envio (LGPD)", () => {
     expect((await interno({})).status).toBe(409);
   });
 
-  it("o CPF inteiro, para a etiqueta, só sai pela rota de administradora", async () => {
-    const { id } = await comCpf();
-    const linha = banco.linhas.get(id)!;
-    expect(linha.compraCpfCifrado).toMatch(/^v1\./);
-    expect(linha.compraCpfCifrado).not.toContain(CPF_DIGITOS);
-    const ler = () => lerCpf(pedido(`/api/formularios/${id}/cpf`), { params: { id } });
-    admin.negar = true;
-    try {
-      expect((await ler()).status).toBe(403);
-    } finally {
-      admin.negar = false;
-    }
-    const res = await ler();
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toContain("no-store");
-    expect((await res.json()).cpf).toBe(CPF);
-
-    await liberarInterno(pedido(`/api/formularios/${id}/liberar`, { method: "POST", ...json({ cpf: "111.444.777-35" }) }), { params: { id } });
-    expect((await (await ler()).json()).cpf).toBe("111.444.777-35");
-
-    const { id: semCpf } = await comCpf(null);
-    expect((await lerCpf(pedido(`/api/formularios/${semCpf}/cpf`), { params: { id: semCpf } })).status).toBe(404);
-  });
-
   it("CPF que não é texto é recusado na criação do link", async () => {
     const { res } = await comCpf(52998224725 as unknown as string);
     expect(res.status).toBe(400);
@@ -633,18 +606,6 @@ describe("lib/formulario/cpf", () => {
     expect(cpfConfere("5299822472", h, "a")).toBe(false);
     expect(cpfConfere("52998224725", "abc", "a")).toBe(false);
     expect(cpfConfere("52998224725", null, "a")).toBe(false);
-    const c1 = cifrarCpf("529.982.247-25", "a");
-    expect(c1).not.toBe(cifrarCpf("529.982.247-25", "a"));
-    expect(c1).not.toContain("52998224725");
-    expect(decifrarCpf(c1, "a")).toBe("52998224725");
-    expect(decifrarCpf(c1, "b")).toBeNull();
-    const [v, iv, tag, ct] = c1.split(".");
-    const trocado = Buffer.from(ct, "base64url");
-    trocado[0] ^= 1;
-    expect(decifrarCpf([v, iv, tag, trocado.toString("base64url")].join("."), "a")).toBeNull();
-    expect(decifrarCpf([v, iv, tag.slice(0, 6), ct].join("."), "a")).toBeNull();
-    expect(decifrarCpf("lixo", "a")).toBeNull();
-    expect(decifrarCpf(null, "a")).toBeNull();
     vi.stubEnv("PLANNER_SIGNING_SECRET", "");
     expect(() => hashCpf("52998224725")).toThrow(/PLANNER_SIGNING_SECRET/);
     vi.unstubAllEnvs();
