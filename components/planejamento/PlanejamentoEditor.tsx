@@ -6,18 +6,20 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { DateField, fieldClass, SelectField, TextField } from "@/components/ui/Field";
-import { Feedback } from "@/components/ui/Status";
+import { Feedback, StatusBadge, type Tone } from "@/components/ui/Status";
 import { detectarFundoLogo } from "@/components/pasta/detectarFundoLogo";
 import { Card, CardHeader, FormSection, PageHeader } from "@/components/ui/Surface";
 import type {
   AtividadeCnae,
   EquipamentoPlanejado,
   GrupoReferencias,
+  IndicacaoUso,
   InsumoPlanejado,
   LinhaMatriz,
   Planejamento,
   ReferenciaPlanejada,
 } from "@/lib/planejamento/tipos";
+import { chaveIndicacao, conferirIndicacoes, type SituacaoIndicacao } from "@/lib/planejamento/indicacao";
 import { CamposRotulados, ListaLinhas, proximoId, TabelaEditavel } from "./editores";
 
 interface Pendencia {
@@ -145,10 +147,11 @@ function perfilDaCliente(plano: Planejamento, profissoes: string[]): string {
   ].join("\n");
 }
 
-/** O plano como vai para o DOCX e para a pasta: sem linhas vazias. */
+/** O plano como vai para o DOCX e para a pasta: sem linhas vazias e sem o que é só da tela. */
 function planoLimpo(plano: Planejamento): Planejamento {
   return {
     ...plano,
+    indicacoes: undefined,
     procedimentos: plano.procedimentos.map((p) => p.trim()).filter(Boolean),
     secoes: plano.secoes.map((s) => ({ ...s, itens: s.itens.map((i) => i.trim()).filter(Boolean) })),
   };
@@ -164,6 +167,13 @@ function nomeDoArquivo(plano: Planejamento): string {
   const nome = plano.nomeCliente.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
   return `Documentos em elaboração - ${nome.toLocaleUpperCase("pt-BR")}.docx`;
 }
+
+const SITUACAO_INDICACAO: Record<SituacaoIndicacao, { tom: Tone; rotulo: string }> = {
+  fora: { tom: "erro", rotulo: "Fora da indicação" },
+  dentro: { tom: "sucesso", rotulo: "Dentro da indicação" },
+  "sem-indicacao": { tom: "atencao", rotulo: "Sem indicação registrada" },
+  "sem-regiao": { tom: "neutro", rotulo: "Procedimento sem região ou via" },
+};
 
 function TextoReferencia({ referencia }: { referencia: ReferenciaPlanejada }) {
   const { texto, destaque, url } = referencia;
@@ -704,6 +714,15 @@ export function PlanejamentoEditor() {
   const mudar = (parte: Partial<Planejamento>) => setPlano((atual) => (atual ? { ...atual, ...parte } : atual));
   const paraCliente = pendencias.map((p, i) => ({ ...p, i })).filter((p) => p.para === "cliente");
   const paraEster = pendencias.map((p, i) => ({ ...p, i })).filter((p) => p.para !== "cliente");
+  const conferencias = conferirIndicacoes(plano.matriz, plano.equipamentos, plano.indicacoes);
+  const foraDaIndicacao = conferencias.filter((c) => c.situacao === "fora");
+  const indicacaoDe = (procedimento: string, equipamento: string) =>
+    plano.indicacoes?.find((i) => chaveIndicacao(i.procedimento, i.equipamento) === chaveIndicacao(procedimento, equipamento));
+  function mudarIndicacao(procedimento: string, equipamento: string, parte: Partial<IndicacaoUso>) {
+    const atual = indicacaoDe(procedimento, equipamento) || { procedimento, equipamento, texto: "", fonte: "digitada pela Ester" };
+    const outras = (plano!.indicacoes || []).filter((i) => i !== atual);
+    mudar({ indicacoes: [...outras, { ...atual, ...parte }] });
+  }
 
   async function copiarPerguntas() {
     const texto = paraCliente
@@ -764,6 +783,20 @@ export function PlanejamentoEditor() {
 
       <div className="grid gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <aside className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
+          {foraDaIndicacao.length > 0 && (
+            <Feedback tone="erro" title={`Fora da indicação de uso (${foraDaIndicacao.length})`}>
+              <ul className="mt-1 space-y-1">
+                {foraDaIndicacao.map((c) => (
+                  <li key={chaveIndicacao(c.procedimentoId, c.equipamentoId)}>
+                    <strong>
+                      {c.procedimentoId} {c.procedimento} × {c.equipamentoId} {c.equipamento}
+                    </strong>
+                    : {c.motivos.join("; ")}.
+                  </li>
+                ))}
+              </ul>
+            </Feedback>
+          )}
           {rascunho.avisoFormulario && (
             <Feedback tone="erro" title="Formulário incompleto">
               {rascunho.avisoFormulario}
@@ -917,6 +950,49 @@ export function PlanejamentoEditor() {
               onChange={(matriz) => mudar({ matriz })}
               nova={(l) => ({ id: proximoId("P", l), procedimento: "", equipamentos: "", insumos: "" })}
             />
+          </FormSection>
+
+          <FormSection
+            title="Indicação de uso dos equipamentos"
+            description="Para cada procedimento e aparelho da tabela acima, o trecho do manual registrado com a indicação de uso e as contraindicações de região ou via. O app compara com o nome do procedimento. Fica só na tela, não vai para o documento."
+          >
+            {conferencias.length === 0 ? (
+              <p className="text-sm text-ink-muted">Nenhum procedimento com equipamento (E01, E02...) na tabela acima.</p>
+            ) : (
+              conferencias.map((c) => {
+                const indicacao = indicacaoDe(c.procedimentoId, c.equipamentoId);
+                const situacao = SITUACAO_INDICACAO[c.situacao];
+                return (
+                  <div key={chaveIndicacao(c.procedimentoId, c.equipamentoId)} className="space-y-2 rounded-md border border-gray-200 p-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="text-sm">
+                        <strong>
+                          {c.procedimentoId} {c.procedimento}
+                        </strong>{" "}
+                        × {c.equipamentoId} {c.equipamento || "(equipamento fora da tabela)"}
+                      </p>
+                      <StatusBadge tone={situacao.tom}>{situacao.rotulo}</StatusBadge>
+                    </div>
+                    {c.motivos.length > 0 && <p className="text-sm text-status-danger">{c.motivos.join("; ")}.</p>}
+                    <textarea
+                      aria-label={`Indicação de uso: ${c.procedimentoId} × ${c.equipamentoId}`}
+                      className={fieldClass}
+                      rows={3}
+                      placeholder="Cole aqui o trecho do manual registrado (indicação e contraindicações)."
+                      value={indicacao?.texto || ""}
+                      onChange={(e) => mudarIndicacao(c.procedimentoId, c.equipamentoId, { texto: e.target.value })}
+                    />
+                    <input
+                      aria-label={`Fonte da indicação: ${c.procedimentoId} × ${c.equipamentoId}`}
+                      className={`${fieldClass} text-sm`}
+                      placeholder="Fonte: manual, versão e página"
+                      value={indicacao?.fonte || ""}
+                      onChange={(e) => mudarIndicacao(c.procedimentoId, c.equipamentoId, { fonte: e.target.value })}
+                    />
+                  </div>
+                );
+              })
+            )}
           </FormSection>
 
           <FormSection
