@@ -43,7 +43,7 @@ const ETAPAS = [
 ] as const;
 
 /** `nsCnpj`, `nsNum`: a cliente marcou "Não tenho essa informação". */
-type Pessoa = { nome: string; vinc: string; cnpj: string; nsCnpj: boolean; prof: string; uf: string; num: string; nsNum: boolean };
+type Pessoa = { nome: string; vinc: string; cnpj: string; nsCnpj: boolean; prof: string; profOutra: string; uf: string; num: string; nsNum: boolean };
 /** `sel`: escolhido na lista da Anvisa. `posse`: "Alugado" ou vazio (próprio). */
 type Aparelho = { id: string; nome: string; marca: string; reg: string; empresa: string; situacao: string; tom: string; sel: boolean; posse: string; loc: string; locCnpj: string; nsLoc: boolean };
 type AchadoAnvisa = { nome: string; registro: string; empresa: string | null; situacao: string; tom: string };
@@ -57,7 +57,7 @@ interface Resposta {
   step: number;
   cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string };
   papel: string;
-  eu: { nome: string; prof: string; uf: string; num: string };
+  eu: { nome: string; prof: string; profOutra: string; uf: string; num: string };
   equipe: Pessoa[];
   aparelhos: Aparelho[];
   semAparelhos: boolean;
@@ -87,7 +87,7 @@ const vazia = (): Resposta => ({
   step: 0,
   cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "" },
   papel: "",
-  eu: { nome: "", prof: "", uf: "", num: "" },
+  eu: { nome: "", prof: "", profOutra: "", uf: "", num: "" },
   equipe: [],
   aparelhos: [],
   semAparelhos: false,
@@ -122,7 +122,7 @@ function completar(salva: Partial<Resposta>): Resposta {
 
 const uid = () => Math.random().toString(36).slice(2, 8);
 const novoAparelho = (): Aparelho => ({ id: uid(), nome: "", marca: "", reg: "", empresa: "", situacao: "", tom: "", sel: false, posse: "", loc: "", locCnpj: "", nsLoc: false });
-const novaPessoa = (): Pessoa => ({ nome: "", vinc: "", cnpj: "", nsCnpj: false, prof: "", uf: "", num: "", nsNum: false });
+const novaPessoa = (): Pessoa => ({ nome: "", vinc: "", cnpj: "", nsCnpj: false, prof: "", profOutra: "", uf: "", num: "", nsNum: false });
 
 /** Tipo do arquivo; foto do iPhone às vezes chega sem tipo. */
 function tipoDe(arquivo: File): string {
@@ -212,8 +212,8 @@ const ProfConselho = ({
   onChange,
   naoSei,
 }: {
-  p: { prof: string; uf: string; num: string };
-  onChange: (campo: "prof" | "uf" | "num", v: string) => void;
+  p: { prof: string; profOutra?: string; uf: string; num: string };
+  onChange: (campo: "prof" | "profOutra" | "uf" | "num", v: string) => void;
   naoSei?: { marcado: boolean; onChange: (v: boolean) => void };
 }) => (
   <div className="two">
@@ -239,6 +239,11 @@ const ProfConselho = ({
           </div>
         )}
         {naoSei && <NaoSei {...naoSei} />}
+      </div>
+    ) : p.prof === "Outra" ? (
+      <div className="q">
+        <label className="lb">Qual profissão?<Req /></label>
+        <input type="text" value={p.profOutra ?? ""} placeholder="Escreva a profissão" onChange={(e) => onChange("profOutra", e.target.value)} />
       </div>
     ) : (
       <div />

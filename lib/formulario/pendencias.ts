@@ -97,6 +97,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   if (papel && papel !== "admin") {
     if (!txt(eu.nome)) falta("Falta o seu nome completo.", E.eq);
     if (!txt(eu.prof)) falta("Falta a sua profissão.", E.eq);
+    else if (txt(eu.prof) === "Outra" && !txt(eu.profOutra)) falta("Falta escrever qual é a sua profissão.", E.eq);
     else if (CONSELHO[txt(eu.prof)] && (!txt(eu.num) || !txt(eu.uf))) falta(`Falta o número e a UF do seu ${CONSELHO[txt(eu.prof)]}.`, E.eq);
   }
   if ((papel === "equipe" || papel === "admin") && !equipe.some((p) => txt(p.nome))) falta("Falta cadastrar quem atende.", E.eq);
@@ -108,6 +109,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     if (txt(p.vinc) === "PJ") conferirCnpj(txt(p.cnpj), sim(p.nsCnpj), nome ? `da parceira "${nome}"` : `da parceira ${i + 1}`, E.eq);
     const prof = txt(p.prof);
     if (!prof) falta(`Falta a profissão${de}.`, E.eq);
+    else if (prof === "Outra" && !txt(p.profOutra)) falta(`Falta escrever qual é a profissão${de}.`, E.eq);
     else if (CONSELHO[prof] && (!txt(p.num) || !txt(p.uf))) {
       if (sim(p.nsNum)) aviso(`a cliente não tem o número do ${CONSELHO[prof]}${de}.`);
       else falta(`Falta o número e a UF do ${CONSELHO[prof]}${de}.`, E.eq);
@@ -151,7 +153,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
       quem.forEach((k) => {
         const p = k === "eu" ? eu : equipe[Number(k.slice(1))];
         if (p && SERVICOS_SAUDE.has(proc) && PROFISSOES_SEM_COMPETENCIA.has(txt(p.prof))) {
-          aviso(`"${proc}" feito por ${txt(p.nome) || "pessoa sem nome"}, ${txt(p.prof) || "sem profissão"}. Conferir a competência.`);
+          aviso(`"${proc}" feito por ${txt(p.nome) || "pessoa sem nome"}, ${(txt(p.prof) === "Outra" && txt(p.profOutra)) || txt(p.prof) || "sem profissão"}. Conferir a competência.`);
         }
       });
     }

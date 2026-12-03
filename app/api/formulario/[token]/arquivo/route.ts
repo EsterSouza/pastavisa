@@ -72,7 +72,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     for (let tentativa = 0; tentativa < 8; tentativa++) {
       const atual = await prisma.formularioCliente.findUnique({
         where: { id: formulario.id },
-        select: { arquivos: true, atualizadoEm: true },
+        select: { arquivos: true },
       });
       if (!atual) return naoEncontrado();
       const arquivos = lerArquivos(atual.arquivos);
@@ -83,7 +83,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       const novos = { ...arquivos, [chave]: resto };
       if (!resto.length) delete novos[chave];
       const { count } = await prisma.formularioCliente.updateMany({
-        where: { id: formulario.id, atualizadoEm: atual.atualizadoEm },
+        where: { id: formulario.id, arquivos: atual.arquivos },
         data: { arquivos: JSON.stringify(novos) },
       });
       if (count === 1) {
@@ -159,19 +159,20 @@ async function prepararUploadDireto(req: NextRequest, formulario: Formulario) {
 
 /**
  * Grava a referência sem perder a de outro envio simultâneo (a cliente escolhe
- * várias fotos de uma vez): só escreve se ninguém mexeu na linha desde a leitura.
+ * várias fotos de uma vez): só escreve se `arquivos` não mudou desde a leitura
+ * (texto exato; o horário do Postgres tem microssegundos e não serve de trava).
  */
 async function anotar(id: string, chave: string, registro: ArquivoFormulario): Promise<boolean> {
   for (let tentativa = 0; tentativa < 8; tentativa++) {
     const atual = await prisma.formularioCliente.findUnique({
       where: { id },
-      select: { arquivos: true, atualizadoEm: true },
+      select: { arquivos: true },
     });
     if (!atual) return false;
     const arquivos = lerArquivos(atual.arquivos);
     if (conferirArquivo(arquivos, chave, registro.tipo, registro.tamanho)) return false;
     const { count } = await prisma.formularioCliente.updateMany({
-      where: { id, atualizadoEm: atual.atualizadoEm },
+      where: { id, arquivos: atual.arquivos },
       data: { arquivos: JSON.stringify(registrarArquivo(arquivos, chave, registro)) },
     });
     if (count === 1) return true;

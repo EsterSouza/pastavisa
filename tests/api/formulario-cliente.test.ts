@@ -48,9 +48,9 @@ const banco = vi.hoisted(() => {
         if (!l) throw new Error("não existe");
         return tocar(l, data);
       }),
-      updateMany: vi.fn(async ({ where, data }: { where: { id: string; atualizadoEm: Date }; data: Record<string, unknown> }) => {
+      updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown> & { id: string }; data: Record<string, unknown> }) => {
         const l = linhas.get(where.id);
-        if (!l || l.atualizadoEm.getTime() !== where.atualizadoEm.getTime()) return { count: 0 };
+        if (!l || Object.entries(where).some(([k, v]) => l[k] !== v)) return { count: 0 };
         tocar(l, data);
         return { count: 1 };
       }),
@@ -413,6 +413,13 @@ describe("pendências do formulário", () => {
     await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta }) }), p(token));
     const vista = await (await abrir(pedido(`/api/formulario/x`), p(token))).json();
     expect(JSON.stringify(vista.pendencias)).not.toMatch(/competência/);
+  });
+
+  it("profissão \"Outra\" pede qual é", () => {
+    const travas = (eu: object) =>
+      calcularPendencias({ ...RESPOSTA_COMPLETA, eu: { nome: "Profissional", ...eu } }, {}).filter((x) => x.bloqueia).map((x) => x.texto);
+    expect(travas({ prof: "Outra" })).toContain("Falta escrever qual é a sua profissão.");
+    expect(travas({ prof: "Outra", profOutra: "Podóloga" }).some((t) => t.includes("profissão"))).toBe(false);
   });
 
   it("termo vago pede quais procedimentos; laser de luz pulsada e vapor de ozônio passam", () => {

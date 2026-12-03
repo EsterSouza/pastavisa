@@ -72,20 +72,21 @@ type Formulario = NonNullable<Awaited<ReturnType<typeof formularioPorToken>>>;
  * Grava a resposta com a versão `_v` que a tela leu. Se outra aba ou outro
  * aparelho gravou antes, a versão não bate e nada é gravado (devolve null), para
  * uma não apagar a outra sem aviso. Resposta sem `_v` (tela antiga) grava como antes.
- * O upload de arquivo também muda `atualizadoEm`; por isso a nova leitura antes de
- * desistir.
+ * A trava compara o próprio texto da resposta, não `atualizadoEm`: o horário no
+ * Postgres tem microssegundos e o do Prisma só milésimos, e nunca batia em linha
+ * gravada fora do app. Upload de arquivo mexe só em `arquivos` e não atrapalha.
  */
 async function gravar(formulario: Formulario, resposta: Record<string, unknown>) {
-  let atual: Pick<Formulario, "resposta" | "atualizadoEm"> = formulario;
+  let atual: Pick<Formulario, "resposta"> = formulario;
   for (let tentativa = 0; tentativa < 6; tentativa++) {
     const versao = Number(lerResposta(atual.resposta)._v) || 0;
     if (typeof resposta._v === "number" && resposta._v !== versao) return null;
     const { count } = await prisma.formularioCliente.updateMany({
-      where: { id: formulario.id, atualizadoEm: atual.atualizadoEm },
+      where: { id: formulario.id, resposta: atual.resposta },
       data: { resposta: JSON.stringify({ ...resposta, _v: versao + 1 }), estado: "rascunho" },
     });
     if (count === 1) return prisma.formularioCliente.findUnique({ where: { id: formulario.id } });
-    const relido = await prisma.formularioCliente.findUnique({ where: { id: formulario.id }, select: { resposta: true, atualizadoEm: true } });
+    const relido = await prisma.formularioCliente.findUnique({ where: { id: formulario.id }, select: { resposta: true } });
     if (!relido) return null;
     atual = relido;
   }
