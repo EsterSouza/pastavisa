@@ -3563,6 +3563,13 @@ sem campo de nome; cláusula de suporte não incluso no item 1; sem a pergunta d
   (`pfjacmawaigndqclgvpn`), criada em 03/12 com autorização da Ester; a migração está em
   `C:\Saas\App\supabase\migrations\20261203110000_anvisa_busca_de_aparelho_pastavisa.sql`, ainda sem
   commit no repositório do InspecVISA. Só responde com a chave do PastaVISA (o banco guarda o sha256).
+- Busca aproximada (03/12, pedido da Ester, aplicada no banco com o ok dela): se a busca exata não
+  acha nada, procura por semelhança no índice trigram de `anvisa_produtos.busca` e devolve
+  `aproximado: true`; a tela mostra "Veja os parecidos". Conferido em produção: "ultrafomer" acha
+  Ultraformer, "criolipolize" acha criolipólise (0,6 a 2,8 s). Migração em
+  `C:\Saas\App\supabase\migrations\20261203170000_anvisa_busca_de_aparelho_aproximada.sql`, também
+  sem commit: o checkout do InspecVISA estava em `fix/plano-de-acao-mil-pendencias` com trabalho de
+  outra frente; as duas migrações entram num commit próprio a partir do `main` de lá.
 - Variáveis: `INSPECVISA_SUPABASE_URL`, `INSPECVISA_SUPABASE_ANON_KEY` e `INSPECVISA_CHAVE_CONSULTA`,
   já no `.env.local`. Em 03/12 a Ester disse que colocou as três na Vercel do Michel. O conector da Vercel
   desta máquina só vê a conta da Ester, então não deu para conferir: o teste é a busca de aparelho
