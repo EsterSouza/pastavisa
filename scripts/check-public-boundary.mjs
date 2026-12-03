@@ -61,6 +61,11 @@ const PUBLIC_SURFACE = [
   "/planner",
   "/api/planejamento-comercial/analisar",
   "/api/planejamento-comercial/pdf",
+  // O cron da Vercel chama sem sessão; cada rota confere o CRON_SECRET.
+  "/api/cron",
+  // Formulário da cliente (PV-036): token no caminho, limite de pedidos em cada
+  // rota. Conferido em detalhe por checkFormularioPublico abaixo.
+  "/api/formulario",
 ];
 
 // Caminhos que exigem papel `admin`. Tirar um daqui rebaixa a proteção para
@@ -143,6 +148,61 @@ function checkSafeLogging() {
 }
 
 /* ------------------------------------------------------------------ *
+ * 3b. Formulário da cliente (PV-036)
+ * ------------------------------------------------------------------ */
+
+// Exceção deliberada às regras 7 a 9 do handoff: o formulário é público e
+// guarda a resposta da cliente. Em troca, cada rota pública só alcança a linha
+// do próprio token, só escreve na tabela do formulário, não lista nada, passa
+// pelo limite de pedidos e só registra log pela via segura.
+const FORMULARIO_ROTAS = "app/api/formulario";
+const FORMULARIO_LIB = "lib/formulario";
+const FORMULARIO_ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST"], "enviar/route.ts": ["POST"] };
+
+function checkFormularioPublico() {
+  const rotas = walk(FORMULARIO_ROTAS, (name) => name === "route.ts");
+  const esperadas = Object.keys(FORMULARIO_ACOES).map((rel) => path.join(FORMULARIO_ROTAS, "[token]", rel));
+  const problemas = [];
+
+  const extras = rotas.filter((file) => !esperadas.includes(file));
+  if (extras.length) problemas.push(`rota pública não declarada: ${extras.join(", ")}`);
+
+  for (const [rel, metodos] of Object.entries(FORMULARIO_ACOES)) {
+    const file = path.join(FORMULARIO_ROTAS, "[token]", rel);
+    if (!fs.existsSync(path.join(root, file))) {
+      problemas.push(`${file} não existe`);
+      continue;
+    }
+    const source = read(file);
+    const exportados = [...source.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+    const estranhos = exportados.filter((m) => !metodos.includes(m));
+    if (estranhos.length) problemas.push(`${file}: método ${estranhos.join(", ")} não previsto`);
+    const handlers = source.split(/export async function /).slice(1);
+    handlers.forEach((corpo) => {
+      const nome = corpo.match(/^\w+/)?.[0];
+      if (!/limitar\(req, "/.test(corpo)) problemas.push(`${file} ${nome}: sem limite de pedidos`);
+      if (!/formularioPorToken\(params\.token\)/.test(corpo)) problemas.push(`${file} ${nome}: não confere o token`);
+    });
+  }
+
+  for (const file of [...rotas, ...walk(FORMULARIO_LIB, isSource)]) {
+    const source = read(file);
+    for (const match of source.matchAll(/prisma\.(\w+)\.(\w+)/g)) {
+      if (match[1] !== "formularioCliente") problemas.push(`${file}: acessa ${match[0]}`);
+      if (/^(findMany|groupBy|aggregate|count|deleteMany|delete|create|createMany|upsert)$/.test(match[2])) {
+        problemas.push(`${file}: ${match[0]} (lista, conta, cria ou apaga)`);
+      }
+    }
+    if (/\bconsole\.\w+\(/.test(source) &&!file.endsWith(path.join("formulario", "acesso.ts"))) {
+      problemas.push(`${file}: console.* fora de logFormulario`);
+    }
+  }
+
+  if (problemas.length) fail("formulário público fora da regra do PV-036", problemas.join("; "));
+  else ok(`formulário público: ${rotas.length} rotas com token e limite, só a tabela do formulário`);
+}
+
+/* ------------------------------------------------------------------ *
  * 4. Vocabulário da interface pública (regra 8 do handoff)
  * ------------------------------------------------------------------ */
 
@@ -158,6 +218,9 @@ function checkPublicVocabulary() {
   const files = [
     ...walk("app/(public)", isSource),
     ...walk("components/commercial-planner", isSource),
+    // Textos que o formulário devolve para a cliente (pendências e erros).
+    ...walk(FORMULARIO_ROTAS, isSource),
+    ...walk(FORMULARIO_LIB, isSource),
   ];
   const offenders = [];
   for (const file of files) {
@@ -260,6 +323,7 @@ function checkClientBundle() {
 checkPublicSurface();
 checkNoPersistence();
 checkSafeLogging();
+checkFormularioPublico();
 checkPublicVocabulary();
 checkPublicEnvNames();
 checkClientBundle();
