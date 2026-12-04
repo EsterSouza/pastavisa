@@ -438,7 +438,7 @@ esta seção que diz se o card fechou.
 | PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
 | PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6` e `4fc4b49`, segunda revisão). Falta a validação com a primeira cliente de ILPI. |
 | PV-047 | Painel do Formulários: copiar link, editar e apagar resposta | **Parcial** | Publicado em 04/12 (`ab8f5fb`, coluna migrada antes). Falta a Ester usar no painel de produção. |
-| PV-048 | Formulários da cliente no celular | **Parcial** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Falta a Ester abrir no celular. |
+| PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4233,8 +4233,8 @@ Registro de requisitos (ISO 9001, 8.2 e 8.3.3):
 
 ## PV-048 — Formulários da cliente no celular
 
-> **Estado: PARCIAL.** Publicado em 04/12/2026 (`be6f3e3`, Formulários). Falta a Ester abrir um
-> link no próprio celular.
+> **Estado: CONCLUÍDO.** Publicado em 04/12/2026 (`be6f3e3`, Formulários) e validado pela Ester
+> no próprio celular no mesmo dia.
 
 **Prioridade:** P1 cliente · **Esforço:** pequeno · **Depende de:** PV-037 e PV-046
 **Resultado:** campos e botões dos formulários da cliente voltam ao tamanho de letra combinado
@@ -4268,9 +4268,10 @@ em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
   - antes da correção, campos e botões mediam 13,3 px.
 - Em 1280 × 800, o desenho do computador ficou igual, agora com campos e botões em 16 px.
 
-### Validação — falta
+### Validação (ISO 9001 8.3.4)
 
-- A Ester abrir um link de formulário no próprio celular.
+- 04/12/2026: a Ester abriu o formulário no próprio celular e tocou num campo. A tela não deu
+  zoom ("testei no celular, não deu zoom").
 
 ### Achados (ISO 9001 10.2)
 
@@ -4289,7 +4290,7 @@ em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
   `formularios.treinavisa.com.br`. O CSS servido no domínio já traz a regra corrigida.
   `/pasta`, `/triagem/vistoria` e `/login` responderam 200, e `/formularios` mandou para o login
   (307).
-- **Falta:** a Ester abrir um link no próprio celular (seção Validação).
+- **Validação:** feita pela Ester no celular em 04/12/2026, sem zoom (seção Validação).
 
 ---
 
@@ -4333,6 +4334,7 @@ em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
 | 04/12/2026 | PV-046 | **Parcial** | `5756ce6` (Formulários) | `dpl_8UQ9qkY8rycqShpWiQyZ9J6sS968` `READY` | Perguntas de ILPI no formulário da pasta, com a revisão da Ester do mesmo dia. 104 testes. Falta validar com a primeira cliente de ILPI. |
 | 04/12/2026 | PV-047 | **Parcial** | `ab8f5fb` (Formulários) | `dpl_5mAmqjcUX7bEe2umV7K5bcW4msoE` `READY` | Copiar o link da cliente, abrir para editar, gerar outro link (pasta e triagem), apagar formulário e logo voltando ao início. Coluna `tokenCifrado` migrada antes. 113 testes. Falta o uso da Ester no painel. |
 | 04/12/2026 | PV-048 | **Parcial** | `be6f3e3` (Formulários) | `dpl_5CHT3G5kgqp5oBNYALFFb7RwLPuV` `READY` | Formulários da cliente no celular: campos e botões de 13,3 px para 16 px (atalho `font` com `inherit` era descartado), também no painel; links "Ir para…" com área de toque maior. Só CSS. Falta a Ester abrir no celular. |
+| 04/12/2026 | PV-048 | **Concluído** | `be6f3e3` (Formulários) | sem novo deploy | Validação: a Ester abriu o formulário no próprio celular e o campo não deu zoom ao toque. |
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
