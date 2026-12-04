@@ -5,7 +5,9 @@ import { BooleanChoice, TextField } from "@/components/commercial-planner/Planne
 import { FormatStep } from "@/components/commercial-planner/FormatStep";
 import { PLANNER_STEPS, PlannerSteps, type PlannerStep } from "@/components/commercial-planner/PlannerSteps";
 import { ReviewStep } from "@/components/commercial-planner/ReviewStep";
+import { ArrowLeft, ArrowRight, RotateCcw, ScanSearch } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/Surface";
 import { clearDraft, readDraft, writeDraft } from "@/lib/commercial-planner/draft";
 import type { PlannerFormat } from "@/lib/commercial-planner/pricing";
 import type { PublicCommercialPlan } from "@/lib/commercial-planner/types";
@@ -218,27 +220,21 @@ export function CommercialPlanner() {
 
   return (
     <div className="w-full">
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand-accent">Pasta Sanitária</p>
-          <h1 className="mt-2 font-display text-3xl leading-tight text-ink">Pré-planejamento comercial</h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-ink-muted">
-            Monte a proposta com o cliente na linha: informe a operação, ajuste o que entra, compare os formatos e
-            baixe o PDF. O preenchimento fica guardado neste navegador por duas horas, então recarregar a página não
-            perde o atendimento.
-          </p>
-        </div>
-        {temRascunho && (
-          <Button type="button" variant="secondary" onClick={recomecarDoZero}>
-            Recomeçar do zero
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Pré-planejamento comercial"
+        description="Pasta Sanitária"
+        actions={
+          temRascunho && (
+            <Button type="button" variant="secondary" icon={<RotateCcw aria-hidden="true" />} onClick={recomecarDoZero}>
+              Recomeçar do zero
+            </Button>
+          )
+        }
+      />
 
       {restaurado && (
-        <p role="status" className="mb-6 rounded-md border border-gray-200 bg-surface-subtle px-4 py-3 text-base leading-6 text-ink-muted">
-          Retomamos o preenchimento que estava em andamento neste navegador. Use “Recomeçar do zero” para começar
-          outro atendimento.
+        <p role="status" className="mb-6 rounded-lg bg-surface-subtle px-4 py-3 text-sm font-semibold text-brand-accent">
+          Atendimento retomado.
         </p>
       )}
 
@@ -257,9 +253,6 @@ export function CommercialPlanner() {
               <h2 id="etapa-cliente" className="font-display text-xl text-ink">
                 Cliente e local
               </h2>
-              <p className="mt-2 text-base leading-6 text-ink-muted">
-                O nome entra no PDF exatamente como for digitado aqui.
-              </p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2">
@@ -283,7 +276,6 @@ export function CommercialPlanner() {
               <TextField
                 id="uf"
                 label="UF"
-                hint="Duas letras, como MG."
                 value={uf}
                 onChange={(valor) => setUf(valor.toUpperCase().slice(0, 2))}
                 maxLength={2}
@@ -292,7 +284,7 @@ export function CommercialPlanner() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Button type="button" onClick={() => setEtapa(1)} disabled={!cliente.trim()}>
+              <Button type="button" icon={<ArrowRight aria-hidden="true" />} onClick={() => setEtapa(1)} disabled={!cliente.trim()}>
                 Continuar
               </Button>
             </div>
@@ -305,15 +297,12 @@ export function CommercialPlanner() {
               <h2 id="etapa-operacao" className="font-display text-xl text-ink">
                 Operação declarada
               </h2>
-              <p className="mt-2 text-base leading-6 text-ink-muted">
-                Escreva o que o cliente informou, com as palavras dele. Só o que estiver declarado é considerado.
-              </p>
             </div>
 
             <TextField
               id="procedimentos"
               label="Procedimentos realizados"
-              hint="Um por linha. Escreva o nome real de cada procedimento, e não o apelido ou o nome do protocolo da casa — quanto mais exato, mais certeiro o planejamento."
+              hint="Um por linha, com o nome real do procedimento."
               required
               linhas={8}
               value={procedimentos}
@@ -339,7 +328,7 @@ export function CommercialPlanner() {
             <TextField
               id="equipamentos"
               label="Equipamentos declarados"
-              hint="Opcional. Um equipamento por linha."
+              hint="Opcional. Um por linha."
               linhas={4}
               value={equipamentos}
               onChange={setEquipamentos}
@@ -347,10 +336,10 @@ export function CommercialPlanner() {
             />
 
             <div className="flex flex-wrap gap-3">
-              <Button type="submit" disabled={analisando || !procedimentos.trim()}>
+              <Button type="submit" icon={<ScanSearch aria-hidden="true" />} disabled={analisando || !procedimentos.trim()}>
                 {analisando ? "Analisando..." : "Analisar operação"}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setEtapa(0)}>
+              <Button type="button" variant="secondary" icon={<ArrowLeft aria-hidden="true" />} onClick={() => setEtapa(0)}>
                 Voltar
               </Button>
             </div>

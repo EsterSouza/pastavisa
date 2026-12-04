@@ -203,7 +203,7 @@ describe("planner comercial público", () => {
 
     // Recarregar a página é uma montagem nova do componente.
     render(createElement(CommercialPlanner));
-    expect(await screen.findByRole("status")).toHaveTextContent("Retomamos o preenchimento");
+    expect(await screen.findByRole("status")).toHaveTextContent("Atendimento retomado");
     expect(screen.getByLabelText(/procedimentos realizados/i)).toHaveValue("Limpeza de pele");
 
     fireEvent.click(screen.getByRole("button", { name: /recomeçar do zero/i }));
