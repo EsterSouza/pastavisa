@@ -1,6 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import { Plus, Trash2 } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/Button";
 import { fieldClass } from "@/components/ui/Field";
 import type { CampoRotulado } from "@/lib/planejamento/tipos";
 
@@ -33,16 +34,19 @@ export function CamposRotulados({
             className={fieldClass}
             rows={Math.min(4, Math.max(1, Math.ceil(campo.valor.length / 90)))}
             value={campo.valor}
-            placeholder="(fica só o rótulo no documento)"
+            placeholder="(vazio)"
             onChange={(e) => mudar(i, { valor: e.target.value })}
           />
-          <Button variant="quiet" aria-label={`Tirar ${campo.rotulo}`} onClick={() => onChange(campos.filter((_, j) => j !== i))}>
-            Tirar
-          </Button>
+          <IconButton
+            label={`Tirar ${campo.rotulo}`}
+            icon={<Trash2 aria-hidden="true" />}
+            tone="perigo"
+            onClick={() => onChange(campos.filter((_, j) => j !== i))}
+          />
         </div>
       ))}
-      <Button variant="quiet" className="-ml-2" onClick={() => onChange([...campos, { rotulo: rotuloNovo, valor: "" }])}>
-        + Acrescentar campo
+      <Button variant="secondary" size="sm" icon={<Plus aria-hidden="true" />} onClick={() => onChange([...campos, { rotulo: rotuloNovo, valor: "" }])}>
+        Acrescentar campo
       </Button>
     </div>
   );
@@ -94,11 +98,11 @@ export function TabelaEditavel<T extends object>({
   const grade = `${colunas.map((c) => c.largura).join(" ")} auto`;
   return (
     <div className="space-y-2">
-      <div className="grid gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted" style={{ gridTemplateColumns: grade }}>
+      <div className="grid gap-2 rounded-lg bg-surface-subtle px-2 py-2 text-xs font-bold uppercase tracking-wide text-ink-muted" style={{ gridTemplateColumns: grade }}>
         {colunas.map((c) => (
           <span key={c.chave}>{c.titulo}</span>
         ))}
-        <span />
+        <span className="w-9" />
       </div>
       {linhas.map((linha, i) => (
         <div key={i} className="grid items-start gap-2" style={{ gridTemplateColumns: grade }}>
@@ -111,13 +115,16 @@ export function TabelaEditavel<T extends object>({
               onChange={(e) => onChange(linhas.map((l, j) => (j === i ? { ...l, [c.chave]: e.target.value } : l)))}
             />
           ))}
-          <Button variant="quiet" aria-label="Tirar linha" onClick={() => onChange(linhas.filter((_, j) => j !== i))}>
-            Tirar
-          </Button>
+          <IconButton
+            label="Tirar linha"
+            icon={<Trash2 aria-hidden="true" />}
+            tone="perigo"
+            onClick={() => onChange(linhas.filter((_, j) => j !== i))}
+          />
         </div>
       ))}
-      <Button variant="quiet" className="-ml-2" onClick={() => onChange([...linhas, nova(linhas)])}>
-        + Acrescentar linha
+      <Button variant="secondary" size="sm" icon={<Plus aria-hidden="true" />} onClick={() => onChange([...linhas, nova(linhas)])}>
+        Acrescentar linha
       </Button>
     </div>
   );

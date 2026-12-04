@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
-import { Button, buttonClass } from "@/components/ui/Button";
-import { DateField, fieldClass, SelectField, TextField } from "@/components/ui/Field";
+import { Copy, Download, FolderOpen, FolderPlus, Inbox, RotateCcw, Scale, Sparkles, Trash2, X } from "lucide-react";
+import { Button, buttonClass, IconButton } from "@/components/ui/Button";
+import { DateField, fieldClass, fileInputClass, SelectField, TextField } from "@/components/ui/Field";
 import { Feedback, StatusBadge, type Tone } from "@/components/ui/Status";
 import { detectarFundoLogo } from "@/components/pasta/detectarFundoLogo";
 import { Card, CardHeader, FormSection, PageHeader } from "@/components/ui/Surface";
@@ -553,10 +554,10 @@ export function PlanejamentoEditor() {
       <div>
         <PageHeader
           title="Planejamento"
-          description="Monte o Documentos em Elaboração a partir do que a cliente mandou. No fim você baixa o DOCX ou cria a pasta direto, sem nova leitura."
           actions={
             <Link href="/pasta/nova" className={buttonClass("secondary")}>
-              Já tenho o planejamento pronto ›
+              <FolderPlus aria-hidden="true" />
+              Já tenho o planejamento pronto
             </Link>
           }
         />
@@ -564,24 +565,22 @@ export function PlanejamentoEditor() {
           <div className="mb-4">
             <Feedback tone="info" title="Há um planejamento em revisão neste navegador">
               {salvoAnterior.plano.nomeCliente}.{" "}
-              <Button variant="quiet" onClick={continuarSalvo}>
+              <Button variant="secondary" size="sm" className="ml-2" onClick={continuarSalvo}>
                 Continuar de onde parei
               </Button>
-              <Button variant="quiet" onClick={recomecar}>
+              <Button variant="quiet" icon={<X aria-hidden="true" />} onClick={recomecar}>
                 Descartar
               </Button>
             </Feedback>
           </div>
         )}
-        <form onSubmit={montar} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <FormSection
-            title="O que a cliente mandou"
-            description="Traga a resposta direto do Formulários ou do forms.app (formulário em PDF, fotos e logo), escolha a pasta da cliente no Google Drive ou os arquivos soltos: outros PDFs, fotos, documentos do Word."
-          >
+        <form onSubmit={montar} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <FormSection title="O que a cliente mandou">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="secondary"
+                icon={<FolderOpen aria-hidden="true" />}
                 disabled={fase === "lendo"}
                 onClick={() => seletorDePasta.current?.click()}
               >
@@ -591,6 +590,7 @@ export function PlanejamentoEditor() {
                 type="button"
                 variant="secondary"
                 disabled={fase === "lendo" || Boolean(formsCarregando)}
+                icon={<Inbox aria-hidden="true" />}
                 onClick={() => void abrirRespostas("formularios")}
               >
                 {formsCarregando === "lista-formularios" ? "Consultando o Formulários…" : "Trazer do Formulários"}
@@ -599,6 +599,7 @@ export function PlanejamentoEditor() {
                 type="button"
                 variant="secondary"
                 disabled={fase === "lendo" || Boolean(formsCarregando)}
+                icon={<Inbox aria-hidden="true" />}
                 onClick={() => void abrirRespostas("formsapp")}
               >
                 {formsCarregando === "lista-formsapp" ? "Consultando o forms.app…" : "Trazer do forms.app"}
@@ -625,16 +626,14 @@ export function PlanejamentoEditor() {
                   adicionarArquivos(e.target.files);
                   e.target.value = "";
                 }}
-                className="block min-w-0 flex-1 rounded-md border border-gray-300 bg-surface-card p-1 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-surface-subtle file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-accent"
+                className={`${fileInputClass} mt-1 basis-full`}
               />
             </div>
             {formsLista && (
-              <div className="rounded-md border border-gray-200">
-                <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-3 py-2">
+              <div className="overflow-hidden rounded-lg border border-gray-200">
+                <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-surface-subtle px-3 py-2">
                   <p className="text-sm font-semibold text-ink">Respostas do formulário da Pasta Sanitária ({ORIGEM[formsOrigem].nome})</p>
-                  <Button type="button" variant="quiet" onClick={() => setFormsLista(null)}>
-                    Fechar
-                  </Button>
+                  <IconButton label="Fechar" icon={<X aria-hidden="true" />} onClick={() => setFormsLista(null)} />
                 </div>
                 {formsLista.length === 0 ? (
                   <p className="px-3 py-2 text-sm text-ink-muted">Nenhuma resposta enviada no {ORIGEM[formsOrigem].nome}.</p>
@@ -659,6 +658,8 @@ export function PlanejamentoEditor() {
                         <Button
                           type="button"
                           variant="secondary"
+                          size="sm"
+                          icon={<Download aria-hidden="true" />}
                           disabled={Boolean(formsCarregando)}
                           onClick={() => void trazerResposta(r)}
                         >
@@ -676,7 +677,7 @@ export function PlanejamentoEditor() {
               </p>
             )}
             {arquivos.length > 0 && (
-              <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 text-sm">
+              <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 text-sm">
                 {arquivos.map((arquivo, i) => (
                   <li key={`${arquivo.name}-${i}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
                     <span className="min-w-0 truncate">{arquivo.name}</span>
@@ -685,7 +686,8 @@ export function PlanejamentoEditor() {
                       {/^image\//.test(arquivo.type) && (
                         <Button
                           type="button"
-                          variant="quiet"
+                          variant="secondary"
+                          size="sm"
                           aria-pressed={logo?.name === arquivo.name}
                           disabled={fase === "lendo"}
                           onClick={() => setLogoMarcada(arquivo.name)}
@@ -693,14 +695,13 @@ export function PlanejamentoEditor() {
                           {logo?.name === arquivo.name ? "É a logo" : "Usar como logo"}
                         </Button>
                       )}
-                      <Button
-                        type="button"
-                        variant="quiet"
+                      <IconButton
+                        label={`Tirar ${arquivo.name}`}
+                        icon={<Trash2 aria-hidden="true" />}
+                        tone="perigo"
                         disabled={fase === "lendo"}
                         onClick={() => setArquivos((atuais) => atuais.filter((_, j) => j !== i))}
-                      >
-                        Tirar
-                      </Button>
+                      />
                     </span>
                   </li>
                 ))}
@@ -708,7 +709,7 @@ export function PlanejamentoEditor() {
             )}
             <TextField
               label="Informações que vieram por fora (opcional)"
-              hint="Cole mensagens de WhatsApp, e-mails ou o que ela contou. Vale mais que o formulário quando divergir."
+              placeholder="WhatsApp, e-mails, o que ela contou"
               multiline
               rows={7}
               value={observacoes}
@@ -718,7 +719,7 @@ export function PlanejamentoEditor() {
 
           <div className="space-y-4">
             <FormSection title="Dados do planejamento">
-              <DateField label="Data do planejamento" value={dataPlanejamento} onChange={setDataPlanejamento} hint="Os prazos saem desta data." />
+              <DateField label="Data do planejamento" value={dataPlanejamento} onChange={setDataPlanejamento} />
               <SelectField
                 label="Versão da Pasta"
                 value={versaoPasta}
@@ -734,7 +735,7 @@ export function PlanejamentoEditor() {
                 {etapa} {segundos > 0 && `(${segundos} s)`}
               </Feedback>
             ) : (
-              <Button type="submit" className="w-full">
+              <Button type="submit" icon={<Sparkles aria-hidden="true" />} className="w-full">
                 Montar planejamento
               </Button>
             )}
@@ -794,16 +795,15 @@ export function PlanejamentoEditor() {
     <div>
       <PageHeader
         title={`Planejamento: ${plano.nomeCliente || "cliente"}`}
-        description="Confira e corrija aqui. O que está à esquerda não vai para o documento."
         actions={
           <>
-            <Button variant="secondary" onClick={recomecar}>
+            <Button variant="secondary" icon={<RotateCcw aria-hidden="true" />} onClick={recomecar}>
               Começar outro
             </Button>
-            <Button variant="secondary" onClick={() => void baixar()} disabled={baixando}>
+            <Button variant="secondary" icon={<Download aria-hidden="true" />} onClick={() => void baixar()} disabled={baixando}>
               {baixando ? "Gerando…" : "Baixar DOCX"}
             </Button>
-            <Button onClick={() => void criarPasta()} disabled={criando}>
+            <Button icon={<FolderPlus aria-hidden="true" />} onClick={() => void criarPasta()} disabled={criando}>
               {criando ? "Criando a pasta…" : "Criar pasta"}
             </Button>
           </>
@@ -842,7 +842,7 @@ export function PlanejamentoEditor() {
               meta={`${paraCliente.length}`}
               actions={
                 paraCliente.length > 0 && (
-                  <Button variant="quiet" onClick={() => void copiarPerguntas()}>
+                  <Button variant="secondary" size="sm" icon={<Copy aria-hidden="true" />} onClick={() => void copiarPerguntas()}>
                     Copiar
                   </Button>
                 )
@@ -875,7 +875,7 @@ export function PlanejamentoEditor() {
             <TextField label="Introdução" multiline rows={4} value={plano.introducao} onChange={(v) => mudar({ introducao: v })} />
           </FormSection>
 
-          <FormSection title="Prazos e status" description="Calculados pela data do planejamento (15 dias úteis, sem feriados nacionais).">
+          <FormSection title="Prazos e status">
             <CamposRotulados campos={plano.cronograma} onChange={(cronograma) => mudar({ cronograma })} />
           </FormSection>
 
@@ -883,7 +883,7 @@ export function PlanejamentoEditor() {
             <CamposRotulados campos={plano.identificacao} onChange={(identificacao) => mudar({ identificacao })} />
           </FormSection>
 
-          <FormSection title="Estrutura física informada" description="Um parágrafo por bloco; linha em branco separa os parágrafos.">
+          <FormSection title="Estrutura física informada">
             <textarea
               aria-label="Estrutura física"
               className={fieldClass}
@@ -897,24 +897,27 @@ export function PlanejamentoEditor() {
             <CamposRotulados campos={plano.terceirizados} onChange={(terceirizados) => mudar({ terceirizados })} rotuloNovo="Serviço" />
           </FormSection>
 
-          <FormSection title="Relação geral de serviços e procedimentos" description="Um por linha.">
+          <FormSection title="Relação geral de serviços e procedimentos">
             <ListaLinhas rotulo="Procedimentos" itens={plano.procedimentos} onChange={(procedimentos) => mudar({ procedimentos })} />
           </FormSection>
 
-          <FormSection title="Documentos a elaborar" description="Um documento por linha. A numeração em algarismos romanos sai sozinha.">
+          <FormSection title="Documentos a elaborar">
             {plano.secoes.map((secao, i) => (
-              <div key={i} className="space-y-2 rounded-md border border-gray-200 p-3">
+              <div key={i} className="space-y-2 rounded-lg bg-surface-subtle p-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-ink-muted">{i + 1}.</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-action text-sm font-bold text-brand-on-dark">{i + 1}</span>
                   <input
                     aria-label="Título da seção"
                     className={`${fieldClass} font-semibold`}
                     value={secao.titulo}
                     onChange={(e) => mudar({ secoes: plano.secoes.map((s, j) => (j === i ? { ...s, titulo: e.target.value } : s)) })}
                   />
-                  <Button variant="quiet" onClick={() => mudar({ secoes: plano.secoes.filter((_, j) => j !== i) })}>
-                    Tirar
-                  </Button>
+                  <IconButton
+                    label={`Tirar seção ${secao.titulo}`}
+                    icon={<Trash2 aria-hidden="true" />}
+                    tone="perigo"
+                    onClick={() => mudar({ secoes: plano.secoes.filter((_, j) => j !== i) })}
+                  />
                 </div>
                 <ListaLinhas
                   rotulo={secao.titulo}
@@ -959,7 +962,7 @@ export function PlanejamentoEditor() {
             />
           </FormSection>
 
-          <FormSection title="Tabela de insumos" description="Só os informados pelo nome. Sem linhas, a tabela não sai.">
+          <FormSection title="Tabela de insumos">
             <TabelaEditavel<InsumoPlanejado>
               colunas={[
                 { chave: "id", titulo: "ID", largura: "4.5rem" },
@@ -986,10 +989,7 @@ export function PlanejamentoEditor() {
             />
           </FormSection>
 
-          <FormSection
-            title="Indicação de uso dos equipamentos"
-            description="Para cada procedimento e aparelho da tabela acima, o trecho do manual registrado com a indicação de uso e as contraindicações de região ou via. O app compara com o nome do procedimento. Fica só na tela, não vai para o documento."
-          >
+          <FormSection title="Indicação de uso dos equipamentos">
             {conferencias.length === 0 ? (
               <p className="text-sm text-ink-muted">Nenhum procedimento com equipamento (E01, E02...) na tabela acima.</p>
             ) : (
@@ -997,7 +997,7 @@ export function PlanejamentoEditor() {
                 const indicacao = indicacaoDe(c.procedimentoId, c.equipamentoId);
                 const situacao = SITUACAO_INDICACAO[c.situacao];
                 return (
-                  <div key={chaveIndicacao(c.procedimentoId, c.equipamentoId)} className="space-y-2 rounded-md border border-gray-200 p-3">
+                  <div key={chaveIndicacao(c.procedimentoId, c.equipamentoId)} className="space-y-2 rounded-lg bg-surface-subtle p-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <p className="text-sm">
                         <strong>
@@ -1012,7 +1012,7 @@ export function PlanejamentoEditor() {
                       aria-label={`Indicação de uso: ${c.procedimentoId} × ${c.equipamentoId}`}
                       className={fieldClass}
                       rows={3}
-                      placeholder="Cole aqui o trecho do manual registrado (indicação e contraindicações)."
+                      placeholder="Trecho do manual: indicação e contraindicações"
                       value={indicacao?.texto || ""}
                       onChange={(e) => mudarIndicacao(c.procedimentoId, c.equipamentoId, { texto: e.target.value })}
                     />
@@ -1029,13 +1029,11 @@ export function PlanejamentoEditor() {
             )}
           </FormSection>
 
-          <FormSection
-            title="Legislação e referências"
-            description="Só normas do banco VISA Legislação, já conferidas na fonte. Em negrito, o que sai em negrito no documento."
-          >
+          <FormSection title="Legislação e referências">
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 variant="secondary"
+                icon={<Scale aria-hidden="true" />}
                 disabled={refsCarregando}
                 onClick={() => void buscarReferencias(plano, rascunho.uf, rascunho.cidade, rascunho.profissoes)}
               >
@@ -1044,9 +1042,9 @@ export function PlanejamentoEditor() {
             </div>
             {refsErro && <Feedback tone="erro">{refsErro}</Feedback>}
             {plano.referencias.map((grupo, g) => (
-              <div key={g} className="space-y-2 rounded-md border border-gray-200 p-3">
+              <div key={g} className="space-y-2 rounded-lg bg-surface-subtle p-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-ink-muted">{g + 1}.</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-action text-sm font-bold text-brand-on-dark">{g + 1}</span>
                   <input
                     aria-label="Título do grupo"
                     className={`${fieldClass} font-semibold`}
@@ -1060,8 +1058,10 @@ export function PlanejamentoEditor() {
                   {grupo.itens.map((ref, r) => (
                     <li key={r} className="flex items-start justify-between gap-2 text-sm">
                       <TextoReferencia referencia={ref} />
-                      <Button
-                        variant="quiet"
+                      <IconButton
+                        label="Tirar referência"
+                        icon={<Trash2 aria-hidden="true" />}
+                        tone="perigo"
                         onClick={() =>
                           mudar({
                             referencias: plano.referencias
@@ -1069,9 +1069,7 @@ export function PlanejamentoEditor() {
                               .filter((x) => x.itens.length),
                           })
                         }
-                      >
-                        Tirar
-                      </Button>
+                      />
                     </li>
                   ))}
                 </ul>
@@ -1079,7 +1077,7 @@ export function PlanejamentoEditor() {
             ))}
           </FormSection>
 
-          <FormSection title="Atividades econômicas (CNAE)" description="Só com cartão CNPJ. Sem linhas, a tabela não sai.">
+          <FormSection title="Atividades econômicas (CNAE)">
             <TabelaEditavel<AtividadeCnae>
               colunas={[
                 { chave: "tipo", titulo: "Tipo", largura: "8rem" },
@@ -1093,10 +1091,10 @@ export function PlanejamentoEditor() {
           </FormSection>
 
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => void baixar()} disabled={baixando}>
+            <Button variant="secondary" icon={<Download aria-hidden="true" />} onClick={() => void baixar()} disabled={baixando}>
               {baixando ? "Gerando…" : "Baixar DOCX"}
             </Button>
-            <Button onClick={() => void criarPasta()} disabled={criando}>
+            <Button icon={<FolderPlus aria-hidden="true" />} onClick={() => void criarPasta()} disabled={criando}>
               {criando ? "Criando a pasta…" : "Criar pasta"}
             </Button>
           </div>
