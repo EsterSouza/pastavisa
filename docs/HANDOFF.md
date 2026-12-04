@@ -438,6 +438,7 @@ esta seção que diz se o card fechou.
 | PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
 | PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6` e `4fc4b49`, segunda revisão). Falta a validação com a primeira cliente de ILPI. |
 | PV-047 | Painel do Formulários: copiar link, editar e apagar resposta | **Parcial** | Publicado em 04/12 (`ab8f5fb`, coluna migrada antes). Falta a Ester usar no painel de produção. |
+| PV-048 | Formulários da cliente no celular | **Parcial** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Falta a Ester abrir no celular. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4230,6 +4231,68 @@ Registro de requisitos (ISO 9001, 8.2 e 8.3.3):
 
 ---
 
+## PV-048 — Formulários da cliente no celular
+
+> **Estado: PARCIAL.** Publicado em 04/12/2026 (`be6f3e3`, Formulários). Falta a Ester abrir um
+> link no próprio celular.
+
+**Prioridade:** P1 cliente · **Esforço:** pequeno · **Depende de:** PV-037 e PV-046
+**Resultado:** campos e botões dos formulários da cliente voltam ao tamanho de letra combinado
+em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
+
+### Entradas (pedido da Ester, 04/12/2026)
+
+- "Agora vamos ver o formulário no celular": revisar no tamanho de celular o formulário da pasta
+  personalizada e a triagem.
+- Padrão de 03/12, anotado no topo de `app/formulario.css`: no celular, texto, campos e opções
+  em 16 px, perguntas em 16 px, explicações em 15 px, título da etapa em 24 px, campos e botões
+  com 48 px de altura; no computador, texto em 18 px.
+
+### Decisões de projeto
+
+- **Causa:** o CSS escrevia `font:16px/1.4 inherit` e `font:700 16px inherit`. O navegador
+  descarta a regra inteira, porque `inherit` não vale dentro do atalho `font`. Campos e botões
+  caíam no padrão do navegador: 13,3 px, sem negrito.
+- **Correção:** tamanho, altura de linha e peso foram escritos em propriedades separadas, em
+  `app/formulario.css` (campos, botões, links, "Apagar", "+ Adicionar") e em `app/painel.css`
+  (botões do painel, com a mesma falha).
+- **Toque:** na etapa Envio, os links "Ir para…" de cada pendência tinham 21 px de altura. A
+  área de toque cresceu 12 px para cima e para baixo, sem mudar o desenho.
+
+### Verificação (ISO 9001 8.3.4)
+
+- Navegador local em 375 × 812:
+  - as 8 etapas da pasta, com o teste de ILPI, e as 5 da triagem da vistoria;
+  - medido por script em cada etapa: nada passa da borda da tela, nenhum campo fica abaixo de
+    16 px e nenhum botão ou link fica abaixo de 40 px de altura;
+  - antes da correção, campos e botões mediam 13,3 px.
+- Em 1280 × 800, o desenho do computador ficou igual, agora com campos e botões em 16 px.
+
+### Validação — falta
+
+- A Ester abrir um link de formulário no próprio celular.
+
+### Achados (ISO 9001 10.2)
+
+- A falha existia desde o PV-037 e passou porque os campos pareciam apenas "um pouco menores".
+  Ao revisar tela, medir o tamanho calculado do campo, e não só olhar a captura.
+- Ficaram como estão, por serem escolhas e não erros:
+  - os termos rolam dentro de uma caixa de 320 px;
+  - o espaço vazio do aviso "Salvo às…" no título da etapa, antes do primeiro salvamento.
+
+
+### Resultado — 04/12/2026
+
+- **Commit:** `be6f3e3` no repositório `EsterSouza/formularios`, `main`. Só CSS (`app/formulario.css`
+  e `app/painel.css`); a suíte de testes não foi rodada de novo.
+- **Produção:** Vercel `dpl_5CHT3G5kgqp5oBNYALFFb7RwLPuV` `READY`, alias
+  `formularios.treinavisa.com.br`. O CSS servido no domínio já traz a regra corrigida.
+  `/pasta`, `/triagem/vistoria` e `/login` responderam 200, e `/formularios` mandou para o login
+  (307).
+- **Falta:** a Ester abrir um link no próprio celular (seção Validação).
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -4269,6 +4332,7 @@ Registro de requisitos (ISO 9001, 8.2 e 8.3.3):
 | 03/12/2026 | PV-041 | **Concluído** | `e3b3b10`, `6ccf3e3` | Nenhuma: commits no branch do worktree, sem push | Checagem da indicação de uso por par procedimento × equipamento, com alerta só na tela. Aceite rodado com o texto dos manuais reais: Adorned e Ultramed em uso íntimo geram alerta; facial e corporal ficam dentro. Os manuais indicam por condição, então região íntima e mucosa só valem se escritas. |
 | 04/12/2026 | PV-046 | **Parcial** | `5756ce6` (Formulários) | `dpl_8UQ9qkY8rycqShpWiQyZ9J6sS968` `READY` | Perguntas de ILPI no formulário da pasta, com a revisão da Ester do mesmo dia. 104 testes. Falta validar com a primeira cliente de ILPI. |
 | 04/12/2026 | PV-047 | **Parcial** | `ab8f5fb` (Formulários) | `dpl_5mAmqjcUX7bEe2umV7K5bcW4msoE` `READY` | Copiar o link da cliente, abrir para editar, gerar outro link (pasta e triagem), apagar formulário e logo voltando ao início. Coluna `tokenCifrado` migrada antes. 113 testes. Falta o uso da Ester no painel. |
+| 04/12/2026 | PV-048 | **Parcial** | `be6f3e3` (Formulários) | `dpl_5CHT3G5kgqp5oBNYALFFb7RwLPuV` `READY` | Formulários da cliente no celular: campos e botões de 13,3 px para 16 px (atalho `font` com `inherit` era descartado), também no painel; links "Ir para…" com área de toque maior. Só CSS. Falta a Ester abrir no celular. |
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
