@@ -22,14 +22,16 @@ export interface VendaErp {
 export class ErpErro extends Error {}
 
 async function erp<T>(caminho: string): Promise<T | null> {
-  const url = process.env.ERP_URL;
-  const chave = process.env.ERP_API_KEY;
+  // Chave colada com espaço, quebra de linha ou o "Bearer " junto vira 401 no ERP.
+  const url = process.env.ERP_URL?.trim();
+  const chave = process.env.ERP_API_KEY?.trim().replace(/^Bearer\s+/i, "");
   if (!url || !chave) throw new ErpErro("A integração com o ERP (ERP_URL, ERP_API_KEY) não está configurada.");
   const res = await fetch(url.replace(/\/$/, "") + caminho, {
     headers: { Authorization: `Bearer ${chave}` },
     cache: "no-store",
   });
   if (res.status === 404) return null;
+  if (res.status === 401) throw new ErpErro("O ERP não reconheceu a chave do PastaVISA (401). Confira a ERP_API_KEY na Vercel.");
   if (!res.ok) throw new ErpErro(`O ERP recusou a consulta (${res.status}).`);
   return (await res.json()) as T;
 }

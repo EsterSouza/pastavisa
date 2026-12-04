@@ -36,7 +36,7 @@ describe("vendas da pasta no ERP", () => {
 
   it("busca por id e por e-mail, junta repetidas e deixa de fora as reembolsadas", async () => {
     vi.stubEnv("ERP_URL", "https://erp.test/");
-    vi.stubEnv("ERP_API_KEY", "chave");
+    vi.stubEnv("ERP_API_KEY", " Bearer chave\n");
     const urls: string[] = [];
     vi.stubGlobal(
       "fetch",
