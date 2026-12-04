@@ -436,6 +436,7 @@ esta seção que diz se o card fechou.
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
 | PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
 | PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
+| PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6`). Falta a validação com a primeira cliente de ILPI. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4035,6 +4036,105 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
 
 ---
 
+## PV-046 — Formulário da pasta personalizada de ILPI
+
+> **Estado: PARCIAL.** Publicado em 04/12/2026 no repositório Formulários (`5756ce6`). Falta a
+> validação com a primeira cliente de ILPI de verdade.
+
+**Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-036 e PV-037 (formulário no
+app Formulários desde 03/12)
+**Resultado:** quando a cliente marca ILPI no Cadastro, o formulário da pasta troca aparelhos e
+serviços pelas perguntas da casa e pede a equipe com vínculo, carga horária e turno.
+
+### Entradas (pedido e decisões da Ester, 04/12/2026)
+
+Registro de requisitos do projeto (ISO 9001, 8.2 e 8.3.3). A fonte das perguntas é a Ester, com
+base nas pastas mais recentes e na legislação da base `@visa/legislacao`.
+
+- **Documentos que as respostas alimentam:** assistência de enfermagem, UAN e nutrição,
+  administrativo, PIA e PAISI, plano de trabalho, regimento interno, contrato, planejamento de
+  enfermagem, POPs (enfermagem, biossegurança, lavanderia, nutrição), manual de boas práticas da
+  UAN, planilhas, PGRSS e memorial descritivo.
+- **Referência de conteúdo:** conjunto Editáveis da Rede Sênior BH (08/2026), o mais completo.
+  Também foram vistas as pastas da Barra da Tijuca e de Santorini e a pasta pronta de ILPI.
+- **Normas:** RDC 502/2021; Lei RJ 8.049/2018 (verbete "Lei Ordinária RJ nº 8.049/2018" na base)
+  para cliente do Rio de Janeiro; resoluções do COFEN; Estatuto do Idoso.
+- **Forma:** completo sem ser exaustivo; pede foto e documento anexado.
+- **Equipe multiprofissional:** vínculo, carga horária e turno de cada pessoa, e quem coordena cada
+  área, para montar o organograma.
+- **Planta (04/12):** a planta ou o projeto atualizado substitui a descrição dos cômodos para o
+  memorial descritivo. A segurança dos residentes (barras, corrimão, piso, campainha, portas) é
+  perguntada sempre, porque a planta não mostra. A área pode ser conferida no certificado do Corpo
+  de Bombeiros.
+- **Revisão da Ester (04/12, ISO 9001 8.3.4), aplicada:**
+  - avaliações ganham a AGA e "Outro"; cuidados de enfermagem ganham "Outro";
+  - quem registra em sistema informa o nome do sistema;
+  - saem as perguntas de medicamento controlado, de como os medicamentos chegam (a família compra)
+    e de vacinação; fica uma pergunta aberta e opcional sobre regras próprias de medicamentos
+    (data de entrega pela família, guarda, quem separa e quem dá);
+  - parcerias passam a valer para qualquer parceiro (igreja, fornecedor, voluntários, lazer,
+    oficinas), não só a rede de saúde;
+  - a foto do cronograma de atividades (de preferência o último enviado ao Ministério Público ou ao
+    conselho do idoso) substitui a resposta escrita;
+  - lavanderia terceirizada pede nome e CNPJ; enxoval ganha a opção de taxa cobrada pela casa;
+  - documentos da casa podem ser modelos em branco ou com os dados pessoais cobertos, e só servem
+    para montar a pasta;
+  - em cada assunto a cliente pode mandar foto ou arquivo no lugar de escrever. Com o anexo, as
+    perguntas longas daquele assunto deixam de ser obrigatórias; as curtas e as de marcar continuam.
+
+### Implementação (Formulários)
+
+- `lib/pasta/ilpi.ts`: perguntas por bloco, condicionais, anexos, pendências e seções do painel.
+- `components/pasta/FormularioCliente.tsx`: na ILPI as etapas 2, 3 e 4 viram Equipe, Residentes e
+  saúde, Rotina e gestão. Mesmas 8 etapas, então os índices de pendência não mudam.
+- `lib/pasta/pendencias.ts`, `leitura.ts`, `arquivos.ts`, `opcoes.ts`: pendências, painel, campos
+  de arquivo aceitos pelo servidor e conselhos das profissões novas.
+- Fora da ILPI nada muda (teste próprio).
+- **Não se coleta dado por residente** (nome, diagnóstico, PIA individual): só contagens por grau
+  de dependência.
+
+### Verificação (ISO 9001 8.3.4)
+
+- Suíte do Formulários: 104 testes, `tsc` e `next lint` sem erro. `tests/ilpi.test.ts` cobre
+  pendências, condicionais, "Outro", planta, cronograma, anexo por assunto, campos de arquivo
+  aceitos e o painel.
+- Navegador local (04/12): etapas renomeadas, campos da equipe, planta com e sem arquivo, foto do
+  cronograma, documentos separados da caixa de resposta, lista de pendências do Envio, e o anexo
+  de contrato dispensando a pergunta longa sem dispensar as curtas.
+
+### Validação (ISO 9001 8.3.4) — falta
+
+- Rodar com a primeira cliente de ILPI de verdade e gerar a pasta a partir da resposta. Medir:
+  tempo de preenchimento, perguntas deixadas em branco ou respondidas só por anexo, e o que a
+  Ester ainda precisou perguntar à cliente depois do envio.
+
+### Achados (ISO 9001 10.2)
+
+Erros nos Editáveis da Rede Sênior BH, que viram checagem na produção das pastas de ILPI:
+- UBS de "Vila Valqueire" (Rio de Janeiro) num documento de Belo Horizonte;
+- capacidade 60 num documento e 43 em outro;
+- médico RT com 20 horas num ponto e 5 visitas em outro.
+
+Checagens sugeridas para a lista CHK da página do SGQ, a confirmar com a Ester: UBS e município
+coerentes com o endereço; capacidade igual em todos os documentos; carga do RT igual em todos;
+equipe informada contra os graus de dependência (proporção de cuidadores e, no RJ, de técnicos);
+RT com curso superior.
+
+### Resultado — 04/12/2026
+
+- **Commit:** `5756ce6` no repositório `EsterSouza/formularios`, `main`. Arquivos: `lib/pasta/ilpi.ts`,
+  `components/pasta/FormularioCliente.tsx`, `lib/pasta/pendencias.ts`, `leitura.ts`, `arquivos.ts`,
+  `opcoes.ts` e `tests/ilpi.test.ts`.
+- **Testes:** 104 de 104 no Formulários, `tsc` e `next lint` sem erro.
+- **Produção:** Vercel (conta do Michel, projeto `formularios`), `dpl_8UQ9qkY8rycqShpWiQyZ9J6sS968` `READY`, alias `formularios.treinavisa.com.br`; `/pasta` respondeu 200.
+- **Evidência local:** formulário de teste no SQLite local (`prisma/dev.db`), CNPJ fictício, nada no
+  banco de produção.
+- **Fora de escopo, registrado:** o PastaVISA guarda a resposta (`RespostaFormulario.dados`) mas
+  nenhuma tela lê os campos dela ainda, nem os de ILPI nem os dos outros segmentos. As checagens
+  sugeridas acima ficam para a lista CHK do SGQ, com a Ester.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -4072,6 +4172,7 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
 | 19/08/2026 | PV-026 — torneiras | **Parcial** | `b451225` (código, por engano de sessão paralela), `ad9ace1` (testes) | Nenhuma — mudança de servidor, sem deploy nesta janela | Decisão da Ester depois de ver a medição: **o arquivo sai junto com a linha que aponta para ele.** `lib/file-storage.ts` ganhou remoção por área, com a mesma trava do PV-004 — área literal no código de quem chama, e referência de fora dela faz lançar em vez de apagar. `DELETE /api/pastas/[id]` passa a levar o `uploadPath` de cada correção **e os dois arquivos da extração**, que ninguém tinha notado; a exclusão em lote leva o `uploadPath`, e o comentário que defendia a escolha antiga saiu junto. **A logo quase virou perda de dado:** `duplicar` copia o `clienteLogoPath` em vez de gerar cópia no Storage, então o mesmo arquivo pode ter mais de um dono — só sai quando nenhuma outra pasta aponta, com teste nos dois sentidos. Falha ao apagar derruba a exclusão inteira, de propósito. Suíte 263 → 282, em três arquivos: a trava de área, a decisão da rota em mock, e a decisão chegando ao disco sem mock nenhum. **Achados registrados e não executados:** `DELETE /api/templates/[id]` deixa o `arquivoPath` (a terceira torneira, que precisa de desenho próprio porque `TemplateVersao` compartilha o caminho e é lida por `$queryRaw`), e `/api/extrair` grava em `uploads` antes de existir `Pasta`, o que faz assistente abandonado nascer órfão. **Ressalva de processo:** uma sessão paralela rodou `git add -A` e levou o código deste card para dentro de um commit de tutorial. Nada se perdeu; a regra global 3 existe exatamente para isso. |
 | 19/08/2026 | PV-025 | **Concluído** | `9e29b35`, `07f7a12` | Nenhuma — a rodada usa produção como alvo, sem publicar nada | Homologação autenticada rodada duas vezes: local **25/25** e contra `pastavisa.vercel.app` **26/27**, sendo o restante a análise paga do planner, que fica atrás de trava. Papéis nos dois sentidos — operador 200 em `/api/pastas`, 403 em `/api/templates` e `/api/legislacoes`, 403 ao excluir pasta; admin 200 nos três — e o ciclo completo pasta → documento → análise → aplicação → prévia → download → restauração → limpeza. **Limpeza conferida em produção depois da rodada:** 6 pastas e 54 documentos, zero com prefixo `QA-E2E`, e os órfãos do bucket seguem sendo os mesmos 2 de `templates/`. De graça, provou a torneira do PV-026 em produção: a pasta QA saiu e o documento enviado saiu junto. **A premissa do card estava errada e custou três tentativas:** as "contas QA" eram duas contas no total, uma delas a conta real da Ester, e a outra criada pelo PV-003 em 08/08 que **nunca fez login uma vez sequer** — senha gerada na criação e, pela regra 6, nunca escrita em lugar nenhum. Conta inutilizável que contava como pronta. Substituída. **Fechou também o smoke que o PV-019 deixou, corrigindo a previsão:** `POST /api/pastas/teste` responde **405**, não 404, porque o caminho casa com o segmento dinâmico `[id]`, que não tem `POST`; o que importava — nenhuma pasta criada — foi medido junto. Rotação de credenciais: decisão da Ester de não rotacionar, registrada no card com o alcance de cada credencial. |
 | 03/12/2026 | PV-041 | **Concluído** | `e3b3b10`, `6ccf3e3` | Nenhuma: commits no branch do worktree, sem push | Checagem da indicação de uso por par procedimento × equipamento, com alerta só na tela. Aceite rodado com o texto dos manuais reais: Adorned e Ultramed em uso íntimo geram alerta; facial e corporal ficam dentro. Os manuais indicam por condição, então região íntima e mucosa só valem se escritas. |
+| 04/12/2026 | PV-046 | **Parcial** | `5756ce6` (Formulários) | `dpl_8UQ9qkY8rycqShpWiQyZ9J6sS968` `READY` | Perguntas de ILPI no formulário da pasta, com a revisão da Ester do mesmo dia. 104 testes. Falta validar com a primeira cliente de ILPI. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
