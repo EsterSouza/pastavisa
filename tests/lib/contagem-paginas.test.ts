@@ -54,7 +54,10 @@ describe("contagem de páginas", () => {
     expect(item("Kevin")).toBeCloseTo(44.44, 2);
     expect(item("Impressora")).toBeCloseTo(245 / 6, 2);
     expect(item("Papel")).toBeCloseTo(156 * 0.04, 2);
-    expect(item("Pix (Cakto)")).toBe(2.49);
+    expect(item("Taxa da venda")).toBe(2.49);
+    const noCartao = custoDaPasta({ versao: "Digital + Colorida", paginas: 311, documentos }, ciclo, 9, { valor: 1010.5, taxa: 70.86 });
+    expect(noCartao.preco).toBe(1010.5);
+    expect(noCartao.itens.find(([rotulo]) => rotulo === "Taxa da venda")?.[1]).toBe(70.86);
     const digital = custoDaPasta({ versao: "Digital", paginas: 311 }, ciclo, 9);
     expect(digital.itens.map(([rotulo]) => rotulo)).not.toContain("Papel");
     expect(custoDaPasta({ versao: "Digital", paginas: 311 }, ciclo, 0).itens.find(([r]) => r === "Kevin")?.[1]).toBe(400);

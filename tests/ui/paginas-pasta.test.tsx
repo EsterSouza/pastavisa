@@ -69,4 +69,20 @@ describe("card de páginas: data de impressão", () => {
     expect(screen.getByText(/220 folhas, frente e verso/)).toBeInTheDocument();
     expect(JSON.parse(String(chamadas[0]?.body))).toEqual({ versao: "Digital + Colorida" });
   });
+
+  it("usa o valor pago e a taxa da venda vinda do ERP", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/pastas/p1/pagamento") {
+          return new Response(JSON.stringify({ pagamento: { valor: 957, taxa: 50.24, estimada: false, formas: "cartão em 2x" } }));
+        }
+        if (url === "/api/impressoes") return new Response(JSON.stringify({ contagens: [contagem], pastasPorMes: { "2026-11": 4 } }));
+        return new Response(JSON.stringify({ contagem }));
+      })
+    );
+    render(<PaginasPasta pastaId="p1" />);
+    expect(await screen.findByText("R$ 50,24")).toBeInTheDocument();
+    expect(screen.getByText(/Preço e taxa da venda no ERP: cartão em 2x\./)).toBeInTheDocument();
+  });
 });

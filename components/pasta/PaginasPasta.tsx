@@ -11,11 +11,13 @@ import {
   folhasDa,
   mesDe,
   nomeDoCiclo,
+  precoDaPasta,
   reais,
   VERSOES_DA_PASTA,
   type CustoPasta,
   type DocumentoContado,
 } from "@/lib/contagem-paginas";
+import type { Pagamento } from "@/lib/erp-vendas";
 
 type Contagem = { id: string; versao: string | null; paginas: number; documentos: string; contadaEm: string };
 
@@ -38,6 +40,22 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
   const [abrir, setAbrir] = useState(false);
   const [custo, setCusto] = useState<CustoPasta | null>(null);
   const [pastasDoMes, setPastasDoMes] = useState(0);
+  // undefined: ainda consultando o ERP; null: venda não achada (fica a estimativa do Pix).
+  const [pagamento, setPagamento] = useState<Pagamento | null | undefined>(undefined);
+  const [semVenda, setSemVenda] = useState("");
+
+  useEffect(() => {
+    fetch(`/api/pastas/${pastaId}/pagamento`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: { pagamento: Pagamento | null; motivo?: string | null }) => {
+        setPagamento(d.pagamento ?? null);
+        setSemVenda(d.motivo || "");
+      })
+      .catch(() => {
+        setPagamento(null);
+        setSemVenda("Não deu para consultar o ERP.");
+      });
+  }, [pastaId]);
 
   useEffect(() => {
     fetch(`/api/pastas/${pastaId}/paginas`)
@@ -48,17 +66,17 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
 
   // O Kevin e a impressora são divididos pelas pastas contadas no mesmo ciclo da franquia (21 a 20).
   useEffect(() => {
-    if (!contagem) return;
+    if (!contagem || pagamento === undefined) return;
     fetch("/api/impressoes")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d: { contagens: Contagem[]; pastasPorMes?: Record<string, number> }) => {
         const doCiclo = d.contagens.filter((c) => cicloDe(c.contadaEm) === cicloDe(contagem.contadaEm));
         const noMes = d.pastasPorMes?.[mesDe(contagem.contadaEm)] || 0;
         setPastasDoMes(noMes);
-        setCusto(custoDaPasta(contagem, doCiclo, noMes));
+        setCusto(custoDaPasta(contagem, doCiclo, noMes, pagamento));
       })
       .catch(() => setCusto(null));
-  }, [contagem]);
+  }, [contagem, pagamento]);
 
   /** Troca o dia da impressão ou a versão (complemento da impressa comprado depois). */
   async function mudar(campo: { impressaEm: string } | { versao: string }, oQue: string) {
@@ -212,7 +230,13 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
       {custo && contagem && (
         <p className="mt-2 text-xs text-ink-muted">
           Kevin dividido por {Math.max(pastasDoMes, 1)} pasta(s) em andamento no mês.
-          {custo.itens.some(([rotulo]) => rotulo === "Papel") && ` Papel: ${folhasDa(contagem)} folhas, frente e verso.`} Pix pela taxa da Cakto.
+          {custo.itens.some(([rotulo]) => rotulo === "Papel") && ` Papel: ${folhasDa(contagem)} folhas, frente e verso.`} {pagamento
+            ? `Preço e taxa da venda no ERP: ${pagamento.formas}${pagamento.estimada ? ", taxa estimada pela tabela da Cakto porque o repasse ainda não veio" : ""}.${
+                pagamento.valor < precoDaPasta(contagem.versao) - 1
+                  ? " O ERP achou menos que o preço da versão: confira se o complemento da impressa entrou como outro produto."
+                  : ""
+              }`
+            : `Preço da tabela e taxa do Pix estimada. ${semVenda}`}
         </p>
       )}
       <Link href="/impressoes" className="mt-3 inline-block text-sm font-semibold text-brand-accent underline-offset-4 hover:underline">

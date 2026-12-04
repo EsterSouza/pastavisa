@@ -99,12 +99,14 @@ export type CustoPasta = { preco: number; itens: Array<[string, number]>; custo:
 export function custoDaPasta(
   pasta: { versao: string | null; paginas: number; documentos?: string },
   doCiclo: Array<{ versao: string | null }>,
-  pastasDoMes: number
+  pastasDoMes: number,
+  /** Venda real no ERP (lib/erp-vendas): valor pago e taxa da plataforma. Sem ela, preço da tabela e Pix. */
+  pagamento?: { valor: number; taxa: number } | null
 ): CustoPasta {
-  const preco = precoDaPasta(pasta.versao);
+  const preco = pagamento ? pagamento.valor : precoDaPasta(pasta.versao);
   const itens: Array<[string, number]> = [
     ["Imposto (6%)", preco * CUSTOS.imposto],
-    ["Pix (Cakto)", CUSTOS.pix],
+    ["Taxa da venda", pagamento ? pagamento.taxa : CUSTOS.pix],
     ["Kevin", CUSTOS.kevinMes / Math.max(pastasDoMes, 1)],
     ["IA (estimada)", CUSTOS.iaPorPasta],
   ];
@@ -121,7 +123,7 @@ export function custoDaPasta(
 }
 
 /** Colunas de custo da planilha, na ordem de custoDaPasta. */
-export const ITENS_DE_CUSTO = ["Imposto (6%)", "Pix (Cakto)", "Kevin", "IA (estimada)", "Impressora", "Papel", "Pasta catálogo", "Envio"];
+export const ITENS_DE_CUSTO = ["Imposto (6%)", "Taxa da venda", "Kevin", "IA (estimada)", "Impressora", "Papel", "Pasta catálogo", "Envio"];
 
 /**
  * Planilha para o Excel em português: separador ";", vírgula decimal e BOM para os
