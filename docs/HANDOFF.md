@@ -436,7 +436,7 @@ esta seção que diz se o card fechou.
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
 | PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
 | PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
-| PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6`). Falta a validação com a primeira cliente de ILPI. |
+| PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6` e `4fc4b49`, segunda revisão). Falta a validação com a primeira cliente de ILPI. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4038,7 +4038,7 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
 
 ## PV-046 — Formulário da pasta personalizada de ILPI
 
-> **Estado: PARCIAL.** Publicado em 04/12/2026 no repositório Formulários (`5756ce6`). Falta a
+> **Estado: PARCIAL.** Publicado em 04/12/2026 no repositório Formulários (`5756ce6` e `4fc4b49`). Falta a
 > validação com a primeira cliente de ILPI de verdade.
 
 **Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-036 e PV-037 (formulário no
@@ -4079,8 +4079,20 @@ base nas pastas mais recentes e na legislação da base `@visa/legislacao`.
   - lavanderia terceirizada pede nome e CNPJ; enxoval ganha a opção de taxa cobrada pela casa;
   - documentos da casa podem ser modelos em branco ou com os dados pessoais cobertos, e só servem
     para montar a pasta;
-  - em cada assunto a cliente pode mandar foto ou arquivo no lugar de escrever. Com o anexo, as
-    perguntas longas daquele assunto deixam de ser obrigatórias; as curtas e as de marcar continuam.
+  - em cada assunto a cliente pode mandar foto ou arquivo no lugar de escrever.
+- **Segunda revisão da Ester (04/12, depois da publicação), aplicada:**
+  - responsável técnico em três campos: nome completo, profissão, conselho e número de registro.
+    São obrigatórios mesmo quando a casa anexa os documentos;
+  - a etapa Equipe destaca quem cadastrar por nível: superior (médico, enfermeiro, nutricionista,
+    fisioterapeuta, psicólogo, assistente social, terapeuta ocupacional), médio (técnicos de
+    enfermagem, cuidadores, administrativo) e fundamental (cozinha, auxiliar de serviços gerais,
+    limpeza, lavanderia, manutenção), e qualquer outra pessoa da casa. Entram na lista de
+    profissões "Auxiliar de serviços gerais" e "Manutenção";
+  - a cliente pode mandar a lista da equipe em arquivo (planilha, escala, foto, PDF ou Word). Com
+    ela, o cadastro pessoa a pessoa fica opcional;
+  - **regra do anexo:** quem manda foto ou arquivo de um assunto não é obrigada a escrever nada
+    daquele assunto (texto e número). Continuam obrigatórias as perguntas de marcar, que levam
+    segundos e abrem as condicionais, e os campos do responsável técnico.
 
 ### Implementação (Formulários)
 
@@ -4133,6 +4145,18 @@ RT com curso superior.
   nenhuma tela lê os campos dela ainda, nem os de ILPI nem os dos outros segmentos. As checagens
   sugeridas acima ficam para a lista CHK do SGQ, com a Ester.
 
+### Resultado — 04/12/2026, segunda revisão
+
+- **Commit:** `4fc4b49` no repositório `EsterSouza/formularios`, `main`: responsável técnico em
+  três campos, equipe por nível, lista da equipe em arquivo e a regra do anexo (seção Entradas).
+- **Testes:** 106 de 106 no Formulários, `tsc` e `next lint` sem erro. Novos: RT obrigatório mesmo
+  com os documentos da casa; lista da equipe dispensando o cadastro pessoa a pessoa e aceitando
+  planilha; anexo do assunto dispensando texto e número, e não as perguntas de marcar.
+- **Evidência local:** com a lista da equipe enviada, os seis avisos da etapa Equipe saíram das
+  pendências e os asteriscos sumiram da tela.
+- **Produção:** Vercel `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY`, alias `formularios.treinavisa.com.br`;
+  o CSS novo (faixas por nível) já era servido no domínio na primeira checagem.
+
 ---
 
 | Data | Card | Estado | Commit | Produção | Observação |
@@ -4173,6 +4197,7 @@ RT com curso superior.
 | 19/08/2026 | PV-025 | **Concluído** | `9e29b35`, `07f7a12` | Nenhuma — a rodada usa produção como alvo, sem publicar nada | Homologação autenticada rodada duas vezes: local **25/25** e contra `pastavisa.vercel.app` **26/27**, sendo o restante a análise paga do planner, que fica atrás de trava. Papéis nos dois sentidos — operador 200 em `/api/pastas`, 403 em `/api/templates` e `/api/legislacoes`, 403 ao excluir pasta; admin 200 nos três — e o ciclo completo pasta → documento → análise → aplicação → prévia → download → restauração → limpeza. **Limpeza conferida em produção depois da rodada:** 6 pastas e 54 documentos, zero com prefixo `QA-E2E`, e os órfãos do bucket seguem sendo os mesmos 2 de `templates/`. De graça, provou a torneira do PV-026 em produção: a pasta QA saiu e o documento enviado saiu junto. **A premissa do card estava errada e custou três tentativas:** as "contas QA" eram duas contas no total, uma delas a conta real da Ester, e a outra criada pelo PV-003 em 08/08 que **nunca fez login uma vez sequer** — senha gerada na criação e, pela regra 6, nunca escrita em lugar nenhum. Conta inutilizável que contava como pronta. Substituída. **Fechou também o smoke que o PV-019 deixou, corrigindo a previsão:** `POST /api/pastas/teste` responde **405**, não 404, porque o caminho casa com o segmento dinâmico `[id]`, que não tem `POST`; o que importava — nenhuma pasta criada — foi medido junto. Rotação de credenciais: decisão da Ester de não rotacionar, registrada no card com o alcance de cada credencial. |
 | 03/12/2026 | PV-041 | **Concluído** | `e3b3b10`, `6ccf3e3` | Nenhuma: commits no branch do worktree, sem push | Checagem da indicação de uso por par procedimento × equipamento, com alerta só na tela. Aceite rodado com o texto dos manuais reais: Adorned e Ultramed em uso íntimo geram alerta; facial e corporal ficam dentro. Os manuais indicam por condição, então região íntima e mucosa só valem se escritas. |
 | 04/12/2026 | PV-046 | **Parcial** | `5756ce6` (Formulários) | `dpl_8UQ9qkY8rycqShpWiQyZ9J6sS968` `READY` | Perguntas de ILPI no formulário da pasta, com a revisão da Ester do mesmo dia. 104 testes. Falta validar com a primeira cliente de ILPI. |
+| 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
