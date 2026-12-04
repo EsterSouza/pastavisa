@@ -1,3 +1,5 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pagamentoDas, taxaEstimada, vendasDaPasta, type VendaErp } from "@/lib/erp-vendas";
 
@@ -34,21 +36,26 @@ describe("vendas da pasta no ERP", () => {
     expect(taxaEstimada("dinheiro", 597)).toBe(0);
   });
 
-  it("busca por id e por e-mail, junta repetidas e deixa de fora as reembolsadas", async () => {
-    vi.stubEnv("ERP_URL", "https://erp.test/");
-    vi.stubEnv("ERP_API_KEY", " Bearer chave\n");
-    const urls: string[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string, init: RequestInit) => {
-        urls.push(url);
-        expect((init.headers as Record<string, string>).Authorization).toBe("Bearer chave");
-        if (url.endsWith("/api/integracao/pastas/v1")) return new Response(JSON.stringify(venda({})));
-        return new Response(JSON.stringify({ itens: [venda({}), venda({ id: "v3", status: "reembolsada" })] }));
-      })
-    );
-    const vendas = await vendasDaPasta(["v1"], ["ana@x.com"]);
-    expect(vendas.map((v) => v.id)).toEqual(["v1"]);
-    expect(urls).toEqual(["https://erp.test/api/integracao/pastas/v1", "https://erp.test/api/integracao/pastas?email=ana%40x.com"]);
+  it("busca por id e por e-mail, sem cara de navegador, e deixa de fora as reembolsadas", async () => {
+    // O ERP recusa com 401 o que traz Sec-Fetch-Mode, e o fetch do Node manda esse cabeçalho.
+    const pedidos: Array<{ url?: string; auth?: string; secFetch?: string }> = [];
+    const servidor = http.createServer((req, res) => {
+      pedidos.push({ url: req.url, auth: req.headers.authorization, secFetch: req.headers["sec-fetch-mode"] as string | undefined });
+      const corpo = req.url === "/api/integracao/pastas/v1" ? venda({}) : { itens: [venda({}), venda({ id: "v3", status: "reembolsada" })] };
+      res.end(JSON.stringify(corpo));
+    });
+    await new Promise<void>((ok) => servidor.listen(0, "127.0.0.1", ok));
+    try {
+      vi.stubEnv("ERP_URL", `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/`);
+      vi.stubEnv("ERP_API_KEY", " Bearer chave\n");
+      const vendas = await vendasDaPasta(["v1"], ["ana@x.com"]);
+      expect(vendas.map((v) => v.id)).toEqual(["v1"]);
+      expect(pedidos).toEqual([
+        { url: "/api/integracao/pastas/v1", auth: "Bearer chave", secFetch: undefined },
+        { url: "/api/integracao/pastas?email=ana%40x.com", auth: "Bearer chave", secFetch: undefined },
+      ]);
+    } finally {
+      servidor.close();
+    }
   });
 });

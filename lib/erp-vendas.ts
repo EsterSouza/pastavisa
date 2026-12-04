@@ -3,6 +3,9 @@
  * Cakto, a Hotmart e as vendas diretas. Conta de serviço "PastaVISA" com a
  * capacidade pasta_operar; a chave fica só no servidor (ERP_URL, ERP_API_KEY).
  */
+import http from "node:http";
+import https from "node:https";
+
 export interface VendaErp {
   id: string;
   status: "paga" | "reembolsada";
@@ -26,14 +29,31 @@ async function erp<T>(caminho: string): Promise<T | null> {
   const url = process.env.ERP_URL?.trim();
   const chave = process.env.ERP_API_KEY?.trim().replace(/^Bearer\s+/i, "");
   if (!url || !chave) throw new ErpErro("A integração com o ERP (ERP_URL, ERP_API_KEY) não está configurada.");
-  const res = await fetch(url.replace(/\/$/, "") + caminho, {
-    headers: { Authorization: `Bearer ${chave}` },
-    cache: "no-store",
-  });
+  const res = await getDeServidor(url.replace(/\/$/, "") + caminho, { Authorization: `Bearer ${chave}`, Accept: "application/json" });
   if (res.status === 404) return null;
   if (res.status === 401) throw new ErpErro("O ERP não reconheceu a chave do PastaVISA (401). Confira a ERP_API_KEY na Vercel.");
-  if (!res.ok) throw new ErpErro(`O ERP recusou a consulta (${res.status}).`);
-  return (await res.json()) as T;
+  if (res.status < 200 || res.status >= 300) throw new ErpErro(`O ERP recusou a consulta (${res.status}).`);
+  return JSON.parse(res.corpo) as T;
+}
+
+/**
+ * GET pelo node:https. O fetch do Node manda Sec-Fetch-Mode: cors como um
+ * navegador, e o ERP recusa com 401 o que parece vir do navegador, mesmo com a
+ * chave certa (o Personalizador caiu no mesmo).
+ */
+function getDeServidor(url: string, headers: Record<string, string>): Promise<{ status: number; corpo: string }> {
+  return new Promise((resolver, rejeitar) => {
+    const alvo = new URL(url);
+    const req = (alvo.protocol === "http:" ? http : https).get(alvo, { headers, timeout: 15000 }, (res) => {
+      let corpo = "";
+      res.setEncoding("utf8");
+      res.on("data", (parte: string) => (corpo += parte));
+      res.on("end", () => resolver({ status: res.statusCode ?? 502, corpo }));
+      res.on("error", rejeitar);
+    });
+    req.on("timeout", () => req.destroy(new ErpErro("O ERP demorou demais para responder.")));
+    req.on("error", rejeitar);
+  });
 }
 
 /** Vendas pagas ligadas à pasta: pelos ids de venda conhecidos e pelos e-mails da compra e da cliente. */
