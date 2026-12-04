@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { chipClass } from "@/components/ui/Chip";
+import { tableHeadClass } from "@/components/ui/Surface";
 import { Button } from "@/components/ui/Button";
 import { fieldClass } from "@/components/ui/Field";
 import { normalizeForMatch } from "@/components/ui/text";
@@ -108,22 +110,15 @@ export function TemplateList({
     if (todosRef.current) todosRef.current.indeterminate = visiveisSelecionados > 0 && !todosSelecionados;
   }, [visiveisSelecionados, todosSelecionados]);
 
-  const chipClass = (ativo: boolean) =>
-    `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${
-      ativo
-        ? "border-brand-action bg-brand-action text-brand-on-dark"
-        : "border-gray-300 bg-surface-card text-ink-muted hover:bg-surface-subtle hover:text-ink"
-    }`;
-
   return (
     <section aria-label="Templates cadastrados" className="rounded-lg border border-gray-200 bg-surface-card">
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 px-5 py-4">
         <div className="min-w-[16rem] flex-[1_1_20rem]">
           <input
             type="search"
             value={busca}
             onChange={(e) => onBuscaChange(e.target.value)}
-            placeholder="Buscar por nome — ignora acento e maiúscula"
+            placeholder="Buscar template"
             aria-label="Buscar template"
             className={fieldClass}
           />
@@ -140,8 +135,8 @@ export function TemplateList({
         </div>
         <div className="w-60">
           <select value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemTemplates)} className={fieldClass} aria-label="Ordenar templates">
-            <option value="nome">Ordem: nome (A a Z)</option>
-            <option value="atualizacao">Ordem: atualizados por último</option>
+            <option value="nome">Nome (A a Z)</option>
+            <option value="atualizacao">Atualizados por último</option>
           </select>
         </div>
         {(busca || filtroTipo || filtroPT) && (
@@ -172,8 +167,8 @@ export function TemplateList({
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-surface-subtle px-4 py-2">
-          <span className="text-sm font-semibold text-ink" aria-live="polite">
+        <div className="brand-dark page-band flex flex-wrap items-center justify-between gap-2 bg-band px-5 py-2.5">
+          <span className="text-sm font-semibold text-brand-on-dark" aria-live="polite">
             {selected.size} selecionado{selected.size > 1 ? "s" : ""}
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -195,7 +190,7 @@ export function TemplateList({
 
       {templates.length > 0 && (
         <div
-          className={`${TEMPLATE_GRID} border-y border-gray-200 bg-surface-subtle px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted`}
+          className={`${TEMPLATE_GRID} ${tableHeadClass}`}
         >
           <label className="-m-3 flex cursor-pointer p-3">
             <input
@@ -222,13 +217,11 @@ export function TemplateList({
       )}
 
       {templates.length === 0 && (
-        <p className="border-t border-gray-200 px-4 py-6 text-sm text-ink-muted">
-          Nenhum template cadastrado. Use <strong>+ Importar templates</strong> para começar.
-        </p>
+        <p className="border-t border-gray-200 px-5 py-10 text-center text-sm text-ink-muted">Nenhum template cadastrado.</p>
       )}
 
       {templates.length > 0 && templatesFiltrados.length === 0 && (
-        <p className="px-4 py-6 text-center text-sm text-ink-muted">Nenhum template encontrado com os filtros aplicados.</p>
+        <p className="px-5 py-10 text-center text-sm text-ink-muted">Nenhum template encontrado.</p>
       )}
 
       <ul className="divide-y divide-gray-200">

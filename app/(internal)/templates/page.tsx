@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Braces, Upload } from "lucide-react";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Drawer } from "@/components/ui/Drawer";
 import { Feedback } from "@/components/ui/Status";
-import { PageHeader } from "@/components/ui/Surface";
+import { PageHeader, StatCard } from "@/components/ui/Surface";
 import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/DocumentPreviewModal";
 import {
   atualizarTemplate,
@@ -350,10 +351,9 @@ export default function Templates() {
     <div className="mx-auto max-w-[80rem]">
       <PageHeader
         title="Templates"
-        description={`${templates.length} no acervo · ${ativos} ativos. Só os ativos aparecem na hora de gerar.`}
         actions={
           <>
-            <Button variant="quiet" onClick={() => setBibliotecaAberta(true)}>
+            <Button variant="secondary" icon={<Braces aria-hidden="true" />} onClick={() => setBibliotecaAberta(true)}>
               Biblioteca de variáveis
             </Button>
             <ActionMenu
@@ -369,10 +369,20 @@ export default function Templates() {
                 },
               ]}
             />
-            <Button onClick={() => setImportAberto(true)}>+ Importar templates</Button>
+            <Button icon={<Upload aria-hidden="true" />} onClick={() => setImportAberto(true)}>
+              Importar templates
+            </Button>
           </>
         }
       />
+
+      {templates.length > 0 && (
+        <div className="mb-6 flex gap-4">
+          <StatCard label="No acervo" value={templates.length} />
+          <StatCard label="Ativos" value={ativos} />
+          <StatCard label="Inativos" value={templates.length - ativos} />
+        </div>
+      )}
 
       <div aria-live="polite">
         {importMsg && !importAberto && (
@@ -439,7 +449,6 @@ export default function Templates() {
       <Drawer
         aberto={importAberto}
         titulo="Importar templates"
-        descricao="O nome do template vem do nome do arquivo."
         onClose={() => setImportAberto(false)}
       >
         <div aria-live="polite">
@@ -458,7 +467,7 @@ export default function Templates() {
           importing={importing}
           importResults={importResults}
         />
-        <details className="mt-6 rounded-md border border-gray-200">
+        <details className="mt-6 rounded-lg border border-gray-200">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink">
             Adicionar um template escolhendo tipo e cabeçalho
           </summary>
@@ -480,7 +489,6 @@ export default function Templates() {
       <Drawer
         aberto={bibliotecaAberta}
         titulo="Biblioteca de variáveis"
-        descricao="Tags disponíveis para qualquer template. Copie e cole no DOCX onde o preenchimento deve aparecer."
         largura="lg"
         onClose={() => setBibliotecaAberta(false)}
       >

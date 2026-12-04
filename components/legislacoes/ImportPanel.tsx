@@ -1,7 +1,7 @@
 "use client";
 
 import { Feedback } from "@/components/ui/Status";
-import { fieldClass } from "@/components/ui/Field";
+import { fieldClass, fileInputClass } from "@/components/ui/Field";
 import { buttonClass } from "@/components/ui/Button";
 import { ESTADOS_BR, type ReferenciaImportada } from "@/components/legislacoes/constants";
 
@@ -53,7 +53,7 @@ export function ImportPanel({
             accept=".docx"
             onChange={(e) => onFileChange(e.target.files?.[0] || null)}
             disabled={importando}
-            className="block w-full rounded-lg border border-dashed border-gray-300 bg-surface-subtle p-2 text-sm text-ink-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-action file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-on-dark hover:file:bg-brand-navy disabled:opacity-50"
+            className={fileInputClass}
           />
         </div>
         <div>

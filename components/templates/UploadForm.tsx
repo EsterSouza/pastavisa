@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { fieldClass } from "@/components/ui/Field";
+import { fieldClass, fileInputClass } from "@/components/ui/Field";
 import { Feedback } from "@/components/ui/Status";
 import { PADROES, PADROES_LABEL, PROCESSING_TYPES, TIPOS } from "@/components/templates/constants";
 
@@ -97,7 +97,7 @@ export function UploadForm({ form, onFormChange, onFileChange, onSubmit, uploadi
             type="file"
             accept=".docx"
             onChange={(e) => onFileChange(e.target.files?.[0] || null)}
-            className="block w-full text-sm text-ink-muted file:mr-2 file:min-h-10 file:rounded-md file:border file:border-gray-300 file:bg-surface-card file:px-3 file:font-semibold file:text-ink"
+            className={fileInputClass}
           />
         </div>
       </div>

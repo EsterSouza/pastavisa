@@ -6,6 +6,10 @@ import { useId, type ReactNode } from "react";
 export const fieldClass =
   "w-full rounded-lg border border-gray-300 bg-surface-card px-3.5 py-2 text-sm text-ink shadow-sm placeholder:text-ink-subtle hover:border-gray-400 focus:border-[rgb(var(--color-focus-ring))] focus:outline-none focus:ring-4 focus:ring-[rgb(var(--color-focus-ring)/0.18)] disabled:cursor-not-allowed disabled:bg-surface-subtle";
 
+/** Campo de arquivo: área tracejada com o botão "Escolher arquivo" em azul sólido. */
+export const fileInputClass =
+  "block w-full cursor-pointer rounded-lg border border-dashed border-gray-300 bg-surface-subtle p-2 text-sm text-ink-muted file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-action file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-on-dark hover:border-[rgb(var(--color-focus-ring))] hover:file:bg-brand-navy disabled:cursor-not-allowed disabled:opacity-50";
+
 interface FieldShellProps {
   id: string;
   label: string;

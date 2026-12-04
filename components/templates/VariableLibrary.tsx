@@ -1,6 +1,8 @@
 "use client";
 
 import { fieldClass } from "@/components/ui/Field";
+import { Check, Copy } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
 import {
   TEMPLATE_SPECIAL_SYNTAX,
   TEMPLATE_VARIABLE_CATEGORIES,
@@ -39,7 +41,8 @@ export function VariableCard({
           <code className="text-xs font-semibold text-ink">{variable.tag}</code>
           {variable.legacy && <span className="ml-2 text-[10px] text-status-warning">legado</span>}
         </div>
-        <button type="button" onClick={() => onCopyTag(variable.tag)} className="shrink-0 text-xs text-brand-accent hover:underline">
+        <button type="button" onClick={() => onCopyTag(variable.tag)} className={buttonClass("secondary", "shrink-0", "sm")}>
+          {copiedTag === variable.tag ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           {copiedTag === variable.tag ? "Copiado" : "Copiar"}
         </button>
       </div>
@@ -105,7 +108,8 @@ export function VariableLibrary({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-ink">{syntax.label}</span>
                 <code className="rounded border border-gray-200 bg-surface-card px-2 py-1 text-xs text-ink">{syntax.syntax}</code>
-                <button type="button" onClick={() => onCopyTag(syntax.syntax)} className="text-xs text-brand-accent hover:underline">
+                <button type="button" onClick={() => onCopyTag(syntax.syntax)} className={buttonClass("secondary", "shrink-0", "sm")}>
+                  {copiedTag === syntax.syntax ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
                   {copiedTag === syntax.syntax ? "Copiado" : "Copiar"}
                 </button>
               </div>
@@ -125,9 +129,6 @@ export function VariableLibrary({
       <div className="flex items-start justify-between gap-4 px-5 py-4">
         <div>
           <h2 className="font-display text-base text-ink">Biblioteca de variáveis</h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Tags disponíveis para qualquer template. Copie e cole no DOCX onde o preenchimento deve aparecer.
-          </p>
         </div>
         <button type="button" onClick={onToggle} className="shrink-0 text-sm text-brand-accent hover:underline">
           {open ? "Ocultar" : "Abrir biblioteca"}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
-import { fieldClass, SelectField, TextField } from "@/components/ui/Field";
+import { fieldClass, SelectField, TextField, fileInputClass } from "@/components/ui/Field";
 import { Feedback } from "@/components/ui/Status";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import {
@@ -287,7 +287,7 @@ function PrepararEmail({
                 accept=".pdf,application/pdf"
                 disabled={enviando || !!enviadoAgora}
                 onChange={(e) => setAnexo(e.target.files?.[0] || null)}
-                className="block w-full text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-surface-subtle file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-accent"
+                className={fileInputClass}
               />
               <p className="mt-1 text-sm text-ink-muted">
                 {anexo

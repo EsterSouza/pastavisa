@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { buttonClass } from "@/components/ui/Button";
+import { ModalHeader } from "@/components/ui/ModalHeader";
 import { Feedback } from "@/components/ui/Status";
 import { useDialogKeyboard } from "@/components/ui/useDialogKeyboard";
 
@@ -35,19 +35,9 @@ export function DocumentPreviewModal({ preview, onClose }: DocumentPreviewModalP
         role="dialog"
         aria-modal="true"
         aria-labelledby="preview-titulo"
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-gray-200 bg-surface-card shadow-lg"
+        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-surface-card shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
-          <div className="min-w-0">
-            <h2 id="preview-titulo" className="font-display text-lg text-ink">
-              Visualizar documento
-            </h2>
-            <p className="mt-0.5 break-words text-sm text-ink-muted">{preview.title}</p>
-          </div>
-          <button ref={fecharRef} type="button" onClick={onClose} className={buttonClass("secondary")}>
-            Fechar
-          </button>
-        </div>
+        <ModalHeader id="preview-titulo" titulo="Visualizar documento" subtitulo={preview.title} onClose={onClose} fecharRef={fecharRef} />
 
         <div className="min-h-0 flex-1 overflow-auto bg-surface-subtle p-4 sm:p-6">
           <div className="mx-auto min-h-[70vh] max-w-[860px] rounded-md bg-surface-paper px-6 py-8 shadow-sm sm:px-8 sm:py-10">

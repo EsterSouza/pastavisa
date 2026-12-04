@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type FormEvent } from "react";
+import { ModalHeader } from "@/components/ui/ModalHeader";
 import { buttonClass } from "@/components/ui/Button";
 import { fieldClass } from "@/components/ui/Field";
 import { Feedback } from "@/components/ui/Status";
@@ -23,23 +24,16 @@ export function EditModal({ editando, onChange, onSubmit, onClose, saving, error
   useDialogKeyboard(true, onClose, dialogRef, ufRef);
 
   return (
-    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/45 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <form
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="editar-legislacao-titulo"
         onSubmit={onSubmit}
-        className="w-full max-w-2xl space-y-4 rounded-lg border border-gray-200 bg-surface-card p-6 shadow-lg"
+        className="w-full max-w-2xl space-y-4 overflow-hidden rounded-xl bg-surface-card p-6 shadow-2xl"
       >
-        <div className="mb-1 flex items-center justify-between">
-          <h2 id="editar-legislacao-titulo" className="font-display text-lg text-ink">
-            Editar legislação
-          </h2>
-          <button type="button" onClick={onClose} className="text-xl leading-none text-ink-subtle hover:text-ink">
-            ✕
-          </button>
-        </div>
+        <ModalHeader id="editar-legislacao-titulo" titulo="Editar legislação" onClose={onClose} className="-mx-6 -mt-6 mb-2" />
 
         <div className="grid grid-cols-3 gap-4">
           <div>

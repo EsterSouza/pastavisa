@@ -1,6 +1,9 @@
 "use client";
 
 import { ActionMenu } from "@/components/ui/ActionMenu";
+import { Eye } from "lucide-react";
+import { IconButton } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Switch";
 import type { Tone } from "@/components/ui/Status";
 import { getPtInfo, PADROES_LABEL, PROCESSING_TYPES, type Template } from "@/components/templates/constants";
 
@@ -60,7 +63,7 @@ export function TemplateListItem({
   const recente = Date.now() - new Date(ultima).getTime() < 7 * 24 * 60 * 60 * 1000;
 
   return (
-    <li className={`${TEMPLATE_GRID} px-4 py-2.5 ${selected ? "bg-surface-subtle" : "hover:bg-surface-subtle"}`}>
+    <li className={`${TEMPLATE_GRID} px-5 py-3 ${selected ? "bg-surface-subtle" : "hover:bg-surface-subtle"}`}>
       <label className="-m-3 flex cursor-pointer p-3">
         <input
           type="checkbox"
@@ -83,7 +86,6 @@ export function TemplateListItem({
         <p className="text-sm text-ink-muted">
           Cabeçalho {t.padraoHeader} ({PADROES_LABEL[t.padraoHeader] || "—"}) · {atualizado ? "atualizado" : "criado"} em{" "}
           {new Date(ultima).toLocaleDateString("pt-BR")}
-          {!t.ativo && " · inativo, não aparece na geração"}
         </p>
       </div>
 
@@ -97,7 +99,7 @@ export function TemplateListItem({
         value={t.processingType}
         onChange={(e) => onUpdateProcessingType(t.id, e.target.value)}
         aria-label={`Processamento de ${t.nome}`}
-        className={`min-h-9 w-full cursor-pointer rounded-md border px-2 text-sm font-semibold ${TONE_SELECT_CLASS[ptInfo.tone]}`}
+        className={`min-h-9 w-full cursor-pointer rounded-lg border px-3 text-sm font-semibold ${TONE_SELECT_CLASS[ptInfo.tone]}`}
       >
         {PROCESSING_TYPES.map((p) => (
           <option key={p.value} value={p.value}>
@@ -107,40 +109,16 @@ export function TemplateListItem({
       </select>
 
       <div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={t.ativo}
-          aria-label={`Ativo: ${t.nome}`}
-          onClick={() => onToggleAtivo(t.id, t.ativo)}
-          className="group inline-flex items-center rounded-md px-1 focus-visible:outline-none"
-        >
-          {/* O botão mantém a área de clique de 44px do globals.css; a pílula é só o desenho. */}
-          <span
-            aria-hidden="true"
-            className={`inline-flex h-6 w-11 items-center rounded-full border-[1.5px] transition-colors group-focus-visible:ring-2 group-focus-visible:ring-brand-focus group-focus-visible:ring-offset-2 ${
-              t.ativo ? "border-status-success bg-status-success" : "border-gray-400 bg-surface-subtle"
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 rounded-full bg-surface-card shadow transition-transform ${
-                t.ativo ? "translate-x-[1.3rem]" : "translate-x-[0.2rem]"
-              }`}
-            />
-          </span>
-        </button>
+        <Switch checked={t.ativo} onChange={() => onToggleAtivo(t.id, t.ativo)} label={`Ativo: ${t.nome}`} />
       </div>
 
       <div className="flex items-center justify-end gap-1">
-        <button
-          type="button"
+        <IconButton
+          label={`Visualizar ${t.nome}`}
+          icon={<Eye aria-hidden="true" />}
           onClick={() => onVisualizar(t)}
           disabled={loadingPreview}
-          aria-label={`Visualizar ${t.nome}`}
-          className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-brand-accent underline-offset-4 hover:underline disabled:text-ink-subtle"
-        >
-          {loadingPreview ? "Abrindo..." : "Visualizar"}
-        </button>
+        />
         <ActionMenu
           label={`Mais ações de ${t.nome}`}
           items={[

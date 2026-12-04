@@ -1,6 +1,9 @@
 "use client";
 
 import { useRef } from "react";
+import { RotateCcw } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
+import { ModalHeader } from "@/components/ui/ModalHeader";
 import { useDialogKeyboard } from "@/components/ui/useDialogKeyboard";
 import { getPtInfo, type Template, type TemplateVersion } from "@/components/templates/constants";
 
@@ -19,25 +22,15 @@ export function VersionsModal({ template, versoes, onRestaurar, onClose, restori
   useDialogKeyboard(true, onClose, dialogRef, fecharRef);
 
   return (
-    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/45 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="versoes-titulo"
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-gray-200 bg-surface-card p-6 shadow-lg"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-surface-card p-6 shadow-2xl"
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2 id="versoes-titulo" className="font-display text-lg text-ink">
-              Versões do template
-            </h2>
-            <p className="mt-0.5 text-sm text-ink-muted">{template.nome}</p>
-          </div>
-          <button ref={fecharRef} onClick={onClose} className="text-xl leading-none text-ink-subtle hover:text-ink">
-            ✕
-          </button>
-        </div>
+        <ModalHeader id="versoes-titulo" titulo="Versões do template" subtitulo={template.nome} onClose={onClose} fecharRef={fecharRef} className="-mx-6 -mt-6 mb-4" />
         {versoes.length === 0 ? (
           <p className="rounded-lg border border-gray-200 bg-surface-subtle px-4 py-3 text-sm text-ink-muted">
             Ainda não há versões anteriores para este template. A partir de agora, edições e importações guardam histórico automaticamente.
@@ -57,8 +50,9 @@ export function VersionsModal({ template, versoes, onRestaurar, onClose, restori
                   type="button"
                   onClick={() => onRestaurar(template.id, versao.id)}
                   disabled={restoringVersion === versao.id}
-                  className="shrink-0 rounded-lg border border-brand-focus px-3 py-1.5 text-xs text-brand-accent hover:bg-surface-subtle disabled:opacity-50"
+                  className={buttonClass("secondary", "shrink-0", "sm")}
                 >
+                  <RotateCcw aria-hidden="true" />
                   {restoringVersion === versao.id ? "Restaurando..." : "Restaurar"}
                 </button>
               </div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { Copy } from "lucide-react";
+import { ModalHeader } from "@/components/ui/ModalHeader";
 import { buttonClass } from "@/components/ui/Button";
 import { useDialogKeyboard } from "@/components/ui/useDialogKeyboard";
 import { findTemplateVariable } from "@/lib/template-variables";
@@ -22,25 +24,15 @@ export function VariablesReportModal({ nome, report, onClose, copiedTag, onCopyT
   useDialogKeyboard(true, onClose, dialogRef, fecharRef);
 
   return (
-    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/45 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="diagnostico-titulo"
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg border border-gray-200 bg-surface-card p-6 shadow-lg"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-surface-card p-6 shadow-2xl"
       >
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 id="diagnostico-titulo" className="font-display text-lg text-ink">
-              Diagnóstico do template
-            </h2>
-            <p className="mt-0.5 max-w-xs truncate text-sm text-ink-muted">{nome}</p>
-          </div>
-          <button ref={fecharRef} onClick={onClose} className="text-xl leading-none text-ink-subtle hover:text-ink">
-            ✕
-          </button>
-        </div>
+        <ModalHeader id="diagnostico-titulo" titulo="Diagnóstico do template" subtitulo={nome} onClose={onClose} fecharRef={fecharRef} className="-mx-6 -mt-6 mb-4" />
         <div
           className={`mb-4 rounded-lg border px-4 py-3 text-sm ${
             report.valid ? "border-status-success bg-status-success-soft text-status-success" : "border-status-danger bg-status-danger-soft text-status-danger"
@@ -87,7 +79,8 @@ export function VariablesReportModal({ nome, report, onClose, copiedTag, onCopyT
                         <code className="text-xs font-semibold text-status-danger">{`{${key}}`}</code>
                         <p className="mt-1 text-xs text-status-danger">Esta tag não existe no preenchimento atual.</p>
                       </div>
-                      <button type="button" onClick={() => onCopyTag(`{${key}}`)} className="text-xs text-brand-accent hover:underline">
+                      <button type="button" onClick={() => onCopyTag(`{${key}}`)} className={buttonClass("secondary", "shrink-0", "sm")}>
+                        <Copy aria-hidden="true" />
                         Copiar
                       </button>
                     </div>
@@ -115,12 +108,6 @@ export function VariablesReportModal({ nome, report, onClose, copiedTag, onCopyT
                   {`{#${condition.key}}...{/${condition.key}}`}
                 </code>
               ))}
-            </div>
-            <div className="rounded-lg border border-gray-200 bg-surface-subtle p-3">
-              <p className="text-xs font-medium text-ink">Como adicionar outra variável</p>
-              <p className="mt-1 text-xs text-ink-muted">
-                Use a Biblioteca de variáveis acima para copiar a tag exata e inserir no DOCX. Depois reabra este diagnóstico para conferir.
-              </p>
             </div>
           </section>
         </div>

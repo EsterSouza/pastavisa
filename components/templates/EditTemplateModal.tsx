@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type FormEvent } from "react";
+import { ModalHeader } from "@/components/ui/ModalHeader";
 import { buttonClass } from "@/components/ui/Button";
 import { fieldClass } from "@/components/ui/Field";
 import { useDialogKeyboard } from "@/components/ui/useDialogKeyboard";
@@ -31,23 +32,16 @@ export function EditTemplateModal({ editando, onChange, onSubmit, onClose, savin
   useDialogKeyboard(true, onClose, dialogRef, nomeRef);
 
   return (
-    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/45 p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <form
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="editar-template-titulo"
         onSubmit={onSubmit}
-        className="w-full max-w-3xl space-y-4 rounded-lg border border-gray-200 bg-surface-card p-6 shadow-lg"
+        className="w-full max-w-3xl space-y-4 overflow-hidden rounded-xl bg-surface-card p-6 shadow-2xl"
       >
-        <div className="flex items-center justify-between">
-          <h2 id="editar-template-titulo" className="font-display text-lg text-ink">
-            Editar metadados
-          </h2>
-          <button type="button" onClick={onClose} className="text-xl leading-none text-ink-subtle hover:text-ink">
-            ✕
-          </button>
-        </div>
+        <ModalHeader id="editar-template-titulo" titulo="Editar metadados" onClose={onClose} className="-mx-6 -mt-6 mb-2" />
         <div>
           <label htmlFor="editar-nome" className="mb-1 block text-sm font-semibold text-ink">
             Nome
@@ -106,11 +100,8 @@ export function EditTemplateModal({ editando, onChange, onSubmit, onClose, savin
               </option>
             ))}
           </select>
-          <p className="mt-1 text-sm text-ink-muted">
-            Isso controla se o template apenas substitui variáveis ou usa IA leve/moderada/avançada nos blocos [AI_ADAPT_START].
-          </p>
         </div>
-        <div className="grid gap-4 rounded-lg border border-gray-200 bg-surface-subtle p-4 md:grid-cols-2">
+        <div className="rounded-lg border border-gray-200 bg-surface-subtle p-4">
           <div>
             <p className="text-xs font-semibold text-ink">Variáveis mais usadas</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -119,19 +110,12 @@ export function EditTemplateModal({ editando, onChange, onSubmit, onClose, savin
                   key={tag}
                   type="button"
                   onClick={() => onCopyTag(tag)}
-                  className="rounded border border-gray-200 bg-surface-card px-2 py-1 text-[11px] text-ink hover:bg-surface-subtle"
+                  className="rounded-md border border-gray-300 bg-surface-card px-2.5 py-1 font-mono text-xs text-ink hover:border-[rgb(var(--color-focus-ring))] hover:text-brand-accent active:scale-95"
                 >
                   {copiedTag === tag ? "Copiado" : tag}
                 </button>
               ))}
             </div>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-ink">Como usar instruções</p>
-            <p className="mt-2 text-xs text-ink-muted">
-              No DOCX, coloque dados fixos com {"{variavel}"} e trechos adaptáveis entre [AI_ADAPT_START] e [AI_ADAPT_END]. Use Validar
-              depois de salvar para conferir tags quebradas.
-            </p>
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-1">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { BulkImportResult } from "@/components/templates/constants";
 
@@ -39,15 +40,14 @@ export function BulkImportPanel({ bulkFiles, onFilesChange, onImport, importing,
           if (importing) return;
           onFilesChange(Array.from(e.dataTransfer.files).filter((f) => /\.docx$/i.test(f.name)));
         }}
-        className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border-2 border-dashed px-4 py-6 text-center focus-within:ring-2 focus-within:ring-brand-focus hover:bg-surface-subtle ${
-          arrastando ? "border-brand-accent bg-surface-subtle" : "border-gray-400"
+        className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-10 text-center focus-within:ring-2 focus-within:ring-brand-focus hover:border-[rgb(var(--color-focus-ring))] hover:bg-surface-subtle ${
+          arrastando ? "border-[rgb(var(--color-focus-ring))] bg-surface-subtle" : "border-gray-300"
         } ${importing ? "pointer-events-none opacity-60" : ""}`}
       >
-        <span className="font-semibold text-ink">Arraste os arquivos .docx para cá ou clique para escolher</span>
-        <span className="text-sm text-ink-muted">
-          Pode mandar vários. Se o arquivo já existir no acervo, o template é atualizado (nome revisado mantido) e a
-          versão anterior fica no histórico.
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-action text-brand-on-dark shadow-md shadow-brand-action/30">
+          <Upload aria-hidden="true" className="h-6 w-6" />
         </span>
+        <span className="font-semibold text-ink">Arraste os .docx ou clique para escolher</span>
         <input
           id="importar-docx"
           type="file"
@@ -71,11 +71,11 @@ export function BulkImportPanel({ bulkFiles, onFilesChange, onImport, importing,
           ? "Importando..."
           : bulkFiles.length > 0
           ? `Importar ou atualizar ${bulkFiles.length} template${bulkFiles.length > 1 ? "s" : ""}`
-          : "Escolha os arquivos primeiro"}
+          : "Importar"}
       </Button>
 
       {importResults.length > 0 && (
-        <div className="overflow-hidden rounded-md border border-gray-200">
+        <div className="overflow-hidden rounded-lg border border-gray-200">
           <div className="grid grid-cols-[1fr_auto_auto] gap-3 bg-surface-subtle px-3 py-2 text-xs font-bold uppercase tracking-wide text-ink-muted">
             <span>Template</span>
             <span>Resultado</span>

@@ -70,7 +70,7 @@ function escolherNoMenu(nomeTemplate: string, acao: string) {
 
 /** A importação e o formulário manual moram no painel "Importar templates". */
 function abrirImportacao() {
-  fireEvent.click(screen.getByRole("button", { name: "+ Importar templates" }));
+  fireEvent.click(screen.getByRole("button", { name: "Importar templates" }));
   return screen.getByRole("dialog", { name: "Importar templates" });
 }
 
@@ -149,7 +149,7 @@ describe("página de templates", () => {
     const painel = abrirImportacao();
     const tipo = { type: "application/vnd.openxmlformats" };
     const arquivos = [new File(["conteudo"], "POP Novo.docx", tipo), new File(["x"], "POP Quebrado.docx", tipo)];
-    fireEvent.change(within(painel).getByLabelText(/Arraste os arquivos \.docx/), { target: { files: arquivos } });
+    fireEvent.change(within(painel).getByLabelText(/Arraste os \.docx/), { target: { files: arquivos } });
     fireEvent.click(within(painel).getByRole("button", { name: "Importar ou atualizar 2 templates" }));
 
     expect(await within(painel).findByText(/1 novo\(s\), 0 atualizado\(s\), 1 com erro/)).toBeInTheDocument();
