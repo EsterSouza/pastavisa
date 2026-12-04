@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import { StatusBadge } from "@/components/ui/Status";
@@ -68,10 +69,9 @@ export function ConferenciaEntrega() {
     <Card className="mb-6">
       <CardHeader
         title="Conferência da entrega"
-        description="Arquivo com o mesmo conteúdo de outro e documentos que sobram ou faltam em relação ao Guia de Utilização. Escolha a pasta “Pasta Sanitária Digital” da cliente; os arquivos são lidos aqui e não saem do computador."
         meta={resultado ? `${resultado.total} arquivos, ${problemas} ${problemas === 1 ? "ponto" : "pontos"} a ver` : undefined}
         actions={
-          <Button variant="secondary" disabled={Boolean(lendo)} onClick={() => entrada.current?.click()}>
+          <Button variant="secondary" size="sm" icon={<FolderOpen aria-hidden="true" />} disabled={Boolean(lendo)} onClick={() => entrada.current?.click()}>
             {resultado ? "Conferir de novo" : "Escolher a pasta"}
           </Button>
         }
@@ -84,17 +84,17 @@ export function ConferenciaEntrega() {
         {...{ webkitdirectory: "" }}
         onChange={(e) => void conferir(e.target.files)}
       />
-      <div className="px-4 pb-4 sm:px-5">
+      <div className="px-4 py-4 empty:hidden sm:px-5">
         {lendo && <p className="text-sm text-ink-muted" role="status">{lendo}</p>}
         {erro && <p className="text-sm text-status-danger">{erro}</p>}
-        {resultado && problemas === 0 && <p className="text-sm text-ink-muted">Tudo bate com o Guia e nenhum arquivo repete o conteúdo de outro.</p>}
+        {resultado && problemas === 0 && <p className="text-sm font-semibold text-status-success">Tudo bate com o Guia.</p>}
 
         {resultado && resultado.duplicados.length > 0 && (
           <section className="mt-2">
             <h3 className="text-sm font-semibold text-ink">Mesmo conteúdo com nomes diferentes</h3>
             <ul className="mt-1 space-y-2">
               {resultado.duplicados.map((grupo) => (
-                <li key={grupo[0].assinatura} className="rounded border border-gray-200 p-2 text-sm">
+                <li key={grupo[0].assinatura} className="rounded-lg bg-surface-subtle p-3 text-sm">
                   <StatusBadge tone="erro">Sobrescrito?</StatusBadge>
                   <ul className="mt-1">
                     {grupo.map((a) => (

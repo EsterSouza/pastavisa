@@ -5,8 +5,9 @@ import { useParams } from "next/navigation";
 import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/DocumentPreviewModal";
 import { ConferenciaEntrega } from "@/components/pasta/ConferenciaEntrega";
 import { PastaHeader, usePastaCabecalho } from "@/components/pasta/PastaHeader";
-import { Button } from "@/components/ui/Button";
-import { Card, CardHeader } from "@/components/ui/Surface";
+import { ChevronRight, Eye, RefreshCw } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/Button";
+import { Card, CardHeader, StatCard } from "@/components/ui/Surface";
 import { Feedback, StatusBadge, type Tone } from "@/components/ui/Status";
 import type { AlertaVarredura, TipoAlerta } from "@/lib/revisao/varredura";
 
@@ -80,13 +81,20 @@ export default function VarreduraPasta() {
         </Feedback>
       )}
 
+      {documentos && documentos.length > 0 && (
+        <div className="mb-6 flex gap-4">
+          <StatCard label="Documentos" value={documentos.length} />
+          <StatCard label="Com alerta" value={comAlerta.length} tone={comAlerta.length > 0 ? "atencao" : "neutro"} />
+          <StatCard label="Sem alerta" value={limpos.length} tone={limpos.length > 0 ? "sucesso" : "neutro"} />
+        </div>
+      )}
+
       <Card className="mb-6">
         <CardHeader
           title="Varredura sem IA"
-          description="Arquivo íntegro, variável que sobrou, travessão, norma fora do cadastro e termos que costumam vir do template genérico."
           meta={documentos ? `${comAlerta.length} de ${documentos.length} com alerta` : undefined}
           actions={
-            <Button variant="secondary" disabled={varrendo} onClick={() => void varrer()}>
+            <Button variant="secondary" size="sm" icon={<RefreshCw aria-hidden="true" />} disabled={varrendo} onClick={() => void varrer()}>
               {varrendo ? "Varrendo..." : "Varrer de novo"}
             </Button>
           }
@@ -100,8 +108,9 @@ export default function VarreduraPasta() {
           <ul className="divide-y divide-gray-200">
             {comAlerta.map((doc) => (
               <li key={doc.id} className="px-4 py-2 sm:px-5">
-                <details>
-                  <summary className="flex cursor-pointer flex-wrap items-center gap-3">
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 [&::-webkit-details-marker]:hidden">
+                    <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-90" />
                     <span className="flex-1 break-words text-sm font-semibold text-ink">{doc.nomeArquivo}</span>
                     <span className="flex gap-1">
                       {(Object.keys(TIPO) as TipoAlerta[])
@@ -112,17 +121,16 @@ export default function VarreduraPasta() {
                           </StatusBadge>
                         ))}
                     </span>
-                    <Button
-                      variant="quiet"
+                    <IconButton
+                      label={`Visualizar ${doc.nomeArquivo}`}
+                      icon={<Eye aria-hidden="true" />}
                       onClick={(e) => {
                         e.preventDefault();
                         void visualizar(doc.id, doc.nomeArquivo);
                       }}
-                    >
-                      Visualizar
-                    </Button>
+                    />
                   </summary>
-                  <ul className="mt-2 space-y-1 pb-2">
+                  <ul className="ml-7 mt-2 space-y-1.5 pb-2">
                     {doc.alertas.map((alerta, i) => (
                       <li key={i} className="flex flex-wrap items-start gap-2 text-sm">
                         <StatusBadge tone={TIPO[alerta.tipo].tone}>{TIPO[alerta.tipo].rotulo}</StatusBadge>
@@ -137,8 +145,9 @@ export default function VarreduraPasta() {
           </ul>
         )}
         {limpos.length > 0 && (
-          <details className="border-t border-gray-200">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink sm:px-5">
+          <details className="group border-t border-gray-200">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-semibold text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-90" />
               Sem alertas ({limpos.length})
             </summary>
             <ul className="divide-y divide-gray-200 border-t border-gray-200">
