@@ -17,7 +17,7 @@ interface CardHeaderProps {
 export function CardHeader({ title, description, actions, meta }: CardHeaderProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-lg border-b border-gray-200 bg-surface-subtle px-5 py-3">
-      <div className="min-w-0 flex-[1_1_24rem]">
+      <div className="min-w-0 flex-[1_1_auto]">
         <h2 className="font-display text-base text-ink">{title}</h2>
         {description && <p className="mt-0.5 text-sm text-ink-muted">{description}</p>}
       </div>

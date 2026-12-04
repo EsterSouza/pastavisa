@@ -245,6 +245,12 @@ textarea {
   background-color: rgb(var(--color-blue-pale));
 }
 
+.page-band .btn-primary:disabled {
+  background-color: rgb(255 255 255 / 0.14);
+  color: rgb(var(--color-band-muted));
+  box-shadow: none;
+}
+
 .page-band .btn-secondary {
   border-color: rgb(var(--color-band-muted) / 0.6);
   background-color: transparent;

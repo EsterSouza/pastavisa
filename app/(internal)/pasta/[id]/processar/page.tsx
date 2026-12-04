@@ -7,11 +7,13 @@ import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/Do
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { PastaHeader } from "@/components/pasta/PastaHeader";
 import { ActionMenu } from "@/components/ui/ActionMenu";
+import { CheckCheck, ChevronRight, Download, FileSearch, FileUp, Plus, RotateCcw, Scale, Sparkles, WandSparkles, X } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { chipClass } from "@/components/ui/Chip";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Drawer } from "@/components/ui/Drawer";
 import { fieldClass } from "@/components/ui/Field";
-import { Card } from "@/components/ui/Surface";
+import { Card, CardHeader } from "@/components/ui/Surface";
 import {
   DOCUMENTO_STATUS,
   describeErrorOrigin,
@@ -1101,40 +1103,35 @@ export default function ProcessarPasta() {
 
       {regenerarAposEdicao && (
         <Feedback tone="atencao" title="Os dados da pasta mudaram" className="mb-4">
-          Os documentos já gerados foram pré-selecionados para regeração, assim os novos serviços,
-          equipamentos e dados do cliente entram nos arquivos atualizados.
+          Os documentos já gerados estão selecionados para regerar.
         </Feedback>
       )}
 
       {/* Barra de ações fixa: progresso, Gerar e Baixar ZIP ficam visíveis em
           qualquer ponto da rolagem. O fundo cobre o conteúdo que passa por baixo. */}
       <div className="sticky top-0 z-popover -mx-2 mb-5 bg-surface-page px-2 pb-2 pt-3">
-        <Card className="p-4 shadow-md">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div aria-live="polite" className="flex min-w-[18rem] flex-1 items-center gap-3">
-              <StatusBadge tone={barraTone}>{barraStatus}</StatusBadge>
-              <p className="text-sm text-ink">
-                {processing ? (
-                  <>
-                    <strong>{batchDone} de {batchTotal}</strong> documentos do lote · {lotePercent}%
-                  </>
-                ) : (
-                  <>
-                    <strong>{gerados} de {total} gerado(s)</strong>
-                    <span className="text-ink-muted">
-                      {erros ? ` · ${erros} com erro` : ""} · {progress}% da pasta
-                    </span>
-                  </>
-                )}
+        <div className="page-band brand-dark rounded-xl bg-band px-6 py-4 text-brand-on-dark shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div aria-live="polite" className="flex min-w-[18rem] flex-1 items-center gap-4">
+              <p className="flex items-baseline gap-2">
+                <span className="font-display text-4xl leading-none tabular-nums">
+                  {processing ? `${batchDone}/${batchTotal}` : `${gerados}/${total}`}
+                </span>
+                <span className="text-sm text-band-muted">
+                  {processing ? `do lote · ${lotePercent}%` : `gerados · ${progress}%`}
+                  {!processing && erros ? ` · ${erros} com erro` : ""}
+                </span>
               </p>
+              <StatusBadge tone={barraTone}>{barraStatus}</StatusBadge>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {!processing && erros > 0 && (
-                <Button variant="secondary" onClick={regenerarComErro}>
+                <Button variant="secondary" icon={<RotateCcw aria-hidden="true" />} onClick={regenerarComErro}>
                   Regerar {erros} com erro
                 </Button>
               )}
               <Button
+                icon={<Sparkles aria-hidden="true" />}
                 disabled={processing || prontoParaGerar === 0}
                 onClick={() => {
                   void handleGerar();
@@ -1145,10 +1142,12 @@ export default function ProcessarPasta() {
               {download && (
                 processing ? (
                   <span className={`${buttonClass("secondary")} pointer-events-none opacity-50`} aria-disabled="true">
+                    <Download aria-hidden="true" />
                     {download.label}
                   </span>
                 ) : (
                   <a href={download.url} className={buttonClass("secondary")}>
+                    <Download aria-hidden="true" />
                     {download.label}
                   </a>
                 )
@@ -1156,7 +1155,7 @@ export default function ProcessarPasta() {
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-4">
             <ProgressBar
               value={processing ? lotePercent : progress}
               label={processing ? "Progresso do lote" : "Progresso da pasta"}
@@ -1165,29 +1164,29 @@ export default function ProcessarPasta() {
           </div>
 
           {processing && (
-            <dl className="mt-3 grid gap-2 text-sm text-ink-muted sm:grid-cols-3">
+            <dl className="mt-3 grid gap-2 text-sm text-band-muted sm:grid-cols-3">
               <div>
                 <dt className="inline">Documento atual: </dt>
-                <dd className="inline font-semibold text-ink">{currentDocName || "preparando..."}</dd>
+                <dd className="inline font-semibold text-brand-on-dark">{currentDocName || "preparando..."}</dd>
               </div>
               <div>
                 <dt className="inline">Decorrido: </dt>
-                <dd className="inline font-semibold text-ink">{formatDuration(elapsedSeconds)}</dd>
+                <dd className="inline font-semibold text-brand-on-dark">{formatDuration(elapsedSeconds)}</dd>
               </div>
               <div>
                 <dt className="inline">Restante: </dt>
-                <dd className="inline font-semibold text-ink">
+                <dd className="inline font-semibold text-brand-on-dark">
                   {remainingSeconds === null ? "calculando..." : formatDuration(remainingSeconds)}
                 </dd>
               </div>
             </dl>
           )}
-        </Card>
+        </div>
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
         <section aria-label="Documentos" className="min-w-0 rounded-lg border border-gray-200 bg-surface-card">
-          <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-t-lg bg-surface-subtle px-4 py-3">
             <div className="min-w-[14rem] flex-[1_1_16rem]">
               <label className="sr-only" htmlFor="document-search">
                 Buscar documento ou template
@@ -1211,11 +1210,7 @@ export default function ProcessarPasta() {
                     type="button"
                     aria-pressed={ativo}
                     onClick={() => setFiltroDocs(filtro.id)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${
-                      ativo
-                        ? "border-brand-action bg-brand-action text-brand-on-dark"
-                        : "border-gray-300 bg-surface-card text-ink-muted hover:bg-surface-subtle hover:text-ink"
-                    }`}
+                    className={chipClass(ativo)}
                   >
                     {filtro.label}
                     <span className={ativo ? "" : "text-ink-subtle"}>{contagemFiltro[filtro.id]}</span>
@@ -1223,17 +1218,18 @@ export default function ProcessarPasta() {
                 );
               })}
             </div>
-            <Button variant="quiet" disabled={processing || autoFilling} onClick={autoPreencherTemplates}>
+            <Button variant="secondary" icon={<WandSparkles aria-hidden="true" />} disabled={processing || autoFilling} onClick={autoPreencherTemplates}>
               {autoFilling ? "Preenchendo..." : "Auto preencher"}
             </Button>
             <Button
               variant="secondary"
               aria-expanded={adicionarAberto}
               aria-controls="adicionar-documento"
+              icon={adicionarAberto ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
               disabled={processing}
               onClick={() => setAdicionarAberto((v) => !v)}
             >
-              {adicionarAberto ? "Fechar" : "+ Adicionar documento"}
+              {adicionarAberto ? "Fechar" : "Adicionar documento"}
             </Button>
           </div>
 
@@ -1242,16 +1238,11 @@ export default function ProcessarPasta() {
               <label htmlFor="template-add" className="text-sm font-semibold text-ink">
                 Adicionar documento por template
               </label>
-              <p id="template-add-hint" className="text-sm text-ink-muted">
-                Para quando a cliente contratou um serviço depois do Documento em Elaboração e o POP não
-                entrou na lista inicial.
-              </p>
               <input
                 id="template-add"
                 type="search"
                 autoFocus
                 value={templateAddSearch}
-                aria-describedby="template-add-hint"
                 onChange={(e) => setTemplateAddSearch(e.target.value)}
                 disabled={processing || changingDocuments}
                 placeholder="Digite parte do nome do template"
@@ -1264,17 +1255,19 @@ export default function ProcessarPasta() {
                       <Button
                         key={template.id}
                         variant="secondary"
+                        size="sm"
+                        icon={<Plus aria-hidden="true" />}
                         disabled={processing || changingDocuments}
                         onClick={() => {
                           void addDocumentFromTemplate(template);
                         }}
                       >
-                        + {template.nome}
+                        {template.nome}
                       </Button>
                     ))
                   ) : (
                     <p className="text-sm text-ink-muted">
-                      Nenhum template ativo disponível, ou o documento já está na pasta.
+                      Nenhum template disponível.
                     </p>
                   )}
                 </div>
@@ -1326,7 +1319,7 @@ export default function ProcessarPasta() {
 
           {docs.length === 0 && (
             <p className="border-t border-gray-200 px-4 py-6 text-sm text-ink-muted">
-              Nenhum documento nesta pasta. Use <strong>+ Adicionar documento</strong> para incluir o primeiro.
+              Nenhum documento nesta pasta.
             </p>
           )}
 
@@ -1341,9 +1334,7 @@ export default function ProcessarPasta() {
             return (
               <details key={grupoDocs.id} open={grupoDocs.aberto || undefined} className="group border-b border-gray-200 last:border-b-0">
                 <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink hover:bg-surface-subtle [&::-webkit-details-marker]:hidden">
-                  <span aria-hidden="true" className="inline-block w-3 text-ink-muted transition-transform group-open:rotate-90">
-                    ›
-                  </span>
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-90" />
                   {grupoDocs.titulo}
                   <span className="font-normal text-ink-muted">
                     {grupoDocs.docs.length} documento{grupoDocs.docs.length !== 1 ? "s" : ""} · {selecionadosNoBloco} selecionado(s)
@@ -1486,7 +1477,7 @@ export default function ProcessarPasta() {
                             )}
                             {jaGerado && doc.avisoRtNoCorpo && (
                               <p className="text-sm text-status-warning">
-                                Cita o responsável técnico no corpo. Confira antes de entregar.
+                                Cita o responsável técnico no corpo.
                               </p>
                             )}
                           </div>
@@ -1527,7 +1518,9 @@ export default function ProcessarPasta() {
                                         <div className="flex flex-wrap gap-2">
                                           {grupo.id === "equipamento" && (
                                             <Button
-                                              variant="quiet"
+                                              variant="secondary"
+                                              size="sm"
+                                              icon={<Sparkles aria-hidden="true" />}
                                               disabled={processing || !templateAtual}
                                               onClick={() => aplicarSugestaoEquipamentos(doc)}
                                             >
@@ -1535,7 +1528,9 @@ export default function ProcessarPasta() {
                                             </Button>
                                           )}
                                           <Button
-                                            variant="quiet"
+                                            variant="secondary"
+                                            size="sm"
+                                            icon={<X aria-hidden="true" />}
                                             disabled={processing || selecionadosNoGrupo.length === 0}
                                             onClick={() => limparGrupoMateriais(doc.id, grupo.itens)}
                                           >
@@ -1577,20 +1572,19 @@ export default function ProcessarPasta() {
         </section>
 
         <aside aria-label="Conferência da pasta" className="flex flex-col gap-4">
-          <Card className="p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-base text-ink">Legislações</h2>
-              <StatusBadge tone={selectedLeg.length > 0 ? "sucesso" : "atencao"}>
-                {selectedLeg.length} de {legislacoes.length}
-              </StatusBadge>
-            </div>
-            <p className="mt-2 text-sm text-ink-muted">
-              {estadoCliente
-                ? `Federais e de ${estadoCliente}. As associadas entram nas referências de todos os documentos.`
-                : "Preencha a UF nos dados da cliente para carregar as legislações."}
-            </p>
+          <Card>
+            <CardHeader
+              title="Legislações"
+              actions={
+                <StatusBadge tone={selectedLeg.length > 0 ? "sucesso" : "atencao"}>
+                  {selectedLeg.length} de {legislacoes.length}
+                </StatusBadge>
+              }
+            />
+            <div className="p-4">
+            {!estadoCliente && <p className="text-sm text-status-warning">Sem UF nos dados da cliente.</p>}
             {legislacoesAssociadas.length > 0 && (
-              <ul className="mt-3 space-y-1.5 text-sm text-ink">
+              <ul className="space-y-1.5 text-sm text-ink">
                 {legislacoesAssociadas.slice(0, 3).map((leg) => (
                   <li key={leg.id} className="line-clamp-2">
                     {leg.titulo}
@@ -1604,6 +1598,7 @@ export default function ProcessarPasta() {
             )}
             <Button
               variant="secondary"
+              icon={<Scale aria-hidden="true" />}
               className="mt-3 w-full"
               onClick={() => {
                 setAssociadasAoAbrir(selectedLeg);
@@ -1612,11 +1607,12 @@ export default function ProcessarPasta() {
             >
               Revisar legislações
             </Button>
+            </div>
           </Card>
 
-          <Card className="p-4">
-            <h2 className="font-display text-base text-ink">Antes de gerar</h2>
-            <ul className="mt-3 space-y-2 text-sm text-ink">
+          <Card>
+            <CardHeader title="Antes de gerar" />
+            <ul className="space-y-2 p-4 text-sm text-ink">
               {conferencias.map((item, index) => (
                 <li key={index} className="flex gap-2">
                   <ToneMark tone={item.tone} />
@@ -1626,17 +1622,18 @@ export default function ProcessarPasta() {
             </ul>
           </Card>
 
-          <Card className="p-4">
-            <h2 className="font-display text-base text-ink">Custo desta pasta</h2>
+          <Card>
+            <CardHeader title="Custo desta pasta" />
+            <div className="p-4">
             {totalTokens > 0 ? (
               <>
-                <p className="mt-2 text-2xl font-bold text-ink">{custo.brl}</p>
-                <p className="text-sm text-ink-muted">
-                  {custo.usd} · {totalTokens.toLocaleString("pt-BR")} tokens · estimativa por template
+                <p className="font-display text-4xl leading-none tabular-nums text-ink">{custo.brl}</p>
+                <p className="mt-2 text-sm text-ink-muted">
+                  {custo.usd} · {totalTokens.toLocaleString("pt-BR")} tokens
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-ink-muted">Nenhum documento gerado ainda.</p>
+              <p className="text-sm text-ink-muted">Nenhum documento gerado ainda.</p>
             )}
             {!processing && done && batchTotal > 0 && (
               <p className="mt-2 text-sm text-ink-muted">
@@ -1644,6 +1641,7 @@ export default function ProcessarPasta() {
                 {batchTotal} documento{batchTotal !== 1 ? "s" : ""}.
               </p>
             )}
+            </div>
           </Card>
         </aside>
       </div>
@@ -1651,12 +1649,13 @@ export default function ProcessarPasta() {
       <Drawer
         aberto={legislacoesAbertas}
         titulo={`Legislações${estadoCliente ? ` — ${estadoCliente}` : ""}`}
-        descricao={`${selectedLeg.length} de ${legislacoes.length} associadas. A seleção inicial veio do Documento em Elaboração.`}
+        descricao={`${selectedLeg.length} de ${legislacoes.length} associadas`}
         onClose={() => setLegislacoesAbertas(false)}
       >
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
+            icon={<FileSearch aria-hidden="true" />}
             disabled={processing || associandoLegislacoes}
             onClick={() => {
               void associarLegislacoesDoArquivo();
@@ -1665,7 +1664,8 @@ export default function ProcessarPasta() {
             {associandoLegislacoes ? "Reconhecendo..." : "Reconhecer do documento"}
           </Button>
           <Button
-            variant="quiet"
+            variant="secondary"
+            icon={<FileUp aria-hidden="true" />}
             disabled={processing || associandoLegislacoes}
             onClick={() => {
               void buscarReferenciasNovasDoArquivo();
@@ -1674,10 +1674,10 @@ export default function ProcessarPasta() {
             Importar novas
           </Button>
           <span className="flex-1" />
-          <Button variant="quiet" onClick={() => salvarLegislacoes(legislacoes.map((l) => l.id))}>
+          <Button variant="quiet" icon={<CheckCheck aria-hidden="true" />} onClick={() => salvarLegislacoes(legislacoes.map((l) => l.id))}>
             Todas
           </Button>
-          <Button variant="quiet" onClick={() => salvarLegislacoes([])}>
+          <Button variant="quiet" icon={<X aria-hidden="true" />} onClick={() => salvarLegislacoes([])}>
             Nenhuma
           </Button>
         </div>
@@ -1753,8 +1753,7 @@ export default function ProcessarPasta() {
 
         {legislacoes.length === 0 ? (
           <p className="mt-4 text-sm text-ink-muted">
-            Nenhuma legislação carregada para esta UF. Use <strong>Importar novas</strong> para
-            buscar no Documento em Elaboração.
+            Nenhuma legislação para esta UF.
           </p>
         ) : legislacoesVisiveis.length === 0 ? (
           <p className="mt-4 text-sm text-ink-muted">Nenhuma legislação encontrada para essa busca.</p>
@@ -1794,7 +1793,7 @@ export default function ProcessarPasta() {
         <ConfirmDialog
           title="Regerar documentos?"
           confirmLabel="Sim, regerar"
-          description="Os documentos abaixo já foram gerados. O arquivo anterior vira versão anterior e o novo passa a ser o atual."
+          description="O arquivo atual vira versão anterior."
           onCancel={() => setConfirmRegerar([])}
           onConfirm={() => {
             void handleGerar(true);
