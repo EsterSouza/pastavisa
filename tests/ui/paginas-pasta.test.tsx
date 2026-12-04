@@ -52,7 +52,7 @@ describe("card de páginas: data de impressão", () => {
           chamadas.push(init);
           return new Response(JSON.stringify({ contagem: { ...digital, versao: "Digital + Colorida" } }));
         }
-        if (url === "/api/impressoes") return new Response(JSON.stringify({ contagens: [digital] }));
+        if (url === "/api/impressoes") return new Response(JSON.stringify({ contagens: [digital], pastasPorMes: { "2026-11": 6 } }));
         return new Response(JSON.stringify({ contagem: digital }));
       })
     );
@@ -65,6 +65,8 @@ describe("card de páginas: data de impressão", () => {
     fireEvent.change(campo, { target: { value: "Digital + Colorida" } });
     await screen.findByText("R$ 957,00");
     expect(screen.getByText("Impressora")).toBeInTheDocument();
+    expect(screen.getByText(/Kevin dividido por 6 pasta/)).toBeInTheDocument();
+    expect(screen.getByText(/220 folhas, frente e verso/)).toBeInTheDocument();
     expect(JSON.parse(String(chamadas[0]?.body))).toEqual({ versao: "Digital + Colorida" });
   });
 });

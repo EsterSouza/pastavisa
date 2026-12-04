@@ -32,6 +32,41 @@ export function pastaImpressa(versao: string | null | undefined): boolean {
   return /colorid|preto/i.test(versao || "");
 }
 
+/** Ano-mês do calendário em Brasília: o salário do Kevin sai todo dia 1. */
+export function mesDe(data: string | Date): string {
+  return new Date(data).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
+}
+
+/**
+ * Pastas que dividem o Kevin num mês (Ester, 04/12/2026): as cadastradas que estavam
+ * em andamento (criadas até o mês e não entregues antes dele) mais as contadas no mês,
+ * porque a retenção apaga a pasta 30 dias depois da entrega e a contagem fica.
+ * ponytail: mês antigo cuja pasta foi apagada sem contagem fica de fora da divisão.
+ */
+export function pastasNoMes(
+  mes: string,
+  pastas: Array<{ id: string; criadaEm: string | Date; concluidaEm: string | Date | null }>,
+  contagens: Array<{ id: string; pastaId: string | null; contadaEm: string | Date }>
+): number {
+  const ids = new Set<string>();
+  for (const p of pastas) {
+    if (mesDe(p.criadaEm) <= mes && (!p.concluidaEm || mesDe(p.concluidaEm) >= mes)) ids.add(p.id);
+  }
+  for (const c of contagens) if (mesDe(c.contadaEm) === mes) ids.add(c.pastaId || c.id);
+  return ids.size;
+}
+
+/** Folhas de papel: ela imprime sempre frente e verso, e cada PDF começa numa folha nova. */
+export function folhasDa(contagem: { paginas: number; documentos?: string }): number {
+  try {
+    const documentos = JSON.parse(contagem.documentos || "[]") as DocumentoContado[];
+    if (documentos.length) return documentos.reduce((soma, d) => soma + Math.ceil(d.paginas / 2), 0);
+  } catch {
+    // documentos ilegíveis: conta pelo total
+  }
+  return Math.ceil(contagem.paginas / 2);
+}
+
 /**
  * Custos de produção informados pela Ester em 05/11/2026. A IA é estimada pelos
  * tokens do banco em outubro (Sonnet 4.6 na geração + Opus 5.5 no planejamento).
@@ -39,10 +74,12 @@ export function pastaImpressa(versao: string | null | undefined): boolean {
 export const CUSTOS = {
   kevinMes: 400,
   impressoraMes: 245,
-  papelPorPagina: 20 / 500,
+  /** Resma Chamequinho de 500 folhas a R$ 20. */
+  papelPorFolha: 20 / 500,
   pastaCatalogo: 25,
   envio: 30,
-  pix: 2.5,
+  /** Taxa da Cakto no Pix (conta dela, 04/12/2026). Cartão é 4,99% + R$ 2,49: o app ainda não sabe a forma. */
+  pix: 2.49,
   imposto: 0.06,
   iaPorPasta: 19,
 };
@@ -56,25 +93,25 @@ export function precoDaPasta(versao: string | null | undefined): number {
 export type CustoPasta = { preco: number; itens: Array<[string, number]>; custo: number; sobra: number };
 
 /**
- * Custo de uma pasta. O Kevin é dividido por todas as pastas contadas no mês, e a
- * impressora só pelas impressas. ponytail: pasta não contada não entra na divisão,
- * então o rateio só é fiel se toda pasta do mês, digital inclusive, for contada.
+ * Custo de uma pasta. O Kevin é dividido pelas pastas em andamento no mês da
+ * impressão (pastasNoMes); a impressora, pelas impressas do mesmo ciclo da franquia.
  */
 export function custoDaPasta(
-  pasta: { versao: string | null; paginas: number },
-  doMes: Array<{ versao: string | null }>
+  pasta: { versao: string | null; paginas: number; documentos?: string },
+  doCiclo: Array<{ versao: string | null }>,
+  pastasDoMes: number
 ): CustoPasta {
   const preco = precoDaPasta(pasta.versao);
   const itens: Array<[string, number]> = [
     ["Imposto (6%)", preco * CUSTOS.imposto],
     ["Pix (Cakto)", CUSTOS.pix],
-    ["Kevin", CUSTOS.kevinMes / Math.max(doMes.length, 1)],
+    ["Kevin", CUSTOS.kevinMes / Math.max(pastasDoMes, 1)],
     ["IA (estimada)", CUSTOS.iaPorPasta],
   ];
   if (pastaImpressa(pasta.versao)) {
     itens.push(
-      ["Impressora", CUSTOS.impressoraMes / Math.max(doMes.filter((p) => pastaImpressa(p.versao)).length, 1)],
-      ["Papel", pasta.paginas * CUSTOS.papelPorPagina],
+      ["Impressora", CUSTOS.impressoraMes / Math.max(doCiclo.filter((p) => pastaImpressa(p.versao)).length, 1)],
+      ["Papel", folhasDa(pasta) * CUSTOS.papelPorFolha],
       ["Pasta catálogo", CUSTOS.pastaCatalogo],
       ["Envio", CUSTOS.envio]
     );

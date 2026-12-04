@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/Surface";
 import {
   cicloDe,
   custoDaPasta,
+  folhasDa,
+  mesDe,
   nomeDoCiclo,
   reais,
   VERSOES_DA_PASTA,
@@ -35,6 +37,7 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
   const [erro, setErro] = useState("");
   const [abrir, setAbrir] = useState(false);
   const [custo, setCusto] = useState<CustoPasta | null>(null);
+  const [pastasDoMes, setPastasDoMes] = useState(0);
 
   useEffect(() => {
     fetch(`/api/pastas/${pastaId}/paginas`)
@@ -48,9 +51,11 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
     if (!contagem) return;
     fetch("/api/impressoes")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: { contagens: Contagem[] }) => {
+      .then((d: { contagens: Contagem[]; pastasPorMes?: Record<string, number> }) => {
         const doCiclo = d.contagens.filter((c) => cicloDe(c.contadaEm) === cicloDe(contagem.contadaEm));
-        setCusto(custoDaPasta(contagem, doCiclo));
+        const noMes = d.pastasPorMes?.[mesDe(contagem.contadaEm)] || 0;
+        setPastasDoMes(noMes);
+        setCusto(custoDaPasta(contagem, doCiclo, noMes));
       })
       .catch(() => setCusto(null));
   }, [contagem]);
@@ -203,6 +208,12 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
             {reais(custo.sobra)} ({Math.round((custo.sobra / custo.preco) * 100)}%)
           </dd>
         </dl>
+      )}
+      {custo && contagem && (
+        <p className="mt-2 text-xs text-ink-muted">
+          Kevin dividido por {Math.max(pastasDoMes, 1)} pasta(s) em andamento no mês.
+          {custo.itens.some(([rotulo]) => rotulo === "Papel") && ` Papel: ${folhasDa(contagem)} folhas, frente e verso.`} Pix pela taxa da Cakto.
+        </p>
       )}
       <Link href="/impressoes" className="mt-3 inline-block text-sm font-semibold text-brand-accent underline-offset-4 hover:underline">
         Ver impressões do ciclo ›

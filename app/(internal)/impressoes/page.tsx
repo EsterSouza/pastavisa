@@ -10,6 +10,7 @@ import {
   custoDaPasta,
   FRANQUIA_PAGINAS,
   ITENS_DE_CUSTO,
+  mesDe,
   nomeDoCiclo,
   pastaImpressa,
   planilhaCsv,
@@ -32,13 +33,17 @@ const media = (soma: number, n: number) => (n ? Math.round(soma / n) : 0);
 
 export default function Impressoes() {
   const [contagens, setContagens] = useState<Contagem[] | null>(null);
+  const [pastasPorMes, setPastasPorMes] = useState<Record<string, number>>({});
   const [erro, setErro] = useState("");
   const [faltam, setFaltam] = useState<Array<{ id: string; nome: string }>>([]);
 
   useEffect(() => {
     fetch("/api/impressoes")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setContagens(d.contagens))
+      .then((d) => {
+        setContagens(d.contagens);
+        setPastasPorMes(d.pastasPorMes || {});
+      })
       .catch(() => setErro("Não deu para carregar as contagens."));
     // Pasta impressa em impressão ou já entregue sem contagem: o aviso fica até alguém contar.
     fetch("/api/pastas")
@@ -57,9 +62,9 @@ export default function Impressoes() {
   if (!contagens) return <p className="text-sm text-ink-muted">Carregando…</p>;
 
   const impressas = contagens.filter((c) => pastaImpressa(c.versao));
-  // Tudo é agrupado pelo ciclo da franquia (dia 21 a 20), inclusive o rateio do Kevin.
+  // Agrupado pelo ciclo da franquia (dia 21 a 20); o Kevin é dividido pelas pastas do mês do calendário.
   const doCicloDe = (ciclo: string) => contagens.filter((c) => cicloDe(c.contadaEm) === ciclo);
-  const custos = new Map(contagens.map((c) => [c.id, custoDaPasta(c, doCicloDe(cicloDe(c.contadaEm)))]));
+  const custos = new Map(contagens.map((c) => [c.id, custoDaPasta(c, doCicloDe(cicloDe(c.contadaEm)), pastasPorMes[mesDe(c.contadaEm)] || 0)]));
   const ciclos = Array.from(new Set(contagens.map((c) => cicloDe(c.contadaEm)))).map((ciclo) => {
     const todas = doCicloDe(ciclo);
     const doCiclo = todas.filter((c) => pastaImpressa(c.versao));
@@ -215,9 +220,9 @@ export default function Impressoes() {
               </tbody>
             </table>
             <p className="mt-3 text-sm text-ink-muted">
-              Custo com imposto de {CUSTOS.imposto * 100}%, Pix, IA estimada em {reais(CUSTOS.iaPorPasta)} por pasta, e nas impressas papel, pasta catálogo e
-              envio. O Kevin ({reais(CUSTOS.kevinMes)}) é dividido pelas pastas contadas no ciclo e a impressora ({reais(CUSTOS.impressoraMes)}) pelas
-              impressas, então conte também as pastas só digitais.
+              Custo com imposto de {CUSTOS.imposto * 100}%, taxa do Pix na Cakto ({reais(CUSTOS.pix)}), IA estimada em {reais(CUSTOS.iaPorPasta)} por
+              pasta, e nas impressas papel frente e verso, pasta catálogo e envio. O Kevin ({reais(CUSTOS.kevinMes)}) é dividido pelas pastas em andamento
+              no mês da impressão, e a impressora ({reais(CUSTOS.impressoraMes)}) pelas impressas do ciclo da franquia.
             </p>
           </Card>
 

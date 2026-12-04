@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { cicloDe, custoDaPasta, lerDocumentos, nomeDoCiclo, pastaImpressa, planilhaCsv, tipoDoDocumento } from "@/lib/contagem-paginas";
+import {
+  cicloDe,
+  custoDaPasta,
+  folhasDa,
+  lerDocumentos,
+  mesDe,
+  nomeDoCiclo,
+  pastaImpressa,
+  pastasNoMes,
+  planilhaCsv,
+  tipoDoDocumento,
+} from "@/lib/contagem-paginas";
 
 describe("contagem de páginas", () => {
   it("classifica os PDFs reais da Pasta Personalizada", () => {
@@ -29,19 +40,45 @@ describe("contagem de páginas", () => {
     expect(lerDocumentos("x")).toBeNull();
   });
 
-  it("rateia Kevin por todas as pastas do mês e a impressora só pelas impressas", () => {
-    // Mês de outubro da conta da Ester: 3 digitais, 3 preto e branco e 3 coloridas.
-    const mes = [
+  it("rateia o Kevin pelas pastas do mês e a impressora só pelas impressas do ciclo", () => {
+    // Ciclo com 3 digitais, 3 preto e branco e 3 coloridas; 9 pastas em andamento no mês.
+    const ciclo = [
       ...Array(3).fill({ versao: "Digital" }),
       ...Array(3).fill({ versao: "Digital + Preto e Branco" }),
       ...Array(3).fill({ versao: "Digital + Colorida" }),
     ];
-    const colorida = custoDaPasta({ versao: "Digital + Colorida", paginas: 311 }, mes);
+    const documentos = JSON.stringify([{ nome: "MBP", paginas: 311 }]);
+    const colorida = custoDaPasta({ versao: "Digital + Colorida", paginas: 311, documentos }, ciclo, 9);
     expect(colorida.preco).toBe(957);
-    expect(colorida.custo).toBeCloseTo(231.64, 2);
-    const digital = custoDaPasta({ versao: "Digital", paginas: 311 }, mes);
-    expect(digital.custo).toBeCloseTo(101.76, 2);
+    const item = (nome: string) => colorida.itens.find(([rotulo]) => rotulo === nome)?.[1];
+    expect(item("Kevin")).toBeCloseTo(44.44, 2);
+    expect(item("Impressora")).toBeCloseTo(245 / 6, 2);
+    expect(item("Papel")).toBeCloseTo(156 * 0.04, 2);
+    expect(item("Pix (Cakto)")).toBe(2.49);
+    const digital = custoDaPasta({ versao: "Digital", paginas: 311 }, ciclo, 9);
     expect(digital.itens.map(([rotulo]) => rotulo)).not.toContain("Papel");
+    expect(custoDaPasta({ versao: "Digital", paginas: 311 }, ciclo, 0).itens.find(([r]) => r === "Kevin")?.[1]).toBe(400);
+  });
+
+  it("conta folhas frente e verso, cada documento numa folha nova", () => {
+    expect(folhasDa({ paginas: 6, documentos: JSON.stringify([{ nome: "A", paginas: 3 }, { nome: "B", paginas: 3 }]) })).toBe(4);
+    expect(folhasDa({ paginas: 7 })).toBe(4);
+  });
+
+  it("divide o Kevin pelas pastas em andamento no mês, inclusive as apagadas que foram contadas", () => {
+    const pastas = [
+      { id: "a", criadaEm: "2026-11-10T12:00:00Z", concluidaEm: null }, // em andamento
+      { id: "b", criadaEm: "2026-11-20T12:00:00Z", concluidaEm: "2026-12-02T12:00:00Z" }, // entregue em dezembro
+      { id: "c", criadaEm: "2026-10-01T12:00:00Z", concluidaEm: "2026-11-28T12:00:00Z" }, // entregue antes
+      { id: "d", criadaEm: "2027-01-02T12:00:00Z", concluidaEm: null }, // ainda não existia
+    ];
+    const contagens = [
+      { id: "x", pastaId: "apagada", contadaEm: "2026-12-03T15:00:00Z" },
+      { id: "y", pastaId: "a", contadaEm: "2026-12-04T15:00:00Z" },
+      { id: "z", pastaId: "velha", contadaEm: "2026-11-04T15:00:00Z" },
+    ];
+    expect(pastasNoMes("2026-12", pastas, contagens)).toBe(3);
+    expect(mesDe("2026-12-01T02:00:00Z")).toBe("2026-11");
   });
 
   it("conta a franquia do dia 21 ao dia 20 do mês seguinte", () => {
