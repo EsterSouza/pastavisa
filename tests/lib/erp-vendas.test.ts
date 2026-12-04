@@ -58,4 +58,18 @@ describe("vendas da pasta no ERP", () => {
       servidor.close();
     }
   });
+  it("404 na busca por e-mail é endereço errado, não lista vazia", async () => {
+    const servidor = http.createServer((_req, res) => {
+      res.statusCode = 404;
+      res.end("{}");
+    });
+    await new Promise<void>((ok) => servidor.listen(0, "127.0.0.1", ok));
+    try {
+      vi.stubEnv("ERP_URL", `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/api`);
+      vi.stubEnv("ERP_API_KEY", "chave");
+      await expect(vendasDaPasta([], ["ana@x.com"])).rejects.toThrow(/Confira a ERP_URL/);
+    } finally {
+      servidor.close();
+    }
+  });
 });

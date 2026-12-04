@@ -33,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     const pagamento = pagamentoDas(await vendasDaPasta(vendaIds, emails));
     return NextResponse.json({
       pagamento,
-      motivo: pagamento ? null : `Nenhuma venda paga no ERP para ${emails.join(", ") || "esta pasta"}.`,
+      motivo: pagamento ? null : `Nenhuma venda paga no ERP (${process.env.ERP_URL?.trim() || "sem ERP_URL"}) para ${emails.join(", ") || "esta pasta"}.`,
     });
   } catch (e) {
     const motivo = e instanceof ErpErro ? e.message : "Não deu para consultar o ERP.";

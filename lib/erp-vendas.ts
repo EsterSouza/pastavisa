@@ -61,7 +61,11 @@ export async function vendasDaPasta(vendaIds: string[], emails: string[]): Promi
   const respostas = await Promise.all([
     ...vendaIds.map((id) => erp<VendaErp>(`/api/integracao/pastas/${encodeURIComponent(id)}`).then((v) => (v ? [v] : []))),
     ...emails.map((email) =>
-      erp<{ itens: VendaErp[] }>(`/api/integracao/pastas?email=${encodeURIComponent(email)}`).then((r) => r?.itens || [])
+      erp<{ itens: VendaErp[] }>(`/api/integracao/pastas?email=${encodeURIComponent(email)}`).then((r) => {
+        // A busca sempre existe no ERP: 404 aqui é endereço errado, não "nenhuma venda".
+        if (!r) throw new ErpErro(`A busca de vendas não existe em ${process.env.ERP_URL?.trim()} (404). Confira a ERP_URL na Vercel: só o endereço, sem /api no fim.`);
+        return r.itens || [];
+      })
     ),
   ]);
   const porId = new Map(respostas.flat().map((v) => [v.id, v]));
