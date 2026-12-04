@@ -437,7 +437,7 @@ esta seção que diz se o card fechou.
 | PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
 | PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
 | PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6` e `4fc4b49`, segunda revisão). Falta a validação com a primeira cliente de ILPI. |
-| PV-047 | Painel do Formulários: copiar link, editar e apagar resposta | **Parcial** | Publicado em 04/12 (`ab8f5fb`, coluna migrada antes). Falta a Ester usar no painel de produção. |
+| PV-047 | Painel do Formulários: copiar link, editar e apagar resposta | **Parcial** | Publicado em 04/12 (`ab8f5fb`, coluna migrada antes). Apagar validado pela Ester em produção em 04/12. Falta copiar o link de uma cliente que parou no meio. |
 | PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
@@ -4161,8 +4161,8 @@ RT com curso superior.
 
 ## PV-047 — Painel do Formulários: copiar link, editar e apagar resposta
 
-> **Estado: PARCIAL.** Publicado em 04/12/2026 (`ab8f5fb`, Formulários). Falta a Ester usar no
-> painel de produção.
+> **Estado: PARCIAL.** Publicado em 04/12/2026 (`ab8f5fb`, Formulários). Apagar já validado pela
+> Ester em produção; falta copiar o link de uma cliente que parou no meio.
 
 **Prioridade:** P1 operação · **Esforço:** médio · **Depende de:** PV-036 e PV-037
 **Resultado:** na ficha de cada formulário (pasta e triagem) a Ester copia o mesmo link que a
@@ -4205,10 +4205,11 @@ Registro de requisitos (ISO 9001, 8.2 e 8.3.3):
   andamento ficou "Ainda não"), apagar um cadastro de teste com volta para a lista, ficha da
   triagem com o link e o logo voltando para `/formularios`.
 
-### Validação — falta
+### Validação — em parte
 
-- A Ester usar no painel de produção: apagar os testes do diagnóstico inicial e o teste de ILPI,
-  e copiar o link de uma cliente que parou no meio.
+- 04/12/2026: a Ester apagou formulários pelo painel de produção ("eu já apaguei formulário").
+- Falta: copiar o link de uma cliente que parou no meio e conferir que ele abre onde ela parou.
+  Link criado antes do PV-047 não tem cópia guardada; nesse caso o painel oferece gerar outro.
 
 ### Achados (ISO 9001 10.2)
 
@@ -4227,7 +4228,8 @@ Registro de requisitos (ISO 9001, 8.2 e 8.3.3):
 - **Produção:** Vercel `dpl_5mAmqjcUX7bEe2umV7K5bcW4msoE` `READY`, alias
   `formularios.treinavisa.com.br`; o CSS novo servido no domínio; `/pasta`, `/triagem/vistoria` e
   `/login` responderam 200 e `/formularios` mandou para o login (307).
-- **Falta:** a Ester usar no painel de produção (seção Validação).
+- **Falta:** copiar o link de uma cliente pelo painel de produção (seção Validação). Apagar já foi
+  validado pela Ester em 04/12.
 
 ---
 
@@ -4333,6 +4335,7 @@ em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
 | 03/12/2026 | PV-041 | **Concluído** | `e3b3b10`, `6ccf3e3` | Nenhuma: commits no branch do worktree, sem push | Checagem da indicação de uso por par procedimento × equipamento, com alerta só na tela. Aceite rodado com o texto dos manuais reais: Adorned e Ultramed em uso íntimo geram alerta; facial e corporal ficam dentro. Os manuais indicam por condição, então região íntima e mucosa só valem se escritas. |
 | 04/12/2026 | PV-046 | **Parcial** | `5756ce6` (Formulários) | `dpl_8UQ9qkY8rycqShpWiQyZ9J6sS968` `READY` | Perguntas de ILPI no formulário da pasta, com a revisão da Ester do mesmo dia. 104 testes. Falta validar com a primeira cliente de ILPI. |
 | 04/12/2026 | PV-047 | **Parcial** | `ab8f5fb` (Formulários) | `dpl_5mAmqjcUX7bEe2umV7K5bcW4msoE` `READY` | Copiar o link da cliente, abrir para editar, gerar outro link (pasta e triagem), apagar formulário e logo voltando ao início. Coluna `tokenCifrado` migrada antes. 113 testes. Falta o uso da Ester no painel. |
+| 04/12/2026 | PV-047 | **Parcial** | `ab8f5fb` (Formulários) | sem novo deploy | Validação em parte: a Ester apagou formulários pelo painel de produção. Falta copiar o link de uma cliente. |
 | 04/12/2026 | PV-048 | **Parcial** | `be6f3e3` (Formulários) | `dpl_5CHT3G5kgqp5oBNYALFFb7RwLPuV` `READY` | Formulários da cliente no celular: campos e botões de 13,3 px para 16 px (atalho `font` com `inherit` era descartado), também no painel; links "Ir para…" com área de toque maior. Só CSS. Falta a Ester abrir no celular. |
 | 04/12/2026 | PV-048 | **Concluído** | `be6f3e3` (Formulários) | sem novo deploy | Validação: a Ester abriu o formulário no próprio celular e o campo não deu zoom ao toque. |
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
