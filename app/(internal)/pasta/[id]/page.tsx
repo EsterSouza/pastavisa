@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/DocumentPreviewModal";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
+import { AtualizarElaboracao } from "@/components/pasta/AtualizarElaboracao";
 import { EmailsCliente } from "@/components/pasta/EmailsCliente";
 import { PaginasPasta } from "@/components/pasta/PaginasPasta";
 import { PastaHeader } from "@/components/pasta/PastaHeader";
@@ -106,6 +107,8 @@ export default function PastaDetalhe() {
   const [excluindo, setExcluindo] = useState(false);
   const [erroExclusao, setErroExclusao] = useState("");
 
+  const [recarga, setRecarga] = useState(0);
+
   useEffect(() => {
     fetch(`/api/pastas/${id}`)
       .then((r) => {
@@ -118,7 +121,7 @@ export default function PastaDetalhe() {
           error instanceof Error ? error.message : "Não foi possível carregar a pasta do banco."
         );
       });
-  }, [id]);
+  }, [id, recarga]);
 
   if (loadError) {
     return (
@@ -594,6 +597,8 @@ export default function PastaDetalhe() {
               O e-mail de apreciação leva para “Em apreciação”, e o de entrega marca como entregue.
             </p>
           </Card>
+
+          <AtualizarElaboracao pastaId={id} onAtualizado={() => setRecarga((n) => n + 1)} />
 
           <Card className="p-4">
             <h2 className="font-display text-base text-ink">Documentos</h2>
