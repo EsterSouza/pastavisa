@@ -3,9 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { DateField } from "@/components/ui/Field";
+import { DateField, SelectField } from "@/components/ui/Field";
 import { Card } from "@/components/ui/Surface";
-import { cicloDe, custoDaPasta, nomeDoCiclo, reais, type CustoPasta, type DocumentoContado } from "@/lib/contagem-paginas";
+import {
+  cicloDe,
+  custoDaPasta,
+  nomeDoCiclo,
+  reais,
+  VERSOES_DA_PASTA,
+  type CustoPasta,
+  type DocumentoContado,
+} from "@/lib/contagem-paginas";
 
 type Contagem = { id: string; versao: string | null; paginas: number; documentos: string; contadaEm: string };
 
@@ -47,20 +55,20 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
       .catch(() => setCusto(null));
   }, [contagem]);
 
-  async function marcarImpressao(dia: string) {
-    if (!dia) return;
+  /** Troca o dia da impressão ou a versão (complemento da impressa comprado depois). */
+  async function mudar(campo: { impressaEm: string } | { versao: string }, oQue: string) {
     setErro("");
     try {
       const r = await fetch(`/api/pastas/${pastaId}/paginas`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ impressaEm: dia }),
+        body: JSON.stringify(campo),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
       setContagem(d.contagem);
     } catch (e) {
-      setErro(`A data não foi guardada: ${e instanceof Error ? e.message : "erro desconhecido"}.`);
+      setErro(`${oQue} não foi guardada: ${e instanceof Error ? e.message : "erro desconhecido"}.`);
     }
   }
 
@@ -119,11 +127,22 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
           <p className="mt-2 text-sm text-ink-muted">
             <span className="font-display text-2xl text-ink">{contagem.paginas}</span> páginas em {documentos.length} PDFs.
           </p>
-          <div className="mt-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <SelectField
+              label="Versão"
+              value={contagem.versao || ""}
+              onChange={(versao) => versao && void mudar({ versao }, "A versão")}
+              options={[
+                ...(contagem.versao && !VERSOES_DA_PASTA.includes(contagem.versao) ? [contagem.versao] : []),
+                ...(contagem.versao ? [] : [""]),
+                ...VERSOES_DA_PASTA,
+              ].map((v) => ({ value: v, label: v || "Escolha" }))}
+              hint="Comprou a impressa depois da digital? Troque aqui. O preço e o custo mudam."
+            />
             <DateField
               label="Impressa em"
               value={diaLocal(contagem.contadaEm)}
-              onChange={(dia) => void marcarImpressao(dia)}
+              onChange={(dia) => dia && void mudar({ impressaEm: dia }, "A data")}
               hint={`Decide o ciclo da franquia: ${nomeDoCiclo(cicloDe(contagem.contadaEm))}.`}
             />
           </div>

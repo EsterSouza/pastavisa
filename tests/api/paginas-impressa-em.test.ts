@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), update: vi.fn(), upsert: vi.fn(), pasta: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), update: vi.fn(), upsert: vi.fn(), pasta: vi.fn(), pastaUpdateMany: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     contagemPaginas: { findUnique: mocks.findUnique, update: mocks.update, upsert: mocks.upsert },
-    pasta: { findUnique: mocks.pasta },
+    pasta: { findUnique: mocks.pasta, updateMany: mocks.pastaUpdateMany },
   },
 }));
 
@@ -40,5 +40,21 @@ describe("data de impressão da contagem", () => {
     const { create, update } = mocks.upsert.mock.calls[0][0];
     expect(create.contadaEm).toBeInstanceOf(Date);
     expect(update.contadaEm).toBeUndefined();
+  });
+
+  it("troca a versão na contagem e na pasta quando ela compra a impressa depois", async () => {
+    mocks.findUnique.mockResolvedValue({ id: "c1" });
+    mocks.update.mockImplementation(async ({ data }) => ({ id: "c1", ...data }));
+    const res = await PATCH(pedido("PATCH", { versao: "Digital + Colorida" }), params);
+    expect(res.status).toBe(200);
+    expect(mocks.update.mock.calls[0][0].data).toEqual({ versao: "Digital + Colorida" });
+    expect(mocks.pastaUpdateMany).toHaveBeenCalledWith({ where: { id: "p1" }, data: { versaoPasta: "Digital + Colorida" } });
+  });
+
+  it("recusa versão fora da lista e pedido vazio", async () => {
+    expect((await PATCH(pedido("PATCH", { versao: "Colorida" }), params)).status).toBe(400);
+    expect((await PATCH(pedido("PATCH", {}), params)).status).toBe(400);
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.pastaUpdateMany).not.toHaveBeenCalled();
   });
 });

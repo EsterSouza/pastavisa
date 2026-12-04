@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { PaginasPasta } from "@/components/pasta/PaginasPasta";
 
 const contagem = {
@@ -12,7 +12,10 @@ const contagem = {
 };
 
 describe("card de páginas: data de impressão", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it("mostra o dia da impressão com o ciclo e grava a data trocada", async () => {
     const chamadas: Array<{ url: string; init?: RequestInit }> = [];
@@ -37,5 +40,31 @@ describe("card de páginas: data de impressão", () => {
     await waitFor(() => expect(screen.getByText(/21\/08 a 20\/09\/2026/)).toBeInTheDocument());
     const patch = chamadas.find((c) => c.init?.method === "PATCH");
     expect(JSON.parse(String(patch?.init?.body))).toEqual({ impressaEm: "2026-08-28" });
+  });
+
+  it("troca a versão para a impressa e o preço muda", async () => {
+    const digital = { ...contagem, versao: "Digital" };
+    const chamadas: Array<RequestInit | undefined> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "PATCH") {
+          chamadas.push(init);
+          return new Response(JSON.stringify({ contagem: { ...digital, versao: "Digital + Colorida" } }));
+        }
+        if (url === "/api/impressoes") return new Response(JSON.stringify({ contagens: [digital] }));
+        return new Response(JSON.stringify({ contagem: digital }));
+      })
+    );
+
+    render(<PaginasPasta pastaId="p1" />);
+    const campo = await screen.findByLabelText("Versão");
+    expect(campo).toHaveValue("Digital");
+    await screen.findByText("R$ 597,00");
+
+    fireEvent.change(campo, { target: { value: "Digital + Colorida" } });
+    await screen.findByText("R$ 957,00");
+    expect(screen.getByText("Impressora")).toBeInTheDocument();
+    expect(JSON.parse(String(chamadas[0]?.body))).toEqual({ versao: "Digital + Colorida" });
   });
 });

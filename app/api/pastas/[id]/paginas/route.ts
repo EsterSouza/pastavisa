@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { lerDocumentos } from "@/lib/contagem-paginas";
+import { lerDocumentos, VERSOES_DA_PASTA } from "@/lib/contagem-paginas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,17 +40,33 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   return NextResponse.json({ contagem });
 }
 
-/** Muda o dia da impressão, que decide o ciclo da franquia. Recebe AAAA-MM-DD. */
+/**
+ * Muda o dia da impressão (AAAA-MM-DD), que decide o ciclo da franquia, e/ou a
+ * versão: quem comprou a digital e depois o complemento da impressa passa a
+ * pagar o preço da impressa e a dividir a impressora e o papel.
+ */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const body = await req.json().catch(() => null);
-  const dia = typeof body?.impressaEm === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.impressaEm) ? body.impressaEm : null;
-  // Meio-dia em Brasília (15h UTC): o dia não muda com o fuso de quem lê.
-  const data = dia ? new Date(`${dia}T15:00:00Z`) : null;
-  if (!data || Number.isNaN(data.getTime()) || data.getTime() > Date.now() + 24 * 60 * 60 * 1000) {
-    return NextResponse.json({ error: "Data de impressão inválida." }, { status: 400 });
+  const mudar: { contadaEm?: Date; versao?: string } = {};
+  if (body?.impressaEm !== undefined) {
+    const dia = typeof body.impressaEm === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.impressaEm) ? body.impressaEm : null;
+    // Meio-dia em Brasília (15h UTC): o dia não muda com o fuso de quem lê.
+    const data = dia ? new Date(`${dia}T15:00:00Z`) : null;
+    if (!data || Number.isNaN(data.getTime()) || data.getTime() > Date.now() + 24 * 60 * 60 * 1000) {
+      return NextResponse.json({ error: "Data de impressão inválida." }, { status: 400 });
+    }
+    mudar.contadaEm = data;
   }
+  if (body?.versao !== undefined) {
+    if (!VERSOES_DA_PASTA.includes(body.versao)) return NextResponse.json({ error: "Versão inválida." }, { status: 400 });
+    mudar.versao = body.versao;
+  }
+  if (!mudar.contadaEm && !mudar.versao) return NextResponse.json({ error: "Nada para mudar." }, { status: 400 });
+
   const atual = await prisma.contagemPaginas.findUnique({ where: { pastaId: params.id }, select: { id: true } });
   if (!atual) return NextResponse.json({ error: "Conte as páginas antes de marcar a impressão." }, { status: 404 });
-  const contagem = await prisma.contagemPaginas.update({ where: { id: atual.id }, data: { contadaEm: data } });
+  // A pasta pode ter sido apagada (a contagem fica); updateMany não falha nesse caso.
+  if (mudar.versao) await prisma.pasta.updateMany({ where: { id: params.id }, data: { versaoPasta: mudar.versao } });
+  const contagem = await prisma.contagemPaginas.update({ where: { id: atual.id }, data: mudar });
   return NextResponse.json({ contagem });
 }

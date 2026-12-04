@@ -24,6 +24,9 @@ export function nomeDoCiclo(ciclo: string): string {
   return `${dd(new Date(ano, mes - 1, DIA_DA_FRANQUIA))} a ${dd(fim)}/${fim.getFullYear()}`;
 }
 
+/** Versões com os nomes do planejamento. A impressa pode ser comprada depois, como complemento da digital. */
+export const VERSOES_DA_PASTA = ["Digital", "Digital + Colorida", "Digital + Preto e Branco"];
+
 /** Pasta que vai para a gráfica: a versão do planejamento cita colorida ou preto e branco. */
 export function pastaImpressa(versao: string | null | undefined): boolean {
   return /colorid|preto/i.test(versao || "");
