@@ -2,6 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { FileUp, Plus } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
 import { PageHeader } from "@/components/ui/Surface";
 import {
   atualizarLegislacao,
@@ -17,6 +20,7 @@ import { LegislacaoList } from "@/components/legislacoes/LegislacaoList";
 import { EditModal } from "@/components/legislacoes/EditModal";
 
 export default function Legislacoes() {
+  const [painel, setPainel] = useState<"adicionar" | "importar" | null>(null);
   const [items, setItems] = useState<Legislacao[]>([]);
   const [busca, setBusca] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("");
@@ -61,6 +65,7 @@ export default function Legislacoes() {
         destaqueAbnt: form.destaqueAbnt.trim() || null,
       });
       setForm({ ...BLANK_FORM });
+      setPainel(null);
       await load();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Erro ao salvar referência.");
@@ -175,8 +180,21 @@ export default function Legislacoes() {
 
   return (
     <div>
-      <PageHeader title="Biblioteca de Legislações" />
+      <PageHeader
+        title="Legislações"
+        actions={
+          <>
+            <Button variant="secondary" icon={<FileUp aria-hidden="true" />} onClick={() => setPainel("importar")}>
+              Importar do DOCX
+            </Button>
+            <Button icon={<Plus aria-hidden="true" />} onClick={() => setPainel("adicionar")}>
+              Adicionar legislação
+            </Button>
+          </>
+        }
+      />
 
+      <Drawer aberto={painel === "adicionar"} titulo="Adicionar legislação" onClose={() => setPainel(null)}>
       <AddForm
         form={form}
         onFormChange={setForm}
@@ -186,7 +204,9 @@ export default function Legislacoes() {
         saving={saving}
         error={formError}
       />
+      </Drawer>
 
+      <Drawer aberto={painel === "importar"} titulo="Importar do DOCX" largura="lg" onClose={() => setPainel(null)}>
       <ImportPanel
         importFile={importFile}
         onFileChange={setImportFile}
@@ -208,6 +228,7 @@ export default function Legislacoes() {
           void adicionarReferenciasImportadas();
         }}
       />
+      </Drawer>
 
       <LegislacaoList
         items={items}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { fieldClass } from "@/components/ui/Field";
@@ -25,11 +26,10 @@ interface AddFormProps {
 
 export function AddForm({ form, onFormChange, onSubmit, saving, error }: AddFormProps) {
   return (
-    <form onSubmit={onSubmit} className="mb-6 space-y-4 rounded-lg border border-gray-200 bg-surface-card p-5">
-      <h2 className="font-display text-base text-ink">Adicionar legislação</h2>
-      <div className="grid grid-cols-4 gap-4">
+    <form onSubmit={onSubmit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="legislacao-uf" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="legislacao-uf" className="mb-1.5 block text-sm font-semibold text-ink">
             UF
           </label>
           <select id="legislacao-uf" value={form.estadoUf} onChange={(e) => onFormChange({ ...form, estadoUf: e.target.value })} className={fieldClass}>
@@ -41,20 +41,20 @@ export function AddForm({ form, onFormChange, onSubmit, saving, error }: AddForm
           </select>
         </div>
         <div>
-          <label htmlFor="legislacao-municipio" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="legislacao-municipio" className="mb-1.5 block text-sm font-semibold text-ink">
             Município (opcional)
           </label>
           <input
             id="legislacao-municipio"
             type="text"
             value={form.municipio}
-            placeholder="Deixe vazio = estadual"
+            placeholder="Vazio = estadual"
             onChange={(e) => onFormChange({ ...form, municipio: e.target.value })}
             className={fieldClass}
           />
         </div>
         <div>
-          <label htmlFor="legislacao-tipo" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="legislacao-tipo" className="mb-1.5 block text-sm font-semibold text-ink">
             Tipo
           </label>
           <select id="legislacao-tipo" value={form.tipo} onChange={(e) => onFormChange({ ...form, tipo: e.target.value })} className={fieldClass}>
@@ -66,7 +66,7 @@ export function AddForm({ form, onFormChange, onSubmit, saving, error }: AddForm
           </select>
         </div>
         <div>
-          <label htmlFor="legislacao-titulo" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="legislacao-titulo" className="mb-1.5 block text-sm font-semibold text-ink">
             Título
           </label>
           <input
@@ -80,7 +80,7 @@ export function AddForm({ form, onFormChange, onSubmit, saving, error }: AddForm
         </div>
       </div>
       <div>
-        <label htmlFor="legislacao-referencia" className="mb-1 block text-sm font-semibold text-ink">
+        <label htmlFor="legislacao-referencia" className="mb-1.5 block text-sm font-semibold text-ink">
           Referência ABNT completa
         </label>
         <textarea
@@ -93,25 +93,24 @@ export function AddForm({ form, onFormChange, onSubmit, saving, error }: AddForm
         />
       </div>
       <div>
-        <label htmlFor="legislacao-destaque" className="mb-1 block text-sm font-semibold text-ink">
+        <label htmlFor="legislacao-destaque" className="mb-1.5 block text-sm font-semibold text-ink">
           Trecho em negrito na referência (opcional)
         </label>
         <input
           id="legislacao-destaque"
           type="text"
           value={form.destaqueAbnt}
-          placeholder="Título do manual, periódico ou obra a destacar"
+          placeholder="Título do manual ou obra"
           onChange={(e) => onFormChange({ ...form, destaqueAbnt: e.target.value })}
           className={fieldClass}
         />
-        <p className="mt-1 text-sm text-ink-muted">Para leis e resoluções, o app identifica automaticamente o ato normativo.</p>
       </div>
       {error && (
         <Feedback tone="erro" live>
           {error}
         </Feedback>
       )}
-      <Button type="submit" disabled={saving || !form.titulo || !form.referenciaAbnt}>
+      <Button type="submit" icon={<Plus aria-hidden="true" />} disabled={saving || !form.titulo || !form.referenciaAbnt}>
         {saving ? "Salvando..." : "Adicionar"}
       </Button>
     </form>

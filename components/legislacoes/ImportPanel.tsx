@@ -41,17 +41,10 @@ export function ImportPanel({
   onAdicionarSelecionadas,
 }: ImportPanelProps) {
   return (
-    <section className="mb-6 space-y-4 rounded-lg border border-status-warning bg-surface-card p-5">
-      <div>
-        <h2 className="font-display text-base text-ink">Importar legislações do Documento em Elaboração</h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          Envie um DOCX com a seção de referências. O app detecta o que ainda não está na base, remove duplicatas aproximadas e deixa você
-          revisar antes de adicionar.
-        </p>
-      </div>
-      <div className="grid gap-3 md:grid-cols-[1fr_120px_180px_auto] md:items-end">
-        <div>
-          <label htmlFor="import-arquivo" className="mb-1 block text-sm font-semibold text-ink">
+    <section className="space-y-4">
+      <div className="grid grid-cols-[1fr_7rem] gap-3">
+        <div className="col-span-2">
+          <label htmlFor="import-arquivo" className="mb-1.5 block text-sm font-semibold text-ink">
             Arquivo .docx
           </label>
           <input
@@ -60,11 +53,11 @@ export function ImportPanel({
             accept=".docx"
             onChange={(e) => onFileChange(e.target.files?.[0] || null)}
             disabled={importando}
-            className="block w-full text-sm text-ink-muted file:mr-2 file:rounded file:border-0 file:bg-status-warning-soft file:px-3 file:py-1.5 file:text-status-warning hover:file:opacity-90 disabled:opacity-50"
+            className="block w-full rounded-lg border border-dashed border-gray-300 bg-surface-subtle p-2 text-sm text-ink-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-action file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-on-dark hover:file:bg-brand-navy disabled:opacity-50"
           />
         </div>
         <div>
-          <label htmlFor="import-uf" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="import-uf" className="mb-1.5 block text-sm font-semibold text-ink">
             UF padrão
           </label>
           <select
@@ -82,7 +75,7 @@ export function ImportPanel({
           </select>
         </div>
         <div>
-          <label htmlFor="import-municipio" className="mb-1 block text-sm font-semibold text-ink">
+          <label htmlFor="import-municipio" className="mb-1.5 block text-sm font-semibold text-ink">
             Município padrão
           </label>
           <input
@@ -91,7 +84,7 @@ export function ImportPanel({
             value={importMunicipio}
             onChange={(e) => onImportMunicipioChange(e.target.value)}
             disabled={importando}
-            placeholder="opcional"
+            placeholder="Opcional"
             className={`${fieldClass} disabled:opacity-50`}
           />
         </div>
@@ -99,7 +92,7 @@ export function ImportPanel({
           type="button"
           onClick={onAnalisar}
           disabled={importando || !importFile}
-          className={buttonClass("primary")}
+          className={buttonClass("primary", "col-span-2")}
         >
           {importando ? "Analisando..." : "Analisar"}
         </button>
@@ -117,9 +110,9 @@ export function ImportPanel({
       )}
 
       {referenciasImportadas.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-status-warning">
-          <div className="flex items-center justify-between gap-3 bg-status-warning-soft px-3 py-2">
-            <p className="text-xs font-semibold text-status-warning">
+        <div className="overflow-hidden rounded-lg border border-gray-200">
+          <div className="flex items-center justify-between gap-3 bg-surface-subtle px-4 py-2">
+            <p className="text-sm font-semibold text-ink">
               {selecionadasImportacao.size} de {referenciasImportadas.length} selecionada(s)
             </p>
             <button
@@ -131,15 +124,15 @@ export function ImportPanel({
               Adicionar selecionadas
             </button>
           </div>
-          <ul className="divide-y divide-status-warning/30">
+          <ul className="divide-y divide-gray-200">
             {referenciasImportadas.map((referencia, index) => (
-              <li key={`${referencia.referenciaAbnt}-${index}`} className="flex items-start gap-3 px-3 py-2">
+              <li key={`${referencia.referenciaAbnt}-${index}`} className="flex items-start gap-3 px-4 py-2.5 hover:bg-surface-subtle">
                 <input
                   type="checkbox"
                   checked={selecionadasImportacao.has(index)}
                   onChange={() => onToggleImportada(index)}
                   aria-label={`Selecionar ${referencia.titulo}`}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-status-warning text-status-warning"
+                  className="mt-1"
                 />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">{referencia.titulo}</p>

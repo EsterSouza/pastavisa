@@ -1,6 +1,9 @@
 "use client";
 
 import { fieldClass } from "@/components/ui/Field";
+import { X } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
+import { CardHeader } from "@/components/ui/Surface";
 import { normalizeForMatch } from "@/components/ui/text";
 import { ESTADOS_BR, esferaDe, segmentoDe, type Legislacao } from "@/components/legislacoes/constants";
 import { LegislacaoListItem } from "@/components/legislacoes/LegislacaoListItem";
@@ -59,23 +62,16 @@ export function LegislacaoList({
 
   return (
     <div className="rounded-lg border border-gray-200 bg-surface-card">
-      <div className="space-y-3 border-b border-gray-100 px-5 py-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-base text-ink">
-            Legislações cadastradas{" "}
-            <span className="font-normal text-ink-muted">
-              ({filtrados.length} de {items.length})
-            </span>
-          </h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <CardHeader title="Legislações cadastradas" meta={`${filtrados.length} de ${items.length}`} />
+      <div className="border-b border-gray-200 px-5 py-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_11rem_11rem_13rem_auto] gap-2">
           <input
             type="search"
             value={busca}
             onChange={(e) => onBuscaChange(e.target.value)}
             placeholder="Buscar por título ou referência..."
             aria-label="Buscar por título ou referência"
-            className={`min-w-48 flex-1 ${fieldClass}`}
+            className={fieldClass}
           />
           <select value={filtroEstado} onChange={(e) => onFiltroEstadoChange(e.target.value)} className={fieldClass} aria-label="Filtrar por estado">
             <option value="">Todos os estados</option>
@@ -107,17 +103,18 @@ export function LegislacaoList({
                 onFiltroEsferaChange("");
                 onFiltroSegmentoChange("");
               }}
-              className="rounded border border-gray-200 px-2 py-1.5 text-xs text-ink-muted hover:bg-surface-subtle hover:text-ink"
+              className={buttonClass("secondary")}
             >
-              ✕ Limpar
+              <X aria-hidden="true" />
+              Limpar
             </button>
           )}
         </div>
       </div>
 
-      {filtrados.length === 0 && <p className="px-5 py-6 text-sm text-ink-muted">Nenhuma legislação encontrada.</p>}
+      {filtrados.length === 0 && <p className="px-5 py-10 text-center text-sm text-ink-muted">Nenhuma legislação encontrada.</p>}
 
-      <ul className="divide-y divide-gray-100">
+      <ul className="divide-y divide-gray-200">
         {filtrados.map((leg) => (
           <LegislacaoListItem
             key={leg.id}

@@ -320,6 +320,7 @@ describe("página de legislações", () => {
     rotear([{ method: "GET", match: /^\/api\/legislacoes$/, body: [] }]);
     render(createElement(Legislacoes));
     await screen.findByText("Nenhuma legislação encontrada.");
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar legislação" }));
 
     expect(screen.getByRole("button", { name: "Adicionar" })).toBeDisabled();
     expect(fetchMock).not.toHaveBeenCalledWith("/api/legislacoes", expect.objectContaining({ method: "POST" }));
@@ -332,6 +333,7 @@ describe("página de legislações", () => {
     ]);
     render(createElement(Legislacoes));
     await screen.findByText("Nenhuma legislação encontrada.");
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar legislação" }));
 
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Lei de teste" } });
     fireEvent.change(screen.getByLabelText("Referência ABNT completa"), { target: { value: "Referência de teste" } });
@@ -357,6 +359,7 @@ describe("página de legislações", () => {
     ]);
     render(createElement(Legislacoes));
     await screen.findByText("Nenhuma legislação encontrada.");
+    fireEvent.click(screen.getByRole("button", { name: "Importar do DOCX" }));
 
     const arquivo = new File(["conteudo"], "documento.docx", { type: "application/vnd.openxmlformats" });
     fireEvent.change(screen.getByLabelText("Arquivo .docx"), { target: { files: [arquivo] } });
@@ -375,6 +378,7 @@ describe("página de legislações", () => {
     ]);
     render(createElement(Legislacoes));
     await screen.findByText("Nenhuma legislação encontrada.");
+    fireEvent.click(screen.getByRole("button", { name: "Importar do DOCX" }));
 
     const arquivo = new File(["conteudo"], "documento.docx", { type: "application/vnd.openxmlformats" });
     fireEvent.change(screen.getByLabelText("Arquivo .docx"), { target: { files: [arquivo] } });
