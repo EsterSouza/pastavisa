@@ -8,10 +8,28 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+/**
+ * Lista os templates com `atualizadoEm`: o dia em que entrou o template novo ou o
+ * último DOCX (importação em lote ou restauração). Cada troca guarda uma versão
+ * antes de mudar; a edição de metadados (nome, tipo, ativar) não conta.
+ */
 export async function GET() {
   try {
-    const templates = await prisma.template.findMany({ orderBy: { criadoEm: "desc" } });
-    return NextResponse.json(templates);
+    const [templates, versoes] = await Promise.all([
+      prisma.template.findMany({ orderBy: { criadoEm: "desc" } }),
+      prisma.templateVersao.groupBy({
+        by: ["templateId"],
+        where: { OR: [{ motivo: null }, { motivo: { not: "Antes da edição de metadados" } }] },
+        _max: { criadaEm: true },
+      }),
+    ]);
+    const ultima = new Map(versoes.map((v) => [v.templateId, v._max.criadaEm]));
+    return NextResponse.json(
+      templates.map((t) => {
+        const versao = ultima.get(t.id);
+        return { ...t, atualizadoEm: versao && versao > t.criadoEm ? versao : t.criadoEm };
+      })
+    );
   } catch (error) {
     console.error("Erro ao carregar templates:", error);
     return NextResponse.json({ error: "Erro ao carregar templates" }, { status: 500 });

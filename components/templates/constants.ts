@@ -8,6 +8,8 @@ export interface Template {
   processingType: string;
   ativo: boolean;
   criadoEm: string;
+  /** Template novo ou último DOCX enviado; vem da API. */
+  atualizadoEm?: string;
 }
 
 export interface TemplateValidationIssue {

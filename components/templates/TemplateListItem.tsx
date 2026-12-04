@@ -55,6 +55,9 @@ export function TemplateListItem({
   duplicando,
 }: TemplateListItemProps) {
   const ptInfo = getPtInfo(t.processingType);
+  const ultima = t.atualizadoEm || t.criadoEm;
+  const atualizado = ultima !== t.criadoEm;
+  const recente = Date.now() - new Date(ultima).getTime() < 7 * 24 * 60 * 60 * 1000;
 
   return (
     <li className={`${TEMPLATE_GRID} px-4 py-2.5 ${selected ? "bg-surface-subtle" : "hover:bg-surface-subtle"}`}>
@@ -71,9 +74,15 @@ export function TemplateListItem({
       <div className="min-w-0">
         <p className={`break-words text-sm font-semibold leading-snug ${t.ativo ? "text-ink" : "text-ink-subtle line-through decoration-1"}`}>
           {t.nome}
+          {recente && (
+            <span className="ml-2 inline-flex rounded-full bg-brand-action px-2 py-0.5 align-middle text-xs font-bold text-brand-on-dark no-underline">
+              {atualizado ? "Atualizado" : "Novo"}
+            </span>
+          )}
         </p>
         <p className="text-sm text-ink-muted">
-          Cabeçalho {t.padraoHeader} ({PADROES_LABEL[t.padraoHeader] || "—"}) · {new Date(t.criadoEm).toLocaleDateString("pt-BR")}
+          Cabeçalho {t.padraoHeader} ({PADROES_LABEL[t.padraoHeader] || "—"}) · {atualizado ? "atualizado" : "criado"} em{" "}
+          {new Date(ultima).toLocaleDateString("pt-BR")}
           {!t.ativo && " · inativo, não aparece na geração"}
         </p>
       </div>

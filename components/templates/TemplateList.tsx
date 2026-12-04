@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { fieldClass } from "@/components/ui/Field";
 import { normalizeForMatch } from "@/components/ui/text";
@@ -36,9 +36,17 @@ interface TemplateListProps {
   duplicando: string | null;
 }
 
-// A API devolve do mais novo para o mais antigo; na tela a ordem é sempre
-// alfabética, sem diferenciar maiúscula nem acento.
-export function filtrarTemplates(templates: Template[], busca: string, filtroTipo: string, filtroPT: string): Template[] {
+export type OrdemTemplates = "nome" | "atualizacao";
+
+// A ordem padrão é alfabética, sem diferenciar maiúscula nem acento; "atualizacao"
+// põe primeiro o template novo ou o DOCX enviado por último.
+export function filtrarTemplates(
+  templates: Template[],
+  busca: string,
+  filtroTipo: string,
+  filtroPT: string,
+  ordem: OrdemTemplates = "nome"
+): Template[] {
   const q = normalizeForMatch(busca);
   return templates
     .filter((t) => {
@@ -47,7 +55,11 @@ export function filtrarTemplates(templates: Template[], busca: string, filtroTip
       const matchPT = !filtroPT || t.processingType === filtroPT;
       return matchBusca && matchTipo && matchPT;
     })
-    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
+    .sort((a, b) =>
+      ordem === "atualizacao"
+        ? (b.atualizadoEm || b.criadoEm).localeCompare(a.atualizadoEm || a.criadoEm)
+        : a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" })
+    );
 }
 
 export function TemplateList({
@@ -78,7 +90,8 @@ export function TemplateList({
   loadingVersions,
   duplicando,
 }: TemplateListProps) {
-  const templatesFiltrados = filtrarTemplates(templates, busca, filtroTipo, filtroPT);
+  const [ordem, setOrdem] = useState<OrdemTemplates>("nome");
+  const templatesFiltrados = filtrarTemplates(templates, busca, filtroTipo, filtroPT, ordem);
   const todosRef = useRef<HTMLInputElement>(null);
 
   // Chips só para os tipos que existem no acervo, do mais comum ao mais raro.
@@ -123,6 +136,12 @@ export function TemplateList({
                 {p.label}
               </option>
             ))}
+          </select>
+        </div>
+        <div className="w-60">
+          <select value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemTemplates)} className={fieldClass} aria-label="Ordenar templates">
+            <option value="nome">Ordem: nome (A a Z)</option>
+            <option value="atualizacao">Ordem: atualizados por último</option>
           </select>
         </div>
         {(busca || filtroTipo || filtroPT) && (
