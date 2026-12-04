@@ -428,7 +428,7 @@ esta seção que diz se o card fechou.
 | PV-027 | Teto do planner é por IP, não por atendimento | Pendente | Achado no PV-012. Equipe atrás de um mesmo IP divide 10 requisições a cada 5 minutos. |
 | PV-036 | Formulário próprio: dados, gravação e link da cliente | **Parcial** | Código e testes prontos em 03/12 (`f0fd094`) e publicado em 03/12 (`74389f8`, Vercel `success`). Tabela `FormularioCliente` criada no Supabase de produção no mesmo dia, com RLS ligada e zero privilégio para `anon`, `authenticated` e `service_role` (em 03/12 a produção ainda gravava no Supabase; a saída para o servidor do Michel não tinha acontecido). Falta: a Ester confirmar as decisões 2 e 3 e o limite global no firewall. A tela da cliente (PV-037) foi publicada em 03/12 (`4a8f3b6`, Vercel `success`). |
 | PV-037 | Formulário próprio: tela da cliente | Publicado | Publicado em 03/12/2026 (`4a8f3b6`, Vercel `success`); busca Anvisa conferida em produção no mesmo dia (link de teste `teste8f34b0cfa1f4fed2`, vence em 10/12). CPF da compra e trava depois do envio em 03/12 (seção do PV-037). |
-| PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | **Parcial** | Em 04/12, "Trazer do Formulários" no planejamento e pasta ligada à resposta (sem publicar). Faltam checagens da seção 5, retenção e aposentar o forms.app após uma pasta real. |
+| PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | **Parcial** | Publicado em 04/12 (`05e7814` PastaVISA, `3544e6c` Formulários): "Trazer do Formulários" no planejamento e pasta ligada à resposta. Faltam checagens da seção 5, retenção e aposentar o forms.app após uma pasta real. |
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
 | PV-041 | Indicação de uso do equipamento no planejamento | **Concluído** | Conferido com os manuais reais do Adorned V1.3 e do Ultramed MPT (`e3b3b10`, `6ccf3e3`). Região íntima e mucosa só valem se escritas no manual. Publicado em 03/12/2026. |
@@ -3664,7 +3664,7 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
 ## PV-038 — Formulário próprio: ligar à produção e aposentar o forms.app
 
 > **Estado: PARCIAL.** Em 04/12/2026 o planejamento ganhou "Trazer do Formulários", e a pasta criada
-> fica ligada à resposta. Ainda sem publicar. Faltam: as checagens da seção 5 na tela, a retenção e
+> fica ligada à resposta. Publicado no mesmo dia (`05e7814` e `3544e6c`). Faltam: as checagens da seção 5 na tela, a retenção e
 > aposentar o forms.app depois de uma pasta real passar inteira pelo caminho novo.
 
 **Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-037 (publicado em 03/12)
@@ -3762,6 +3762,19 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   3. publicar o Formulários.
 
   O PastaVISA lê e grava a coluna nova: sem a migration, a lista e a integração quebram.
+
+### Resultado — 04/12/2026
+
+- **Supabase de produção:** a migration `resposta_formulario_leitura` foi aplicada antes dos
+  deploys. A coluna `leitura` existe (`text`, aceita nulo).
+- **PastaVISA:** `05e7814` (`main`), Vercel `dpl_4AfCL2eiwJoNCNeEK13YWY5gWE1U` `READY`, alias
+  `pastavisa.treinavisa.com.br`. Smoke:
+  - `/api/health` e `/login` responderam 200;
+  - `/api/respostas-formulario` sem login respondeu 401;
+  - a integração sem chave respondeu 401.
+- **Formulários:** `3544e6c` (`main`), Vercel `dpl_8zhQ5HHtnpFNcvzbWA9HjXFQJEHW` `READY`. `/pasta`,
+  `/triagem/vistoria` e `/login` responderam 200; `/formularios` mandou para o login.
+- **Falta:** a validação com uma cliente real (seção Validação).
 
 ---
 
@@ -4408,6 +4421,7 @@ em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
 | 04/12/2026 | PV-047 | **Parcial** | `ab8f5fb` (Formulários) | sem novo deploy | Validação em parte: a Ester apagou formulários pelo painel de produção. Falta copiar o link de uma cliente. |
 | 04/12/2026 | PV-048 | **Parcial** | `be6f3e3` (Formulários) | `dpl_5CHT3G5kgqp5oBNYALFFb7RwLPuV` `READY` | Formulários da cliente no celular: campos e botões de 13,3 px para 16 px (atalho `font` com `inherit` era descartado), também no painel; links "Ir para…" com área de toque maior. Só CSS. Falta a Ester abrir no celular. |
 | 04/12/2026 | PV-048 | **Concluído** | `be6f3e3` (Formulários) | sem novo deploy | Validação: a Ester abriu o formulário no próprio celular e o campo não deu zoom ao toque. |
+| 04/12/2026 | PV-038 | **Parcial** | `05e7814` (PastaVISA), `3544e6c` (Formulários) | `dpl_4AfCL2eiwJoNCNeEK13YWY5gWE1U` e `dpl_8zhQ5HHtnpFNcvzbWA9HjXFQJEHW` `READY` | "Trazer do Formulários" no planejamento: PDF pelas seções legíveis, pendências e aceite, mais logo, fotos e termos do Storage; pasta ligada à resposta. Coluna `leitura` migrada antes. 466 + 114 testes. Falta uma cliente real. |
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
