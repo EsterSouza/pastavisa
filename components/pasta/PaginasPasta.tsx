@@ -233,7 +233,7 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
           {custo.itens.some(([rotulo]) => rotulo === "Papel") && ` Papel: ${folhasDa(contagem)} folhas, frente e verso.`} {pagamento
             ? `Preço e taxa da venda no ERP: ${pagamento.formas}${pagamento.estimada ? ", taxa estimada pela tabela da Cakto porque o repasse ainda não veio" : ""}.${
                 pagamento.valor < precoDaPasta(contagem.versao) - 1
-                  ? " O ERP achou menos que o preço da versão: confira se o complemento da impressa entrou como outro produto."
+                  ? ` Complemento de ${reais(precoDaPasta(contagem.versao) - pagamento.valor)} fora do ERP (Pix no Nubank, sem taxa): vale a versão marcada.`
                   : ""
               }`
             : `Preço da tabela e taxa do Pix estimada. ${semVenda}`}

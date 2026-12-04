@@ -58,6 +58,10 @@ describe("contagem de páginas", () => {
     const noCartao = custoDaPasta({ versao: "Digital + Colorida", paginas: 311, documentos }, ciclo, 9, { valor: 1010.5, taxa: 70.86 });
     expect(noCartao.preco).toBe(1010.5);
     expect(noCartao.itens.find(([rotulo]) => rotulo === "Taxa da venda")?.[1]).toBe(70.86);
+    // Digital no ERP e complemento da colorida por Pix no Nubank: vale a versão marcada, com a taxa só da digital.
+    const complementoFora = custoDaPasta({ versao: "Digital + Colorida", paginas: 311, documentos }, ciclo, 9, { valor: 597, taxa: 2.49 });
+    expect(complementoFora.preco).toBe(957);
+    expect(complementoFora.itens.find(([rotulo]) => rotulo === "Taxa da venda")?.[1]).toBe(2.49);
     const digital = custoDaPasta({ versao: "Digital", paginas: 311 }, ciclo, 9);
     expect(digital.itens.map(([rotulo]) => rotulo)).not.toContain("Papel");
     expect(custoDaPasta({ versao: "Digital", paginas: 311 }, ciclo, 0).itens.find(([r]) => r === "Kevin")?.[1]).toBe(400);

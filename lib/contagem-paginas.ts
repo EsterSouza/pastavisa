@@ -103,7 +103,9 @@ export function custoDaPasta(
   /** Venda real no ERP (lib/erp-vendas): valor pago e taxa da plataforma. Sem ela, preço da tabela e Pix. */
   pagamento?: { valor: number; taxa: number } | null
 ): CustoPasta {
-  const preco = pagamento ? pagamento.valor : precoDaPasta(pasta.versao);
+  // O complemento da impressa é pago por Pix no link do Nubank, fora do ERP e sem
+  // taxa: vale a versão que a Ester marcou quando o ERP achou menos que ela.
+  const preco = Math.max(pagamento?.valor ?? 0, precoDaPasta(pasta.versao));
   const itens: Array<[string, number]> = [
     ["Imposto (6%)", preco * CUSTOS.imposto],
     ["Taxa da venda", pagamento ? pagamento.taxa : CUSTOS.pix],
