@@ -428,7 +428,7 @@ esta seção que diz se o card fechou.
 | PV-027 | Teto do planner é por IP, não por atendimento | Pendente | Achado no PV-012. Equipe atrás de um mesmo IP divide 10 requisições a cada 5 minutos. |
 | PV-036 | Formulário próprio: dados, gravação e link da cliente | **Parcial** | Código e testes prontos em 03/12 (`f0fd094`) e publicado em 03/12 (`74389f8`, Vercel `success`). Tabela `FormularioCliente` criada no Supabase de produção no mesmo dia, com RLS ligada e zero privilégio para `anon`, `authenticated` e `service_role` (em 03/12 a produção ainda gravava no Supabase; a saída para o servidor do Michel não tinha acontecido). Falta: a Ester confirmar as decisões 2 e 3 e o limite global no firewall. A tela da cliente (PV-037) foi publicada em 03/12 (`4a8f3b6`, Vercel `success`). |
 | PV-037 | Formulário próprio: tela da cliente | Publicado | Publicado em 03/12/2026 (`4a8f3b6`, Vercel `success`); busca Anvisa conferida em produção no mesmo dia (link de teste `teste8f34b0cfa1f4fed2`, vence em 10/12). CPF da compra e trava depois do envio em 03/12 (seção do PV-037). |
-| PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | Bloqueado | Depende do PV-037. |
+| PV-038 | Formulário próprio: ligar à produção e aposentar o forms.app | **Parcial** | Em 04/12, "Trazer do Formulários" no planejamento e pasta ligada à resposta (sem publicar). Faltam checagens da seção 5, retenção e aposentar o forms.app após uma pasta real. |
 | PV-039 | Aparelhos pela consulta Anvisa do InspecVISA | Bloqueado | Falta decidir onde mora a consulta e como o PastaVISA a chama. |
 | PV-040 | Termo próprio da cliente preservado na produção | Pendente | Seção 10 do handoff do formulário. |
 | PV-041 | Indicação de uso do equipamento no planejamento | **Concluído** | Conferido com os manuais reais do Adorned V1.3 e do Ultramed MPT (`e3b3b10`, `6ccf3e3`). Região íntima e mucosa só valem se escritas no manual. Publicado em 03/12/2026. |
@@ -3663,7 +3663,11 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
 
 ## PV-038 — Formulário próprio: ligar à produção e aposentar o forms.app
 
-**Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-037
+> **Estado: PARCIAL.** Em 04/12/2026 o planejamento ganhou "Trazer do Formulários", e a pasta criada
+> fica ligada à resposta. Ainda sem publicar. Faltam: as checagens da seção 5 na tela, a retenção e
+> aposentar o forms.app depois de uma pasta real passar inteira pelo caminho novo.
+
+**Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-037 (publicado em 03/12)
 **Resultado:** o planejamento e a criação da pasta leem a resposta nova, e o forms.app sai.
 
 ### Implementação
@@ -3692,6 +3696,72 @@ de enviado, o formulário fica trancado e só quem comprou libera para corrigir.
   com `deleteFormularioFile` as fotos, a logo e os termos da cliente e limpar a `resposta`,
   mantendo `aceiteEm`, `aceiteNome`, a rubrica e `autorizaUso` por 5 anos; rascunho nunca enviado
   sai em 90 dias.
+
+### Entradas (04/12/2026)
+
+- A Ester pediu "vai no PV-038" depois de ver a lista do que falta no app.
+- Estado conferido em produção no mesmo dia: o Formulários já tem `PASTAVISA_URL` e
+  `PASTAVISA_INTEGRACAO_CHAVE`. `RespostaFormulario` estava vazia: só havia 3 rascunhos, nenhum
+  enviado. O planejamento só sabia trazer do forms.app.
+
+### Decisões de projeto (04/12/2026)
+
+- **Quem monta o texto legível é o Formulários.** O envio passa a levar `leitura`: as seções que o
+  painel mostra e o título de cada campo de arquivo (`lib/pasta/evento.ts`, `leituraDaPasta`). O
+  PastaVISA não conhece as perguntas, então a ILPI e o futuro formulário de alimentação (PV-045)
+  entram sem mudança aqui. Ela fica na coluna nova `RespostaFormulario.leitura` (migration
+  `20261204160000_resposta_formulario_leitura`). Quando a leitura falta ou vem fora do formato, a
+  resposta continua valendo e o PDF lista os dados crus como "caminho: valor".
+- **Mesmo caminho do forms.app.** "Trazer do Formulários" fica ao lado de "Trazer do forms.app". O
+  servidor monta um PDF com as seções, as pendências do envio (os avisos `interno` aparecem como
+  "Aviso para a equipe") e o aceite. As fotos, a logo e os termos da cliente descem um a um, pelo
+  Storage do PastaVISA. O arquivo da logo leva "logo" no nome, e o planejamento a marca sozinho. A
+  assinatura não desce, porque só prova o aceite. O gerador de PDF foi separado em
+  `lib/pdf-respostas.ts` e serve aos dois caminhos.
+- **A pasta nasce ligada à resposta.** `criar-pasta` recebe `respostaFormularioId` e grava
+  `RespostaFormulario.pastaId`, só se ainda estiver vazio. Com isso o custo da pasta já acha a venda
+  pelo ERP, e um reenvio da cliente é recusado com 409. A lista marca "já virou pasta".
+- **Ficou para depois**, para não mexer em mais coisa sem cliente real:
+  - preencher os campos `cliente*` direto da resposta, porque hoje o planejamento já lê o PDF;
+  - as checagens da seção 5 na tela;
+  - a retenção.
+
+### Verificação (ISO 9001 8.3.4)
+
+- **Testes novos:**
+  - PastaVISA, `tests/lib/formulario-recebido.test.ts`: os arquivos com título, a logo, a
+    assinatura de fora, os blocos do PDF, os dados crus e a leitura inválida;
+  - PastaVISA, `tests/api/integracao-formularios.test.ts`: a leitura é guardada e a inválida é
+    ignorada;
+  - Formulários, `tests/evento.test.ts`.
+- **Suítes completas:** PastaVISA 466 testes, Formulários 114. `tsc` sem erro nos dois.
+  `check:public-boundary` íntegra.
+- **Na tela, com uma resposta de teste no banco local (`localhost:3101`):**
+  - a lista mostrou a cliente, a empresa e "2 arquivo(s)", sem contar a assinatura;
+  - "Trazer" desceu o PDF, a logo (marcada como logo) e a foto de "Salas";
+  - o PDF saiu em seções, com as pendências e o aceite;
+  - as rotas recusaram a assinatura (`rubrica.0`) e um id de arquivo forjado, com 404;
+  - a ligação com a pasta gravou a primeira vez e não mudou na segunda;
+  - o servidor não registrou erro.
+- A resposta de teste foi apagada do banco local depois.
+
+### Validação — falta
+
+- Uma cliente real envia o formulário, a Ester traz a resposta no planejamento e cria a pasta.
+  Antes disso o forms.app continua.
+
+### Achados (ISO 9001 10.2)
+
+- Na leitura do Formulários, "Quem atende" mostra o valor cru (`admin`) quando a pessoa cadastra a
+  equipe. O painel mostra igual. Ajustar o texto no Formulários.
+- O Formulários não sabe que a pasta começou: a cliente ainda pode corrigir, e o reenvio é recusado
+  (409, evento "recusado"). Avaliar se o painel do Formulários deve mostrar isso.
+- **Ordem de publicação:**
+  1. aplicar a migration da coluna `leitura` no Supabase;
+  2. publicar o PastaVISA;
+  3. publicar o Formulários.
+
+  O PastaVISA lê e grava a coluna nova: sem a migration, a lista e a integração quebram.
 
 ---
 

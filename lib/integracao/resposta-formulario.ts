@@ -7,6 +7,12 @@
 
 export type ArquivoRecebido = { nome: string; tipo: string; tamanho: number; ref: string };
 
+/** A resposta já legível, montada pelo Formulários (PV-038): seções do painel e o título de cada campo de arquivo. */
+export type LeituraRecebida = {
+  secoes: Array<{ titulo: string; linhas: Array<[string, string]> }>;
+  arquivos: Record<string, string>;
+};
+
 export type RespostaRecebida = {
   origemId: string;
   formulario: string;
@@ -17,6 +23,7 @@ export type RespostaRecebida = {
   dados: Record<string, unknown>;
   arquivos: Record<string, ArquivoRecebido[]>;
   pendencias: unknown[] | null;
+  leitura: LeituraRecebida | null;
   aceiteEm: Date | null;
   aceiteNome: string | null;
   enviadaEm: Date;
@@ -58,6 +65,34 @@ function arquivosValidos(v: unknown): Record<string, ArquivoRecebido[]> | string
   return saida;
 }
 
+/**
+ * A leitura é um extra para o PDF do planejamento: se vier fora do formato, fica de fora e a
+ * resposta continua valendo (o PDF cai na leitura crua dos dados).
+ */
+export function leituraValida(v: unknown): LeituraRecebida | null {
+  if (!objeto(v) || !Array.isArray(v.secoes) || v.secoes.length > 60) return null;
+  const secoes: LeituraRecebida["secoes"] = [];
+  for (const s of v.secoes) {
+    if (!objeto(s) || !Array.isArray(s.linhas) || s.linhas.length > 400) return null;
+    const titulo = texto(s.titulo, 200);
+    if (!titulo) return null;
+    const linhas: Array<[string, string]> = [];
+    for (const l of s.linhas) {
+      if (!Array.isArray(l) || l.length !== 2 || typeof l[0] !== "string" || typeof l[1] !== "string") return null;
+      linhas.push([l[0].trim().slice(0, 300), l[1].trim().slice(0, 5000)]);
+    }
+    secoes.push({ titulo, linhas });
+  }
+  const arquivos: Record<string, string> = {};
+  if (objeto(v.arquivos)) {
+    for (const [chave, titulo] of Object.entries(v.arquivos)) {
+      const t = texto(titulo, 200);
+      if (/^[a-z][a-z0-9]{0,30}$/i.test(chave) && t) arquivos[chave] = t;
+    }
+  }
+  return { secoes, arquivos };
+}
+
 /** Confere o corpo; devolve a resposta pronta para gravar ou o motivo da recusa. */
 export function lerRespostaRecebida(corpo: unknown): RespostaRecebida | string {
   if (!objeto(corpo)) return "corpo precisa ser um objeto JSON";
@@ -81,6 +116,7 @@ export function lerRespostaRecebida(corpo: unknown): RespostaRecebida | string {
     dados: corpo.dados,
     arquivos,
     pendencias: Array.isArray(corpo.pendencias) ? corpo.pendencias.slice(0, 200) : null,
+    leitura: leituraValida(corpo.leitura),
     aceiteEm: data(corpo.aceiteEm),
     aceiteNome: texto(corpo.aceiteNome, 200),
     enviadaEm,

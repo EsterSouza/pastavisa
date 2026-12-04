@@ -55,6 +55,8 @@ interface Salvo {
   resolvidas: number[];
   /** Referências no storage dos arquivos lidos (só no envio direto ao Supabase). */
   enviados?: ArquivoEnviado[];
+  /** Resposta do app Formulários trazida para este planejamento; a pasta nasce ligada a ela. */
+  respostaFormularioId?: string | null;
 }
 
 type Fase = "envio" | "lendo" | "revisao";
@@ -63,14 +65,25 @@ const CHAVE_LOCAL = "pastavisa.planejamento.rascunho";
 const ACEITOS = ".pdf,.png,.jpg,.jpeg,.webp,.gif,.heic,.docx,.txt";
 const EXTENSAO_ACEITA = /\.(pdf|png|jpe?g|webp|gif|heic|docx|txt)$/i;
 
-interface RespostaFormsApp {
+/** Resposta listada para trazer: do forms.app ou do app Formulários (PV-038). */
+interface RespostaParaTrazer {
   id: string;
   nome: string;
   enviadaEm: string;
   versao: string;
-  plataforma: string;
   arquivos: number;
+  plataforma?: string;
+  /** Só no Formulários. */
+  empresa?: string;
+  pastaId?: string | null;
 }
+
+type OrigemDaResposta = "formularios" | "formsapp";
+
+const ORIGEM: Record<OrigemDaResposta, { api: string; nome: string }> = {
+  formularios: { api: "/api/respostas-formulario", nome: "Formulários" },
+  formsapp: { api: "/api/formsapp/respostas", nome: "forms.app" },
+};
 
 /** A logo marcada na tela; sem marcação, a imagem com "logo" no nome. */
 export function logoDosArquivos(arquivos: File[], marcada: string | null): File | undefined {
@@ -212,7 +225,9 @@ export function PlanejamentoEditor() {
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [logoMarcada, setLogoMarcada] = useState<string | null>(null);
   const seletorDePasta = useRef<HTMLInputElement>(null);
-  const [formsLista, setFormsLista] = useState<RespostaFormsApp[] | null>(null);
+  const [formsLista, setFormsLista] = useState<RespostaParaTrazer[] | null>(null);
+  const [formsOrigem, setFormsOrigem] = useState<OrigemDaResposta>("formularios");
+  const [respostaFormularioId, setRespostaFormularioId] = useState<string | null>(null);
   const [formsCarregando, setFormsCarregando] = useState("");
   const [formsAviso, setFormsAviso] = useState("");
   const [enviados, setEnviados] = useState<ArquivoEnviado[]>([]);
@@ -242,8 +257,8 @@ export function PlanejamentoEditor() {
   }, []);
 
   useEffect(() => {
-    if (fase === "revisao" && rascunho && plano) gravarLocal({ rascunho, plano, resolvidas, enviados });
-  }, [fase, rascunho, plano, resolvidas, enviados]);
+    if (fase === "revisao" && rascunho && plano) gravarLocal({ rascunho, plano, resolvidas, enviados, respostaFormularioId });
+  }, [fase, rascunho, plano, resolvidas, enviados, respostaFormularioId]);
 
   // A pasta da cliente no Drive (o forms.app cria uma por resposta) traz o PDF
   // do formulário, as fotos e a logo; o que não for desses tipos fica de fora.
@@ -252,31 +267,32 @@ export function PlanejamentoEditor() {
     setArquivos((atuais) => [...atuais, ...novos.filter((n) => !atuais.some((a) => a.name === n.name && a.size === n.size))]);
   }
 
-  // Respostas do forms.app: o PDF com as respostas é montado no servidor e as
-  // fotos e a logo descem uma a uma, como se tivessem vindo da pasta do Drive.
-  async function abrirFormsApp() {
+  // Respostas do app Formulários ou do forms.app: o PDF com as respostas é montado no
+  // servidor e as fotos e a logo descem uma a uma, como se tivessem vindo da pasta do Drive.
+  async function abrirRespostas(origem: OrigemDaResposta) {
+    const { api, nome } = ORIGEM[origem];
     setFormsAviso("");
-    setFormsCarregando("lista");
+    setFormsLista(null);
+    setFormsOrigem(origem);
+    setFormsCarregando(`lista-${origem}`);
     try {
-      const dados = await lerResposta<{ respostas: RespostaFormsApp[] }>(
-        await fetch("/api/formsapp/respostas"),
-        "Não deu para consultar o forms.app."
-      );
+      const dados = await lerResposta<{ respostas: RespostaParaTrazer[] }>(await fetch(api), `Não deu para consultar o ${nome}.`);
       setFormsLista(dados.respostas);
     } catch (error) {
-      setFormsAviso(error instanceof Error ? error.message : "Não deu para consultar o forms.app.");
+      setFormsAviso(error instanceof Error ? error.message : `Não deu para consultar o ${nome}.`);
     } finally {
       setFormsCarregando("");
     }
   }
 
-  async function trazerResposta(resposta: RespostaFormsApp) {
+  async function trazerResposta(resposta: RespostaParaTrazer) {
+    const { api, nome: origemNome } = ORIGEM[formsOrigem];
     setFormsAviso("");
     setFormsCarregando(resposta.id);
     try {
       const dados = await lerResposta<{ nomePdf: string; pdf: string; arquivos: Array<{ id: string; tipo: string }> }>(
-        await fetch(`/api/formsapp/respostas/${resposta.id}`),
-        "Não deu para ler a resposta do forms.app."
+        await fetch(`${api}/${resposta.id}`),
+        `Não deu para ler a resposta do ${origemNome}.`
       );
       const novos = [
         new File([Uint8Array.from(atob(dados.pdf), (c) => c.charCodeAt(0))], dados.nomePdf, { type: "application/pdf" }),
@@ -285,7 +301,7 @@ export function PlanejamentoEditor() {
       for (let i = 0; i < dados.arquivos.length; i++) {
         const item = dados.arquivos[i];
         setFormsAviso(`Baixando ${i + 1} de ${dados.arquivos.length} arquivos de ${resposta.nome}…`);
-        const res = await fetch(`/api/formsapp/respostas/${resposta.id}/arquivos/${item.id}`);
+        const res = await fetch(`${api}/${resposta.id}/arquivos/${item.id}`);
         if (!res.ok) {
           const corpo = await res.json().catch(() => ({}));
           falhas.push(corpo.error || `arquivo ${i + 1}`);
@@ -300,6 +316,7 @@ export function PlanejamentoEditor() {
       else if (/preto|p\s*&\s*b/i.test(resposta.versao)) setVersaoPasta("Digital + Preto e Branco");
       else if (/digital/i.test(resposta.versao)) setVersaoPasta("Digital");
       if (resposta.plataforma) setPlataforma(resposta.plataforma);
+      setRespostaFormularioId(formsOrigem === "formularios" ? resposta.id : null);
       setFormsLista(null);
       setFormsAviso(
         falhas.length
@@ -307,7 +324,7 @@ export function PlanejamentoEditor() {
           : `Vieram ${novos.length} arquivo(s) de ${resposta.nome}: o formulário em PDF, as fotos e a logo.`
       );
     } catch (error) {
-      setFormsAviso(error instanceof Error ? error.message : "Não deu para trazer a resposta do forms.app.");
+      setFormsAviso(error instanceof Error ? error.message : `Não deu para trazer a resposta do ${origemNome}.`);
     } finally {
       setFormsCarregando("");
     }
@@ -433,6 +450,7 @@ export function PlanejamentoEditor() {
     setPlano(salvoAnterior.plano);
     setResolvidas(salvoAnterior.resolvidas);
     setEnviados(salvoAnterior.enviados || []);
+    setRespostaFormularioId(salvoAnterior.respostaFormularioId ?? null);
     setFase("revisao");
   }
 
@@ -444,6 +462,7 @@ export function PlanejamentoEditor() {
     setArquivos([]);
     setLogoMarcada(null);
     setEnviados([]);
+    setRespostaFormularioId(null);
     setObservacoes("");
     setFase("envio");
   }
@@ -489,6 +508,7 @@ export function PlanejamentoEditor() {
         body: JSON.stringify({
           plano: planoLimpo(plano),
           formsRef: refDoForms(enviados),
+          respostaFormularioId: respostaFormularioId ?? undefined,
           templates: Object.fromEntries((rascunho?.itens || []).filter((i) => i.template).map((i) => [i.nome, i.template])),
         }),
       });
@@ -556,7 +576,7 @@ export function PlanejamentoEditor() {
         <form onSubmit={montar} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <FormSection
             title="O que a cliente mandou"
-            description="Traga a resposta direto do forms.app (formulário em PDF, fotos e logo), escolha a pasta da cliente no Google Drive ou os arquivos soltos: outros PDFs, fotos, documentos do Word."
+            description="Traga a resposta direto do Formulários ou do forms.app (formulário em PDF, fotos e logo), escolha a pasta da cliente no Google Drive ou os arquivos soltos: outros PDFs, fotos, documentos do Word."
           >
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -571,9 +591,17 @@ export function PlanejamentoEditor() {
                 type="button"
                 variant="secondary"
                 disabled={fase === "lendo" || Boolean(formsCarregando)}
-                onClick={() => void abrirFormsApp()}
+                onClick={() => void abrirRespostas("formularios")}
               >
-                {formsCarregando === "lista" ? "Consultando o forms.app…" : "Trazer do forms.app"}
+                {formsCarregando === "lista-formularios" ? "Consultando o Formulários…" : "Trazer do Formulários"}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={fase === "lendo" || Boolean(formsCarregando)}
+                onClick={() => void abrirRespostas("formsapp")}
+              >
+                {formsCarregando === "lista-formsapp" ? "Consultando o forms.app…" : "Trazer do forms.app"}
               </Button>
               <input
                 ref={seletorDePasta}
@@ -603,13 +631,13 @@ export function PlanejamentoEditor() {
             {formsLista && (
               <div className="rounded-md border border-gray-200">
                 <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-3 py-2">
-                  <p className="text-sm font-semibold text-ink">Respostas do formulário da Pasta Sanitária</p>
+                  <p className="text-sm font-semibold text-ink">Respostas do formulário da Pasta Sanitária ({ORIGEM[formsOrigem].nome})</p>
                   <Button type="button" variant="quiet" onClick={() => setFormsLista(null)}>
                     Fechar
                   </Button>
                 </div>
                 {formsLista.length === 0 ? (
-                  <p className="px-3 py-2 text-sm text-ink-muted">Nenhuma resposta no forms.app.</p>
+                  <p className="px-3 py-2 text-sm text-ink-muted">Nenhuma resposta enviada no {ORIGEM[formsOrigem].nome}.</p>
                 ) : (
                   <ul className="divide-y divide-gray-200 text-sm">
                     {formsLista.map((r) => (
@@ -617,10 +645,16 @@ export function PlanejamentoEditor() {
                         <span className="min-w-0">
                           <span className="font-semibold text-ink">{r.nome}</span>
                           <span className="text-ink-muted">
+                            {r.empresa && ` · ${r.empresa}`}
                             {" "}
                             · {new Date(r.enviadaEm).toLocaleDateString("pt-BR")}
                             {r.versao && ` · ${r.versao}`} · {r.arquivos} arquivo(s)
                           </span>
+                          {r.pastaId && (
+                            <span className="ml-2 rounded bg-status-warning-soft px-1.5 py-0.5 text-xs font-semibold text-status-warning">
+                              já virou pasta
+                            </span>
+                          )}
                         </span>
                         <Button
                           type="button"

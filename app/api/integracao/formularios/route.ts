@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
     dados: JSON.stringify(r.dados),
     arquivos: JSON.stringify(r.arquivos),
     pendencias: r.pendencias ? JSON.stringify(r.pendencias) : null,
+    leitura: r.leitura ? JSON.stringify(r.leitura) : null,
     aceiteEm: r.aceiteEm,
     aceiteNome: r.aceiteNome,
     enviadaEm: r.enviadaEm,

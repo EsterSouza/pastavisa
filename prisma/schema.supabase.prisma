@@ -243,6 +243,8 @@ model RespostaFormulario {
   /// JSON { chave: [{ nome, tipo, tamanho, ref }] }, refs no Storage do mesmo Supabase
   arquivos      String    @default("{}")
   pendencias    String?
+  /// JSON { secoes: [{ titulo, linhas: [[rótulo, valor]] }], arquivos: { chave: título } }, montado pelo Formulários (PV-038)
+  leitura       String?
   aceiteEm      DateTime?
   aceiteNome    String?
   enviadaEm     DateTime

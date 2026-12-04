@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractDocxTextFromBuffer } from "@/lib/extractor";
 import { isManagedStorageReference, saveStorageBuffer } from "@/lib/file-storage";
 import { associarLegislacoesDoDocumento } from "@/lib/legislation-matcher";
+import { ligarRespostaAPasta } from "@/lib/formulario-recebido";
 import { criarPasta } from "@/lib/pasta-criar";
 import { prisma } from "@/lib/prisma";
 import { gerarDocxPlanejamento } from "@/lib/planejamento/docx";
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest) {
   const corpo = (await req.json().catch(() => null)) as {
     plano?: Planejamento;
     formsRef?: string;
+    /** Resposta do app Formulários trazida para este planejamento (PV-038). */
+    respostaFormularioId?: string;
     /** Nome do documento → nome do template escolhido no rascunho. */
     templates?: Record<string, string>;
   } | null;
@@ -56,6 +59,9 @@ export async function POST(req: NextRequest) {
       documentosSelecionados: documentos,
       legislacaoIds: associadas.map((l) => l.id),
     });
+    // A pasta nasce ligada à resposta: o custo puxa a venda dela e o Formulários não a muda mais.
+    const respostaId = typeof corpo?.respostaFormularioId === "string" ? corpo.respostaFormularioId : undefined;
+    await ligarRespostaAPasta(respostaId, pastaId).catch((e) => console.error("[planejamento] ligar resposta à pasta falhou:", e));
     return NextResponse.json({ pastaId, documentos: documentos.length, legislacoes: associadas.length });
   } catch (error) {
     console.error("[planejamento] criar pasta falhou:", error);

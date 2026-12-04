@@ -64,6 +64,15 @@ describe("integração: resposta do app Formulários chega ao PastaVISA", () => 
     expect(banco.linhas.size).toBe(0);
   });
 
+  it("guarda a leitura legível quando vem, e ignora a leitura fora do formato", async () => {
+    const leitura = { secoes: [{ titulo: "Cadastro", linhas: [["CNPJ", "00000000000000"]] }], arquivos: { logo: "Logo" } };
+    expect((await pedir(corpo({ leitura }))).status).toBe(201);
+    expect(JSON.parse(Array.from(banco.linhas.values())[0].leitura as string)).toEqual(leitura);
+    banco.linhas.clear();
+    expect((await pedir(corpo({ leitura: { secoes: "ruim" } }))).status).toBe(201);
+    expect(Array.from(banco.linhas.values())[0].leitura).toBeNull();
+  });
+
   it("grava a resposta e o reenvio da mesma resposta atualiza a linha", async () => {
     const res = await pedir(corpo());
     expect(res.status).toBe(201);

@@ -1,6 +1,4 @@
-import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
-import fontkit from "@pdf-lib/fontkit";
-import { loadBrandAssets } from "@/lib/commercial-planner/brand-assets";
+import { nomeDeArquivoSeguro, pdfDeRespostas } from "@/lib/pdf-respostas";
 
 /**
  * Respostas do formulário "Preencha esse formulário para personalizar sua Pasta
@@ -143,47 +141,12 @@ export async function respostaCompleta(id: string): Promise<{
     linhas.push([pergunta, valor || "(sem resposta)"]);
   }
 
-  const pdf = await PDFDocument.create();
-  pdf.registerFontkit(fontkit);
-  const marca = await loadBrandAssets();
-  const fonte = async (bytes: Uint8Array | undefined, reserva: StandardFonts): Promise<PDFFont> =>
-    bytes ? pdf.embedFont(bytes, { subset: true }).catch(() => pdf.embedFont(reserva)) : pdf.embedFont(reserva);
-  const regular = await fonte(marca.body, StandardFonts.Helvetica);
-  const negrito = await fonte(marca.bodyStrong, StandardFonts.HelveticaBold);
-
-  const [L, A, M] = [595.28, 841.89, 50];
-  let pagina = pdf.addPage([L, A]);
-  let y = A - M;
-  const escrever = (texto: string, f: PDFFont, tam: number, cinza: number, depois: number) => {
-    for (const paragrafo of texto.split(/\r?\n/)) {
-      let linha = "";
-      const palavras = paragrafo.split(/\s+/);
-      for (let i = 0; i <= palavras.length; i++) {
-        const tenta = i < palavras.length ? (linha ? `${linha} ${palavras[i]}` : palavras[i]) : null;
-        if (tenta !== null && (f.widthOfTextAtSize(tenta, tam) <= L - 2 * M || !linha)) {
-          linha = tenta;
-          continue;
-        }
-        if (y < M + tam) {
-          pagina = pdf.addPage([L, A]);
-          y = A - M;
-        }
-        pagina.drawText(linha, { x: M, y, size: tam, font: f, color: rgb(cinza, cinza, cinza + 0.05) });
-        y -= tam * 1.35;
-        linha = i < palavras.length ? palavras[i] : "";
-      }
-    }
-    y -= depois;
-  };
-  escrever("Preencha esse formulário para personalizar sua Pasta Sanitária", negrito, 15, 0.1, 2);
-  escrever(`${nome} · enviado em ${quando} · resposta ${resposta.publicId}`, regular, 10, 0.4, 14);
-  for (const [pergunta, valor] of linhas) {
-    escrever(pergunta, negrito, 11, 0.1, 1);
-    escrever(valor, regular, 11, 0.15, 10);
-  }
-
-  const seguro = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim();
-  return { nome, nomePdf: seguro(`Formulário - ${nome} - ${quando}.pdf`), pdf: await pdf.save(), arquivos };
+  const pdf = await pdfDeRespostas(
+    "Preencha esse formulário para personalizar sua Pasta Sanitária",
+    `${nome} · enviado em ${quando} · resposta ${resposta.publicId}`,
+    [{ linhas }]
+  );
+  return { nome, nomePdf: nomeDeArquivoSeguro(`Formulário - ${nome} - ${quando}.pdf`), pdf, arquivos };
 }
 
 /** Um arquivo da resposta: o forms.app devolve o nome original e um link de 59 s. */
