@@ -52,6 +52,11 @@ const ICON_TONE: Record<IconTone, string> = {
   perigo: "text-ink-muted hover:bg-status-danger-soft hover:text-status-danger",
 };
 
+/** Classe do botão só de ícone, para usar também em link (`<a>`). */
+export function iconButtonClass(tone: IconTone = "neutro", className = ""): string {
+  return `inline-flex h-9 min-h-9 w-9 shrink-0 items-center justify-center rounded-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 [&>svg]:h-[1.125rem] [&>svg]:w-[1.125rem] ${ICON_TONE[tone]} ${className}`;
+}
+
 /** Ação de linha só com ícone. O nome vai no aria-label e aparece ao parar o mouse. */
 export function IconButton({
   label,
@@ -66,7 +71,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       {...props}
-      className={`inline-flex h-9 min-h-9 w-9 shrink-0 items-center justify-center rounded-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 [&>svg]:h-[1.125rem] [&>svg]:w-[1.125rem] ${ICON_TONE[tone]} ${className}`}
+      className={iconButtonClass(tone, className)}
     >
       {icon}
     </button>

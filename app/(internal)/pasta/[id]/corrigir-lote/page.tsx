@@ -6,10 +6,11 @@ import { createClient } from "@supabase/supabase-js";
 import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/DocumentPreviewModal";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { PastaHeader, usePastaCabecalho } from "@/components/pasta/PastaHeader";
-import { Button, buttonClass } from "@/components/ui/Button";
+import { ArrowRight, CheckCheck, ChevronRight, Download, Eye, Plus, Replace, RotateCcw, ScanSearch, Trash2, TriangleAlert, X } from "lucide-react";
+import { Button, buttonClass, IconButton, iconButtonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { fieldClass } from "@/components/ui/Field";
-import { Card, CardHeader } from "@/components/ui/Surface";
+import { fieldClass, fileInputClass } from "@/components/ui/Field";
+import { Card, CardHeader, tableClass, theadClass } from "@/components/ui/Surface";
 import {
   describeErrorOrigin,
   Feedback,
@@ -763,18 +764,12 @@ export default function CorrigirLotePasta() {
 
       <PastaHeader id={id} nome={cabecalho ? cabecalho.nome : undefined} status={cabecalho?.status} meta={cabecalho?.local || undefined} />
 
-      <div className="max-w-5xl">
-        <p className="mb-6 text-sm text-ink-muted">
-          Envie os .docx já finalizados, com suas edições manuais preservadas, e troque logo e dados comerciais em vários
-          de uma vez, sem abrir um por um no Word.
-        </p>
+      <div>
 
         {/* 1. Upload */}
         <Card className="mb-6">
           <CardHeader
-            title="1. Enviar documentos finalizados"
-            description="Suba quantos .docx quiser de uma vez — são os arquivos reais, com logo e texto já preenchidos."
-          />
+            title="1. Enviar documentos finalizados" />
           <div className="px-4 py-4 sm:px-5">
             <label htmlFor="upload-docx" className="sr-only">
               Arquivos .docx finalizados
@@ -786,7 +781,7 @@ export default function CorrigirLotePasta() {
               multiple
               disabled={uploading}
               onChange={(e) => { void handleUpload(e.target.files); e.target.value = ""; }}
-              className="block w-full rounded-md border border-gray-300 bg-surface-card p-1 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-surface-subtle file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-accent"
+              className={fileInputClass}
             />
             <div aria-live="polite">
               {uploadMessage && (
@@ -809,7 +804,8 @@ export default function CorrigirLotePasta() {
             meta={`${selectedDocs.size} de ${docs.length} selecionado(s)`}
             actions={
               docs.length > 0 ? (
-                <a href={zipDownloadHref} className={buttonClass("secondary")}>
+                <a href={zipDownloadHref} className={buttonClass("secondary", "", "sm")}>
+                  <Download aria-hidden="true" />
                   {zipDownloadLabel}
                 </a>
               ) : undefined
@@ -831,15 +827,17 @@ export default function CorrigirLotePasta() {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="quiet" disabled={removingBatch} onClick={selecionarFiltrados}>
+              <Button variant="secondary" size="sm" icon={<CheckCheck aria-hidden="true" />} disabled={removingBatch} onClick={selecionarFiltrados}>
                 Selecionar {normalizedSearch ? "filtrados" : "todos"}
               </Button>
-              <Button variant="quiet" disabled={removingBatch} onClick={desselecionarTodos}>
+              <Button variant="secondary" size="sm" icon={<X aria-hidden="true" />} disabled={removingBatch} onClick={desselecionarTodos}>
                 Nenhum
               </Button>
               {docsComErro.length > 0 && (
                 <Button
-                  variant="quiet"
+                  variant="secondary"
+                  size="sm"
+                  icon={<TriangleAlert aria-hidden="true" />}
                   disabled={removingBatch || applying || analisando}
                   onClick={selecionarComErro}
                 >
@@ -848,6 +846,8 @@ export default function CorrigirLotePasta() {
               )}
               <Button
                 variant="danger"
+                size="sm"
+                icon={<Trash2 aria-hidden="true" />}
                 disabled={selectedDocs.size === 0 || removingBatch || applying}
                 onClick={() =>
                   setConfirmacao({
@@ -898,35 +898,35 @@ export default function CorrigirLotePasta() {
                       {doc.nomeArquivo}
                     </span>
                     {docStatus && <StatusBadge tone={docStatus.tone}>{docStatus.label}</StatusBadge>}
-                    <Button
-                      variant="quiet"
-                      aria-label={`Visualizar ${doc.nomeArquivo}`}
+                    <div className="flex items-center gap-0.5">
+                    <IconButton
+                      label={`Visualizar ${doc.nomeArquivo}`}
+                      icon={<Eye aria-hidden="true" />}
                       onClick={() => {
                         void visualizarDocumento(doc);
                       }}
-                    >
-                      Visualizar
-                    </Button>
+                    />
                     <a
                       href={`/api/pastas/${id}/uploads-corrigidos/${doc.id}/download`}
                       aria-label={`Baixar ${doc.nomeArquivo}`}
-                      className={buttonClass("quiet")}
+                      title="Baixar"
+                      className={iconButtonClass()}
                     >
-                      Baixar
+                      <Download aria-hidden="true" />
                     </a>
                     {doc.outputPath && (
-                      <Button
-                        variant="quiet"
+                      <IconButton
+                        label={restaurando ? "Restaurando..." : `Restaurar original de ${doc.nomeArquivo}`}
+                        icon={<RotateCcw aria-hidden="true" />}
                         disabled={restaurando || applying || analisando || removingBatch}
                         onClick={() => pedirRestauracao(doc, "original")}
-                      >
-                        {restaurando ? "Restaurando..." : "Restaurar original"}
-                      </Button>
+                      />
                     )}
-                    <Button
-                      variant="quiet"
+                    <IconButton
+                      label={`Remover ${doc.nomeArquivo} do lote`}
+                      icon={<Trash2 aria-hidden="true" />}
+                      tone="perigo"
                       disabled={removingId === doc.id || removingBatch || applying}
-                      aria-label={`Remover ${doc.nomeArquivo} do lote`}
                       onClick={() =>
                         setConfirmacao({
                           title: "Remover do lote?",
@@ -939,9 +939,8 @@ export default function CorrigirLotePasta() {
                           },
                         })
                       }
-                    >
-                      Remover
-                    </Button>
+                    />
+                    </div>
                   </div>
 
                   {doc.status === "erro" && doc.mensagemErro && (
@@ -974,32 +973,35 @@ export default function CorrigirLotePasta() {
 
                   {versoesAnteriores.length > 0 && (
                     <details className="mt-2 text-sm text-ink-muted">
-                      <summary className="cursor-pointer text-brand-accent">
+                      <summary className="cursor-pointer font-semibold text-brand-accent">
                         Versões anteriores ({versoesAnteriores.length})
                       </summary>
                       <ul className="mt-2 flex flex-col gap-2">
                         {versoesAnteriores.map((versao) => (
                           <li
                             key={versao.id}
-                            className="flex flex-wrap items-center gap-2 rounded-md border border-gray-200 bg-surface-subtle px-3 py-1"
+                            className="flex flex-wrap items-center gap-1 rounded-lg bg-surface-subtle px-3 py-1"
                           >
-                            <span>{new Date(versao.criadaEm).toLocaleString("pt-BR")}</span>
-                            <Button
-                              variant="quiet"
+                            <span className="flex-1">{new Date(versao.criadaEm).toLocaleString("pt-BR")}</span>
+                            <IconButton
+                              label={`Visualizar versão de ${new Date(versao.criadaEm).toLocaleString("pt-BR")}`}
+                              icon={<Eye aria-hidden="true" />}
                               onClick={() => {
                                 void visualizarDocumento(doc, versao.id);
                               }}
-                            >
-                              Visualizar
-                            </Button>
+                            />
                             <a
                               href={`/api/pastas/${id}/uploads-corrigidos/${doc.id}/download?versaoId=${versao.id}`}
-                              className={buttonClass("quiet")}
+                              aria-label={`Baixar versão de ${new Date(versao.criadaEm).toLocaleString("pt-BR")}`}
+                              title="Baixar"
+                              className={iconButtonClass()}
                             >
-                              Baixar
+                              <Download aria-hidden="true" />
                             </a>
                             <Button
-                              variant="quiet"
+                              variant="secondary"
+                              size="sm"
+                              icon={<RotateCcw aria-hidden="true" />}
                               disabled={restaurando || applying || analisando || removingBatch}
                               onClick={() => pedirRestauracao(doc, "versao", versao.id)}
                             >
@@ -1031,21 +1033,20 @@ export default function CorrigirLotePasta() {
         {/* 3. Rodada */}
         <Card className="mb-6">
           <CardHeader
-            title="3. Definir a rodada"
-            description="Informe o valor antigo e o novo de cada dado que muda (razão social, CNPJ, nome do RT, endereço, telefone, e-mail). Só troca o que você indicar; o resto do documento fica intacto."
-          />
+            title="3. Definir a rodada" />
           <div className="px-4 py-4 sm:px-5">
             <div className="mb-3 flex flex-col gap-2">
               {pares.map((par, index) => (
-                <div key={index} className="flex flex-col gap-2 sm:flex-row">
+                <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_2.25rem] items-center gap-2">
                   <input
                     type="text"
                     value={par.de}
                     onChange={(e) => updatePar(index, "de", e.target.value)}
                     aria-label={`Valor antigo do par ${index + 1}`}
-                    placeholder="Valor antigo (ex: Razão Social Ltda)"
+                    placeholder="Valor antigo"
                     className={fieldClass}
                   />
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 text-brand-accent" />
                   <input
                     type="text"
                     value={par.para}
@@ -1055,20 +1056,23 @@ export default function CorrigirLotePasta() {
                     className={fieldClass}
                   />
                   {pares.length > 1 && (
-                    <Button variant="danger" onClick={() => removePar(index)}>
-                      Remover
-                      <span className="sr-only">{` par ${index + 1}`}</span>
-                    </Button>
+                    <IconButton
+                      label={`Remover par ${index + 1}`}
+                      icon={<Trash2 aria-hidden="true" />}
+                      tone="perigo"
+                      onClick={() => removePar(index)}
+                    />
                   )}
                 </div>
               ))}
             </div>
-            <Button variant="secondary" onClick={addPar}>
+            <Button variant="secondary" size="sm" icon={<Plus aria-hidden="true" />} onClick={addPar}>
               Adicionar par
             </Button>
 
-            <div className="mt-4 border-t border-gray-200 pt-4">
-              <label className="mb-1 block text-sm font-semibold text-ink" htmlFor="logo-nova">
+            <div className="mt-5 grid gap-6 border-t border-gray-200 pt-5 lg:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-ink" htmlFor="logo-nova">
                 Trocar logo (opcional)
               </label>
               <input
@@ -1085,45 +1089,39 @@ export default function CorrigirLotePasta() {
                     if (hex) setLogoBgHex(hex);
                   });
                 }}
-                className="block w-full rounded-md border border-gray-300 bg-surface-card p-1 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-surface-subtle file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-accent"
+                className={fileInputClass}
               />
               {logoFile && (
-                <p className="mt-1 text-sm text-ink-muted">
-                  Logo selecionada: <span className="font-semibold text-ink">{logoFile.name}</span>
-                  {fundoDetectado && `. Fundo detectado na imagem: ${fundoDetectado}, já preenchido abaixo.`}
-                  {fundoDetectado === null && ". A imagem não tem fundo de cor única; a cor abaixo não foi mexida."}
+                <p className="mt-2 text-sm text-ink-muted">
+                  Nova logo: <span className="font-semibold text-ink">{logoFile.name}</span>
+                  {fundoDetectado && ` · fundo ${fundoDetectado}`}
+                  {fundoDetectado === null && " · fundo sem cor única"}
                 </p>
               )}
             </div>
 
-            <div className="mt-4 border-t border-gray-200 pt-4">
-              <label className="mb-1 block text-sm font-semibold text-ink" htmlFor="logo-bg-hex-lote">
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-ink" htmlFor="logo-bg-hex-lote">
                 Cor de fundo da logo (opcional)
               </label>
-              <p id="logo-bg-hex-lote-hint" className="mb-2 text-sm text-ink-muted">
-                Pinta o quadrado atrás da logo no cabeçalho dos documentos selecionados, igual à
-                geração. Vem preenchida com a cor da pasta; alterar aqui também passa a valer para o
-                que for gerado depois. Deixe em branco para manter o fundo atual dos arquivos.
-              </p>
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="color"
                   value={hexValido ? hexNormalizado : "#1b4332"}
                   onChange={(e) => setLogoBgHex(e.target.value)}
-                  className="h-11 w-14 cursor-pointer rounded-md border border-gray-300 bg-surface-card p-1"
+                  className="h-11 w-14 cursor-pointer rounded-lg border border-gray-300 bg-surface-card p-1 shadow-sm"
                   aria-label="Seletor de cor de fundo da logo"
                 />
                 <input
                   id="logo-bg-hex-lote"
                   type="text"
                   value={logoBgHex}
-                  aria-describedby="logo-bg-hex-lote-hint"
                   onChange={(e) => setLogoBgHex(e.target.value)}
                   placeholder="#1B4332"
-                  className={`${fieldClass} w-44`}
+                  className={`${fieldClass} max-w-[11rem]`}
                 />
                 {logoBgHex.trim() && (
-                  <Button variant="quiet" onClick={() => setLogoBgHex("")}>
+                  <Button variant="quiet" icon={<X aria-hidden="true" />} onClick={() => setLogoBgHex("")}>
                     Limpar cor
                   </Button>
                 )}
@@ -1134,23 +1132,18 @@ export default function CorrigirLotePasta() {
                 </Feedback>
               )}
             </div>
-
-            <p className="mt-3 text-sm text-ink-muted">
-              Se um valor não for encontrado em algum documento, ele aparece marcado como
-              &quot;não encontrado&quot;, sem alterar o arquivo.
-            </p>
+            </div>
           </div>
         </Card>
 
         {/* 4. Revisão */}
         <Card className="mb-6">
           <CardHeader
-            title="4. Revisar o que vai mudar"
-            description="A análise abre cada documento selecionado e conta as ocorrências sem alterar nada. Aplicar usa exatamente estes números — se algum arquivo mudar nesse meio-tempo, a aplicação é recusada."
-          />
+            title="4. Revisar o que vai mudar" />
           <div className="px-4 py-4 sm:px-5">
             <div className="flex flex-wrap items-center gap-3">
               <Button
+                icon={<ScanSearch aria-hidden="true" />}
                 disabled={analisando || applying}
                 onClick={() => {
                   void analisar();
@@ -1161,10 +1154,12 @@ export default function CorrigirLotePasta() {
                   : `Analisar ${selectedDocs.size} selecionado(s)`}
               </Button>
               {analiseValida && !analisando && (
-                <StatusBadge tone="info">
-                  {revisao.totalOcorrencias} ocorrência(s) em{" "}
-                  {docsSelecionados.length - revisao.naoAnalisados.length} documento(s)
-                </StatusBadge>
+                <p className="ml-auto flex items-baseline gap-2">
+                  <span className="font-display text-4xl leading-none tabular-nums text-ink">{revisao.totalOcorrencias}</span>
+                  <span className="text-sm text-ink-muted">
+                    ocorrência(s) em {docsSelecionados.length - revisao.naoAnalisados.length} documento(s)
+                  </span>
+                </p>
               )}
             </div>
 
@@ -1176,8 +1171,7 @@ export default function CorrigirLotePasta() {
               )}
               {analiseVencida && !analisando && (
                 <Feedback tone="atencao" title="Análise vencida" className="mt-3">
-                  Os pares mudaram depois da última análise. Analise novamente — os números anteriores
-                  descrevem outra rodada.
+                  Os pares mudaram. Analise de novo.
                 </Feedback>
               )}
             </div>
@@ -1190,34 +1184,34 @@ export default function CorrigirLotePasta() {
 
             {analiseValida && !analisando && (
               <div className="mt-4 flex flex-col gap-4">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                <div className="overflow-hidden rounded-lg border border-gray-200">
+                  <table className={tableClass}>
                     <caption className="sr-only">Contagem de ocorrências por par de substituição</caption>
-                    <thead>
-                      <tr className="text-left text-ink-muted">
-                        <th scope="col" className="py-2 pr-3 font-semibold">Valor antigo</th>
-                        <th scope="col" className="py-2 pr-3 font-semibold">Valor novo</th>
-                        <th scope="col" className="py-2 pr-3 text-right font-semibold">Ocorrências</th>
-                        <th scope="col" className="py-2 text-right font-semibold">Documentos</th>
+                    <thead className={theadClass}>
+                      <tr>
+                        <th scope="col" className="px-4 py-2.5 font-bold">Valor antigo</th>
+                        <th scope="col" className="px-4 py-2.5 font-bold">Valor novo</th>
+                        <th scope="col" className="px-4 py-2.5 font-bold">Ocorrências</th>
+                        <th scope="col" className="px-4 py-2.5 font-bold">Documentos</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
                       {resumoPorPar.map((par, indice) => (
                         <tr key={`${par.de}-${indice}`} className="text-ink">
-                          <th scope="row" className="break-words py-2 pr-3 text-left font-normal">
+                          <th scope="row" className="break-words px-4 py-2.5 text-left font-normal">
                             {par.de}
                           </th>
-                          <td className="break-words py-2 pr-3">
+                          <td className="break-words px-4 py-2.5">
                             {par.para || <span className="text-ink-subtle">(vazio — remove o texto)</span>}
                           </td>
-                          <td className="py-2 pr-3 text-right tabular-nums">
+                          <td className="px-4 py-2.5 tabular-nums">
                             {par.total === 0 ? (
                               <span className="font-semibold text-status-warning">0</span>
                             ) : (
                               par.total
                             )}
                           </td>
-                          <td className="py-2 text-right tabular-nums">{par.documentosAfetados}</td>
+                          <td className="px-4 py-2.5 tabular-nums">{par.documentosAfetados}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1232,7 +1226,7 @@ export default function CorrigirLotePasta() {
                       <li key={doc.id} className="py-2">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                           <Button variant="quiet" aria-expanded={aberto} onClick={() => toggleDetalhes(doc.id)}>
-                            <span aria-hidden="true">{aberto ? "▾" : "▸"}</span>
+                            <ChevronRight aria-hidden="true" className={`transition-transform ${aberto ? "rotate-90" : ""}`} />
                             {doc.nomeArquivo}
                           </Button>
                           {!entrada && <StatusBadge tone="neutro">Não analisado</StatusBadge>}
@@ -1293,8 +1287,7 @@ export default function CorrigirLotePasta() {
                       )}
                       {revisao.excessivas.map((item, i) => (
                         <li key={`exc-${i}`}>
-                          &quot;{item.de}&quot; casa {item.total} vezes em {item.nome} — mais que o esperado
-                          para um dado comercial. Confira se o trecho não é genérico.
+                          &quot;{item.de}&quot; aparece {item.total} vezes em {item.nome}: confira se não é genérico.
                         </li>
                       ))}
                       {revisao.falharam.map((item, i) => (
@@ -1317,9 +1310,7 @@ export default function CorrigirLotePasta() {
 
                 {revisao.sobreCorrecao.length > 0 && (
                   <p className="text-sm text-ink-muted">
-                    {revisao.sobreCorrecao.length} documento(s) já tinham correção anterior, então esta
-                    rodada é cumulativa sobre ela. Para partir do arquivo original, use
-                    &quot;Restaurar original&quot; na etapa 2 antes de aplicar.
+                    {revisao.sobreCorrecao.length} documento(s) já tinham correção anterior: esta rodada soma sobre ela.
                   </p>
                 )}
               </div>
@@ -1330,9 +1321,7 @@ export default function CorrigirLotePasta() {
         {/* 5. Aplicar */}
         <Card className="mb-6">
           <CardHeader
-            title="5. Aplicar e baixar"
-            description="Cada documento é processado numa chamada própria, então uma falha isolada não interrompe o lote. A saída anterior nunca é sobrescrita: cada rodada cria uma versão nova, e a etapa 2 permite voltar a qualquer uma delas."
-          />
+            title="5. Aplicar e baixar" />
           <div className="px-4 py-4 sm:px-5">
             <div aria-live="polite">
               {applyError && (
@@ -1344,6 +1333,7 @@ export default function CorrigirLotePasta() {
 
             <div className="flex flex-wrap items-center gap-3">
               <Button
+                icon={<Replace aria-hidden="true" />}
                 disabled={applying || analisando || !!bloqueioAplicar}
                 title={bloqueioAplicar || undefined}
                 onClick={() => {
@@ -1355,19 +1345,20 @@ export default function CorrigirLotePasta() {
                   : `Aplicar aos ${selectedDocs.size} selecionado(s)`}
               </Button>
               {docsComErro.length > 0 && !applying && (
-                <Button variant="secondary" disabled={analisando} onClick={selecionarComErro}>
+                <Button variant="secondary" icon={<TriangleAlert aria-hidden="true" />} disabled={analisando} onClick={selecionarComErro}>
                   Selecionar só os {docsComErro.length} com erro
                 </Button>
               )}
               {docs.length > 0 && (
                 <a href={zipDownloadHref} className={buttonClass("secondary")}>
+                  <Download aria-hidden="true" />
                   {zipDownloadLabel}
                 </a>
               )}
             </div>
 
             {bloqueioAplicar && !applying && (
-              <p className="mt-2 text-sm text-ink-muted">{bloqueioAplicar}</p>
+              <p className="mt-2 text-sm text-status-warning">{bloqueioAplicar}</p>
             )}
 
             {applying && (
