@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { EmptyState, PageHeader } from "@/components/ui/Surface";
+import { EmptyState, PageHeader, StatCard, tableHeadClass } from "@/components/ui/Surface";
 import { fieldClass } from "@/components/ui/Field";
 import { describeErrorOrigin, Feedback, StatusBadge, type Tone } from "@/components/ui/Status";
 import { normalizeForMatch } from "@/components/ui/text";
@@ -41,18 +41,7 @@ type Ordem = "prazo" | "recentes";
 // antes dela, o que os documentos pedem agora.
 type Situacao = "producao" | "erro" | "pronta" | "apreciacao" | "revisao" | "impressao" | "concluida";
 
-const FILTROS: Array<{ id: "todas" | Situacao; label: string }> = [
-  { id: "todas", label: "Todas" },
-  { id: "producao", label: "Em produção" },
-  { id: "erro", label: "Com erro" },
-  { id: "pronta", label: "Prontas" },
-  { id: "apreciacao", label: "Em apreciação" },
-  { id: "revisao", label: "Em revisão" },
-  { id: "impressao", label: "Em impressão" },
-  { id: "concluida", label: "Entregues" },
-];
-
-type FiltroId = (typeof FILTROS)[number]["id"];
+type FiltroId = "todas" | Situacao;
 
 function dataCurta(value: string | Date): string {
   return new Date(value).toLocaleDateString("pt-BR");
@@ -277,23 +266,20 @@ export default function Dashboard() {
       });
   }, [comSituacao, busca, filtro, ordem]);
 
-  const filtrando = filtro !== "todas" || busca.trim().length > 0;
-
-  const resumo: Array<{ id: Situacao; rotulo: string; cor: string }> = [
-    { id: "producao", rotulo: "Em produção", cor: "text-ink" },
-    ...(contagens.erro > 0 ? [{ id: "erro" as const, rotulo: "Com erro na geração", cor: "text-status-warning" }] : []),
-    { id: "pronta", rotulo: "Prontas para apreciação", cor: contagens.pronta > 0 ? "text-status-success" : "text-ink" },
-    { id: "apreciacao", rotulo: "Em apreciação", cor: "text-ink" },
-    { id: "revisao", rotulo: "Em revisão", cor: contagens.revisao > 0 ? "text-status-warning" : "text-ink" },
-    { id: "impressao", rotulo: "Em impressão", cor: contagens.impressao > 0 ? "text-status-warning" : "text-ink" },
-    { id: "concluida", rotulo: `Entregues · somem em ${DIAS_RETENCAO} dias`, cor: "text-ink" },
+  const resumo: Array<{ id: Situacao; rotulo: string; tone: "neutro" | "atencao" | "sucesso" }> = [
+    { id: "producao", rotulo: "Em produção", tone: "neutro" },
+    ...(contagens.erro > 0 ? [{ id: "erro" as const, rotulo: "Com erro", tone: "atencao" as const }] : []),
+    { id: "pronta", rotulo: "Prontas", tone: contagens.pronta > 0 ? "sucesso" : "neutro" },
+    { id: "apreciacao", rotulo: "Em apreciação", tone: "neutro" },
+    { id: "revisao", rotulo: "Em revisão", tone: contagens.revisao > 0 ? "atencao" : "neutro" },
+    { id: "impressao", rotulo: "Em impressão", tone: contagens.impressao > 0 ? "atencao" : "neutro" },
+    { id: "concluida", rotulo: "Entregues", tone: "neutro" },
   ];
 
   return (
     <div className="mx-auto max-w-[80rem]">
       <PageHeader
         title="Pastas sanitárias"
-        description="Uma pasta por cliente. Abra para gerar, conferir e entregar."
         actions={
           <>
             <Link href="/planejamento" className={buttonClass("secondary")}>
@@ -307,22 +293,18 @@ export default function Dashboard() {
       />
 
       {!loading && !loadError && pastas.length > 0 && (
-        <div className="mb-5 flex flex-wrap gap-4">
+        <div className="mb-6 flex flex-wrap gap-4" role="group" aria-label="Filtrar por situação">
           {resumo.map((item) => {
             const ativo = filtro === item.id;
             return (
-              <button
+              <StatCard
                 key={item.id}
-                type="button"
-                aria-pressed={ativo}
+                label={item.rotulo}
+                value={contagens[item.id]}
+                tone={item.tone}
+                pressed={ativo}
                 onClick={() => setFiltro(ativo ? "todas" : item.id)}
-                className={`flex min-w-[9rem] flex-1 flex-col gap-1 rounded-lg border bg-surface-card px-4 py-3 text-left hover:bg-surface-subtle ${
-                  ativo ? "border-brand-action ring-1 ring-brand-action" : "border-gray-200"
-                }`}
-              >
-                <span className="text-sm text-ink-muted">{item.rotulo}</span>
-                <span className={`font-display text-2xl ${item.cor}`}>{contagens[item.id]}</span>
-              </button>
+              />
             );
           })}
         </div>
@@ -347,7 +329,6 @@ export default function Dashboard() {
       {!loading && !loadError && pastas.length === 0 && (
         <EmptyState
           title="Nenhuma pasta criada ainda"
-          description="Comece enviando o PDF do formulário e o documento de elaboração do cliente."
           action={
             <Link href="/pasta/nova" className={buttonClass("primary")}>
               Criar primeira pasta
@@ -358,7 +339,7 @@ export default function Dashboard() {
 
       {!loading && !loadError && pastas.length > 0 && (
         <section aria-label="Lista de pastas" className="rounded-lg border border-gray-200 bg-surface-card">
-          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 px-5 py-4">
             <div className="min-w-[16rem] flex-[1_1_20rem]">
               <label htmlFor="busca-pastas" className="sr-only">
                 Buscar pasta por cliente, cidade ou CNPJ
@@ -386,30 +367,9 @@ export default function Dashboard() {
                 <option value="recentes">Criadas por último</option>
               </select>
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por situação">
-              {FILTROS.map((item) => {
-                const ativo = filtro === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={ativo}
-                    onClick={() => setFiltro(item.id)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${
-                      ativo
-                        ? "border-brand-action bg-brand-action text-brand-on-dark"
-                        : "border-gray-300 bg-surface-card text-ink-muted hover:bg-surface-subtle hover:text-ink"
-                    }`}
-                  >
-                    {item.label}
-                    <span className={`tabular-nums ${ativo ? "" : "text-ink-subtle"}`}>{contagens[item.id]}</span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          <div className="grid grid-cols-[minmax(0,1.6fr)_12rem_minmax(9rem,1fr)_12rem_2.75rem] items-center gap-4 border-y border-gray-200 bg-surface-subtle px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
+          <div className={`grid grid-cols-[minmax(0,1.6fr)_12rem_minmax(9rem,1fr)_12rem_2.75rem] items-center gap-4 ${tableHeadClass}`}>
             <span aria-live="polite">
               Cliente · {visiveis.length} de {pastas.length}
             </span>
@@ -422,7 +382,6 @@ export default function Dashboard() {
           {visiveis.length === 0 ? (
             <div className="px-4 py-8 text-center">
               <p className="font-display text-base text-ink">Nenhuma pasta encontrada</p>
-              <p className="mt-1 text-sm text-ink-muted">Ajuste a busca ou volte para todas as pastas.</p>
               <Button
                 variant="secondary"
                 className="mt-3"
@@ -446,7 +405,7 @@ export default function Dashboard() {
                 return (
                   <li
                     key={pasta.id}
-                    className="relative grid grid-cols-[minmax(0,1.6fr)_12rem_minmax(9rem,1fr)_12rem_2.75rem] items-center gap-4 px-4 py-3 hover:bg-surface-subtle"
+                    className="relative grid grid-cols-[minmax(0,1.6fr)_12rem_minmax(9rem,1fr)_12rem_2.75rem] items-center gap-4 px-5 py-3.5 hover:bg-surface-subtle"
                   >
                     {/* O link cobre a linha inteira; o menu ⋯ fica por cima dele. */}
                     <div className="min-w-0">
@@ -513,22 +472,6 @@ export default function Dashboard() {
             </ul>
           )}
         </section>
-      )}
-
-      {filtrando && visiveis.length > 0 && (
-        <p className="mt-3 text-sm text-ink-muted">
-          Mostrando {visiveis.length} de {pastas.length} pastas.{" "}
-          <button
-            type="button"
-            className="font-semibold text-brand-accent underline-offset-4 hover:underline"
-            onClick={() => {
-              setBusca("");
-              setFiltro("todas");
-            }}
-          >
-            Ver todas
-          </button>
-        </p>
       )}
 
       {confirmConcluir && (

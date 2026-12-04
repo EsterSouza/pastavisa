@@ -65,8 +65,8 @@ describe("card de páginas: data de impressão", () => {
     fireEvent.change(campo, { target: { value: "Digital + Colorida" } });
     await screen.findByText("R$ 957,00");
     expect(screen.getByText("Impressora")).toBeInTheDocument();
-    expect(screen.getByText(/Kevin dividido por 6 pasta/)).toBeInTheDocument();
-    expect(screen.getByText(/220 folhas, frente e verso/)).toBeInTheDocument();
+    expect(screen.getByText("÷ 6 pastas")).toBeInTheDocument();
+    expect(screen.getByText("220 folhas")).toBeInTheDocument();
     expect(JSON.parse(String(chamadas[0]?.body))).toEqual({ versao: "Digital + Colorida" });
   });
 
@@ -83,6 +83,7 @@ describe("card de páginas: data de impressão", () => {
     );
     render(<PaginasPasta pastaId="p1" />);
     expect(await screen.findByText("R$ 50,24")).toBeInTheDocument();
-    expect(screen.getByText(/Preço e taxa da venda no ERP: cartão em 2x\./)).toBeInTheDocument();
+    expect(screen.getByText("cartão em 2x")).toBeInTheDocument();
+    expect(screen.getByText("ERP")).toBeInTheDocument();
   });
 });

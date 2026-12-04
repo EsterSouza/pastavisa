@@ -375,7 +375,7 @@ describe("detalhe da pasta", () => {
     render(createElement(PastaDetalhe));
 
     const titulo = await screen.findByRole("heading", { name: "E-mails para a cliente" });
-    const card = titulo.parentElement as HTMLElement;
+    const card = titulo.closest(".rounded-lg") as HTMLElement;
 
     const etapas = within(card).getAllByRole("listitem");
     expect(etapas.map((etapa) => etapa.querySelector("p")?.textContent)).toEqual([

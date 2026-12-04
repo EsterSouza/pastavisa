@@ -12,7 +12,7 @@ import { PastaHeader } from "@/components/pasta/PastaHeader";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Card } from "@/components/ui/Surface";
+import { Card, CardHeader } from "@/components/ui/Surface";
 import { pastaImpressa } from "@/lib/contagem-paginas";
 import { ETAPA_INFO, ETAPAS, etapaDa, type Etapa } from "@/lib/etapas";
 import {
@@ -415,28 +415,16 @@ export default function PastaDetalhe() {
       </div>
 
       {exclusaoEm && (
-        <Feedback tone="atencao" title="Pasta entregue" className="mb-5">
-          Ela e os arquivos gerados serão excluídos em <strong>{dataCurta(exclusaoEm)}</strong>. Baixe o ZIP
-          final antes disso. Para manter, use <strong>Reabrir pasta</strong> no menu ⋯.
-        </Feedback>
+        <Feedback tone="atencao" title={`Entregue · excluída em ${dataCurta(exclusaoEm)}`} className="mb-5" />
       )}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <section aria-labelledby="conferencia-titulo" className="rounded-lg border border-gray-200 bg-surface-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-              <div>
-                <h2 id="conferencia-titulo" className="font-display text-base text-ink">
-                  Conferência de entrega
-                </h2>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {prontaParaEntrega
-                    ? pendencias > 0
-                      ? "Pode entregar. Confira os avisos abaixo antes."
-                      : "Tudo certo. A pasta está pronta para entrega."
-                    : `${pendencias} pendência(s) antes de baixar a pasta final.`}
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-lg bg-surface-subtle px-5 py-3">
+              <h2 id="conferencia-titulo" className="font-display text-base text-ink">
+                Conferência de entrega
+              </h2>
               {prontaParaEntrega ? (
                 <StatusBadge tone="sucesso">Pronta para entrega</StatusBadge>
               ) : (
@@ -466,17 +454,14 @@ export default function PastaDetalhe() {
           </section>
 
           <section aria-labelledby="documentos-titulo" className="rounded-lg border border-gray-200 bg-surface-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-lg bg-surface-subtle px-5 py-3">
               <h2 id="documentos-titulo" className="font-display text-base text-ink">
                 Documentos
               </h2>
-              <span className="text-sm text-ink-muted">{gerados} de {total} gerados</span>
+              <span className="text-sm font-semibold text-ink-muted">{gerados} de {total} gerados</span>
             </div>
             {pasta.documentos.length === 0 ? (
-              <p className="border-t border-gray-200 px-5 py-6 text-sm text-ink-muted">
-                Nenhum documento listado ainda. Use <strong>Gerar documentos</strong> para escolher os
-                templates desta pasta.
-              </p>
+              <p className="border-t border-gray-200 px-5 py-6 text-sm text-ink-muted">Nenhum documento ainda.</p>
             ) : (
               <ul className="divide-y divide-gray-200 border-t border-gray-200">
                 {documentosOrdenados.map((doc) => {
@@ -489,7 +474,7 @@ export default function PastaDetalhe() {
                     doc.tokensUsados ? `${doc.tokensUsados.toLocaleString("pt-BR")} tokens` : "",
                   ].filter(Boolean).join(" · ");
                   return (
-                    <li key={doc.id} className="px-5 py-2.5">
+                    <li key={doc.id} className="px-5 py-2.5 hover:bg-surface-subtle/60">
                       <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_auto] items-center gap-3">
                         <div className="min-w-0">
                           <p className="break-words text-sm font-semibold text-ink">{doc.nomeArquivo}</p>
@@ -569,9 +554,9 @@ export default function PastaDetalhe() {
         </div>
 
         <aside aria-label="Resumo da pasta" className="flex flex-col gap-4">
-          <Card className="p-4">
-            <h2 className="font-display text-base text-ink">Etapa</h2>
-            <ol className="mt-3 flex flex-col gap-1.5">
+          <Card>
+            <CardHeader title="Etapa" />
+            <ol className="flex flex-col gap-1.5 p-4">
               {etapasVisiveis.map((etapa) => {
                 const atual = etapa === etapaAtual;
                 return (
@@ -593,17 +578,19 @@ export default function PastaDetalhe() {
                 );
               })}
             </ol>
-            <p className="mt-2 text-sm text-ink-muted">
-              O e-mail de apreciação leva para “Em apreciação”, e o de entrega marca como entregue.
-            </p>
           </Card>
 
           <AtualizarElaboracao pastaId={id} onAtualizado={() => setRecarga((n) => n + 1)} />
 
-          <Card className="p-4">
-            <h2 className="font-display text-base text-ink">Documentos</h2>
+          <Card>
+            <CardHeader title="Documentos" />
+            <div className="p-4">
+            <p className="font-display text-4xl leading-none text-ink">
+              {gerados}
+              <span className="text-lg text-ink-muted"> / {total}</span>
+            </p>
             <div
-              className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-surface-subtle"
+              className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-surface-subtle"
               role="img"
               aria-label={`${gerados} gerados, ${comErro} com erro e ${pendentes} pendentes de ${total}`}
             >
@@ -618,12 +605,13 @@ export default function PastaDetalhe() {
               <dt className="text-ink-muted">Pendentes</dt>
               <dd className="font-bold text-ink">{pendentes}</dd>
             </dl>
+            </div>
           </Card>
 
           {porTipo.length > 0 && (
-            <Card className="p-4">
-              <h2 className="font-display text-base text-ink">Por tipo</h2>
-              <ul className="mt-3 flex flex-wrap gap-1.5">
+            <Card>
+              <CardHeader title="Por tipo" />
+              <ul className="flex flex-wrap gap-1.5 p-4">
                 {porTipo.map(([tipo, quantidade]) => (
                   <li
                     key={tipo}
@@ -640,9 +628,10 @@ export default function PastaDetalhe() {
 
           <PaginasPasta pastaId={id} emImpressao={etapaAtual === "impressao"} />
 
-          <Card className="p-4">
-            <h2 className="font-display text-base text-ink">Dados da cliente</h2>
-            <dl className="mt-3 space-y-2 text-sm">
+          <Card>
+            <CardHeader title="Dados da cliente" />
+            <div className="p-4">
+            <dl className="space-y-2 text-sm">
               {[
                 { rotulo: "Razão social", valor: pasta.clienteRazaoSocial },
                 { rotulo: "CNPJ", valor: pasta.clienteCnpj },
@@ -659,6 +648,7 @@ export default function PastaDetalhe() {
             <Link href={`/pasta/${id}/editar`} className={buttonClass("quiet", "mt-2 -ml-2")}>
               Editar dados ›
             </Link>
+            </div>
           </Card>
         </aside>
       </div>

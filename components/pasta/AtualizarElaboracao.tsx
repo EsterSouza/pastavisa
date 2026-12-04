@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Surface";
+import { Card, CardHeader } from "@/components/ui/Surface";
 
 function resumir(nomes: string[]): string {
   if (nomes.length <= 3) return nomes.join("; ");
@@ -45,13 +45,10 @@ export function AtualizarElaboracao({ pastaId, onAtualizado }: { pastaId: string
   }
 
   return (
-    <Card className="p-4">
-      <h2 className="font-display text-base text-ink">Documentos em elaboração</h2>
-      <p className="mt-2 text-sm text-ink-muted">
-        Fechou o planejamento no Cowork? Envie o DOCX final: a lista de documentos, os prazos, a versão e as
-        legislações são relidos dele. Os dados da cliente não mudam.
-      </p>
-      <label className={`${buttonClass("primary")} mt-3 w-full cursor-pointer ${enviando ? "pointer-events-none opacity-60" : ""}`}>
+    <Card>
+      <CardHeader title="Documentos em elaboração" />
+      <div className="p-4">
+      <label className={`${buttonClass("primary")} w-full cursor-pointer ${enviando ? "pointer-events-none opacity-60" : ""}`}>
         {enviando ? "Atualizando..." : "Atualizar com o DOCX final"}
         <input
           type="file"
@@ -70,6 +67,7 @@ export function AtualizarElaboracao({ pastaId, onAtualizado }: { pastaId: string
           {msg.texto}
         </p>
       )}
+      </div>
     </Card>
   );
 }

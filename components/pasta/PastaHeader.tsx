@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { StatusBadge } from "@/components/ui/Status";
+import { BandTabs, PageHeader } from "@/components/ui/Surface";
 import { ETAPA_INFO, etapaDa, type Etapa } from "@/lib/etapas";
 
 const ABAS = [
@@ -76,46 +77,29 @@ export function PastaHeader({
   const titulo = nome === undefined ? "Carregando..." : nome || "Pasta sem nome";
 
   return (
-    <header className="mb-5">
-      <nav aria-label="Trilha" className="flex items-center gap-1.5 text-sm text-ink-muted">
-        <Link href="/" className="rounded hover:text-ink hover:underline">
-          Pastas
-        </Link>
-        <span aria-hidden="true">›</span>
-        <span className="truncate text-ink">{titulo}</span>
-      </nav>
-
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className={`font-display text-2xl ${nome === undefined ? "text-ink-subtle" : "text-ink"}`}>{titulo}</h1>
-            {situacao && <StatusBadge tone={situacao.tone}>{situacao.label}</StatusBadge>}
-          </div>
-          {meta && <p className="mt-1 text-sm text-ink-muted">{meta}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-      </div>
-
-      <nav aria-label="Seções da pasta" className="mt-4 flex gap-6 border-b border-gray-200">
-        {ABAS.map((aba) => {
+    <PageHeader
+      title={titulo}
+      loading={nome === undefined}
+      badge={situacao && <StatusBadge tone={situacao.tone}>{situacao.label}</StatusBadge>}
+      description={meta}
+      actions={actions}
+      breadcrumb={
+        <nav aria-label="Trilha" className="flex items-center gap-1.5">
+          <Link href="/" className="rounded hover:text-brand-on-dark hover:underline">
+            Pastas
+          </Link>
+          <span aria-hidden="true">›</span>
+          <span className="truncate">{titulo}</span>
+        </nav>
+      }
+    >
+      <BandTabs
+        label="Seções da pasta"
+        items={ABAS.map((aba) => {
           const href = `${base}${aba.sufixo}`;
-          const ativa = pathname === href;
-          return (
-            <Link
-              key={aba.label}
-              href={href}
-              aria-current={ativa ? "page" : undefined}
-              className={`-mb-px inline-flex min-h-11 shrink-0 items-center border-b-[3px] px-1 text-sm font-semibold ${
-                ativa
-                  ? "border-brand-action text-ink"
-                  : "border-transparent text-ink-muted hover:border-gray-300 hover:text-ink"
-              }`}
-            >
-              {aba.label}
-            </Link>
-          );
+          return { href, label: aba.label, active: pathname === href };
         })}
-      </nav>
-    </header>
+      />
+    </PageHeader>
   );
 }

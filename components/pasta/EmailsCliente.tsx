@@ -6,7 +6,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { fieldClass, SelectField, TextField } from "@/components/ui/Field";
 import { Feedback } from "@/components/ui/Status";
-import { Card } from "@/components/ui/Surface";
+import { Card, CardHeader } from "@/components/ui/Surface";
 import {
   assuntoInicial,
   definicaoEmail,
@@ -90,9 +90,10 @@ export function EmailsCliente({
   const entregaIndicada = entregaDaVersao(pasta.versaoPasta);
 
   return (
-    <Card className="p-4">
-      <h2 className="font-display text-base text-ink">E-mails para a cliente</h2>
-      <div className="mt-2 flex flex-col gap-1 text-sm">
+    <Card>
+      <CardHeader title="E-mails para a cliente" />
+      <div className="p-4">
+      <div className="flex flex-col gap-1 text-sm">
         <LinkExterno href={pasta.linkDrive}>Pasta no Drive</LinkExterno>
         <LinkExterno href={pasta.linkOneDrive}>PDFs no OneDrive</LinkExterno>
       </div>
@@ -131,6 +132,7 @@ export function EmailsCliente({
           onEnviado={() => void carregar()}
         />
       )}
+      </div>
     </Card>
   );
 }
@@ -220,7 +222,6 @@ function PrepararEmail({
       aberto
       largura="xl"
       titulo={definicao.titulo}
-      descricao={definicao.quando}
       onClose={onClose}
       rodape={
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -249,17 +250,13 @@ function PrepararEmail({
         <div className="flex flex-col gap-4">
           {situacao && !situacao.smtpConfigurado && (
             <Feedback tone="atencao" title="Envio ainda não configurado">
-              Falta colocar a senha da caixa da Hostinger no servidor (SMTP_USER e SMTP_PASS). Até lá, use{" "}
-              <strong>Copiar para o Gmail</strong>.
+              Falta SMTP_USER e SMTP_PASS da Hostinger no servidor.
             </Feedback>
           )}
           {erro && <Feedback tone="erro" title="Não enviou">{erro}</Feedback>}
           {copiado && <Feedback tone="info">{copiado}</Feedback>}
           {semCopia && (
-            <Feedback tone="atencao" title="Enviado, mas sem cópia em Enviados">
-              A cliente recebeu, mas a cópia não ficou na pasta Enviados da sua caixa. O registro do envio está
-              aqui no app.
-            </Feedback>
+            <Feedback tone="atencao" title="Enviado, mas sem cópia em Enviados" />
           )}
           {anteriores.length > 0 && !enviadoAgora && (
             <Feedback tone="atencao" title="Este e-mail já foi enviado">
@@ -278,7 +275,7 @@ function PrepararEmail({
               ]}
             />
           )}
-          <TextField label="Para" hint="Mais de um: separe por vírgula." value={para} onChange={setPara} />
+          <TextField label="Para" placeholder="cliente@exemplo.com, outra@exemplo.com" value={para} onChange={setPara} />
           {tipo === "boas-vindas" && (
             <div>
               <label htmlFor="anexo-planejamento" className="mb-1 block text-sm font-semibold text-ink">
@@ -297,7 +294,7 @@ function PrepararEmail({
                   ? anexo.size > ANEXO_MAXIMO
                     ? "Passa de 3 MB: mande só pelo link do Drive."
                     : `Vai anexado: ${anexo.name}`
-                  : "Sem anexo, o planejamento fica só na pasta do Drive."}
+                  : ""}
               </p>
             </div>
           )}
@@ -306,7 +303,6 @@ function PrepararEmail({
             <TextField
               key={campo.chave}
               label={campo.rotulo}
-              hint={campo.dica}
               value={valores[campo.chave] || ""}
               onChange={(v) => setValores((atual) => ({ ...atual, [campo.chave]: v }))}
             />
