@@ -437,6 +437,7 @@ esta seção que diz se o card fechou.
 | PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
 | PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
 | PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6` e `4fc4b49`, segunda revisão). Falta a validação com a primeira cliente de ILPI. |
+| PV-047 | Painel do Formulários: copiar link, editar e apagar resposta | **Parcial** | Publicado em 04/12 (`ab8f5fb`, coluna migrada antes). Falta a Ester usar no painel de produção. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4157,6 +4158,76 @@ RT com curso superior.
 - **Produção:** Vercel `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY`, alias `formularios.treinavisa.com.br`;
   o CSS novo (faixas por nível) já era servido no domínio na primeira checagem.
 
+## PV-047 — Painel do Formulários: copiar link, editar e apagar resposta
+
+> **Estado: PARCIAL.** Publicado em 04/12/2026 (`ab8f5fb`, Formulários). Falta a Ester usar no
+> painel de produção.
+
+**Prioridade:** P1 operação · **Esforço:** médio · **Depende de:** PV-036 e PV-037
+**Resultado:** na ficha de cada formulário (pasta e triagem) a Ester copia o mesmo link que a
+cliente recebeu, abre o formulário para corrigir, gera outro link e apaga cadastros de teste.
+
+### Entradas (pedido da Ester, 04/12/2026)
+
+Registro de requisitos (ISO 9001, 8.2 e 8.3.3):
+- clicar em "TreinaVISA Formulários" volta para a página inicial do painel;
+- apagar respostas, por exemplo os clientes de teste do diagnóstico inicial e o teste de ILPI;
+- editar respostas;
+- reenviar ou copiar o link que a pessoa recebeu, para ela continuar de onde parou. "Temos que
+  ver o que é possível": decisão dela por fazer pelo painel.
+
+### Decisões de projeto
+
+- **Link original:** o banco só guardava o SHA-256 do código, então o link antigo não tinha como
+  ser recuperado. A partir de agora o código vai também cifrado (`Convite.tokenCifrado`,
+  AES-256-GCM, chave por HKDF do segredo do servidor com rótulo próprio, o mesmo padrão do CPF).
+  Só a rota de administradora decifra. Links anteriores, vencidos ou revogados não têm cópia: o
+  painel oferece "Gerar outro link", que derruba o anterior e mantém as respostas. A triagem
+  ganhou esse botão também.
+- **Editar:** o botão "Abrir formulário para editar" abre o próprio link da cliente; o que a
+  Ester muda fica salvo para ela. Abrir logada no painel não conta como acesso da cliente
+  ("Abriu pela primeira vez" e "Último acesso" ficam como estavam). Pasta já enviada continua
+  pedindo "Liberar para a cliente corrigir" antes.
+- **Apagar:** em dois passos ("Apagar" e "Sim, apagar de vez"). Saem os arquivos do Storage,
+  a fila de envio, a resposta e o link. Os arquivos saem primeiro: se um falhar, nada mais é
+  apagado. A cópia que já chegou ao PastaVISA continua lá.
+
+### Verificação (ISO 9001 8.3.4)
+
+- Suíte do Formulários: 113 testes, `tsc`, `next lint` e a checagem da fronteira pública sem
+  erro. Novos: o painel devolve o mesmo link e o banco não guarda o código em claro; outro
+  segredo não decifra; outro link troca o da ficha; vencido ou sem cópia não mostra link;
+  apagar leva arquivos, fila, resposta e link, e recusa quem não é administradora; falha no
+  Storage não apaga o resto; a Ester logada abrindo o link não conta como acesso; o mesmo na
+  triagem, inclusive apagar antes da primeira resposta.
+- Navegador local (04/12): gerar outro link num cadastro antigo, copiar, abrir o formulário (o
+  andamento ficou "Ainda não"), apagar um cadastro de teste com volta para a lista, ficha da
+  triagem com o link e o logo voltando para `/formularios`.
+
+### Validação — falta
+
+- A Ester usar no painel de produção: apagar os testes do diagnóstico inicial e o teste de ILPI,
+  e copiar o link de uma cliente que parou no meio.
+
+### Achados (ISO 9001 10.2)
+
+- Os links criados até 04/12 não podem ser copiados: só existe o hash. Para cliente que perdeu o
+  link, gerar outro.
+- Em desenvolvimento, o servidor guardava o cliente do banco antigo depois de `prisma generate`
+  e recusava a coluna nova. `lib/prisma.ts` agora troca o cliente guardado quando a classe muda.
+
+### Resultado — 04/12/2026
+
+- **Banco:** migração `formularios_convite_token_cifrado` no Supabase (`imywcumdngkzkeszvyxv`),
+  coluna `tokenCifrado` nula em `formularios."Convite"`, aplicada antes do deploy.
+- **Commit:** `ab8f5fb` no repositório `EsterSouza/formularios`, `main`. Levou junto o ajuste do
+  celular nas faixas por nível da equipe da ILPI (PV-046).
+- **Testes:** 113 de 113 no Formulários, `tsc`, `next lint` e fronteira pública sem erro.
+- **Produção:** Vercel `dpl_5mAmqjcUX7bEe2umV7K5bcW4msoE` `READY`, alias
+  `formularios.treinavisa.com.br`; o CSS novo servido no domínio; `/pasta`, `/triagem/vistoria` e
+  `/login` responderam 200 e `/formularios` mandou para o login (307).
+- **Falta:** a Ester usar no painel de produção (seção Validação).
+
 ---
 
 | Data | Card | Estado | Commit | Produção | Observação |
@@ -4197,6 +4268,7 @@ RT com curso superior.
 | 19/08/2026 | PV-025 | **Concluído** | `9e29b35`, `07f7a12` | Nenhuma — a rodada usa produção como alvo, sem publicar nada | Homologação autenticada rodada duas vezes: local **25/25** e contra `pastavisa.vercel.app` **26/27**, sendo o restante a análise paga do planner, que fica atrás de trava. Papéis nos dois sentidos — operador 200 em `/api/pastas`, 403 em `/api/templates` e `/api/legislacoes`, 403 ao excluir pasta; admin 200 nos três — e o ciclo completo pasta → documento → análise → aplicação → prévia → download → restauração → limpeza. **Limpeza conferida em produção depois da rodada:** 6 pastas e 54 documentos, zero com prefixo `QA-E2E`, e os órfãos do bucket seguem sendo os mesmos 2 de `templates/`. De graça, provou a torneira do PV-026 em produção: a pasta QA saiu e o documento enviado saiu junto. **A premissa do card estava errada e custou três tentativas:** as "contas QA" eram duas contas no total, uma delas a conta real da Ester, e a outra criada pelo PV-003 em 08/08 que **nunca fez login uma vez sequer** — senha gerada na criação e, pela regra 6, nunca escrita em lugar nenhum. Conta inutilizável que contava como pronta. Substituída. **Fechou também o smoke que o PV-019 deixou, corrigindo a previsão:** `POST /api/pastas/teste` responde **405**, não 404, porque o caminho casa com o segmento dinâmico `[id]`, que não tem `POST`; o que importava — nenhuma pasta criada — foi medido junto. Rotação de credenciais: decisão da Ester de não rotacionar, registrada no card com o alcance de cada credencial. |
 | 03/12/2026 | PV-041 | **Concluído** | `e3b3b10`, `6ccf3e3` | Nenhuma: commits no branch do worktree, sem push | Checagem da indicação de uso por par procedimento × equipamento, com alerta só na tela. Aceite rodado com o texto dos manuais reais: Adorned e Ultramed em uso íntimo geram alerta; facial e corporal ficam dentro. Os manuais indicam por condição, então região íntima e mucosa só valem se escritas. |
 | 04/12/2026 | PV-046 | **Parcial** | `5756ce6` (Formulários) | `dpl_8UQ9qkY8rycqShpWiQyZ9J6sS968` `READY` | Perguntas de ILPI no formulário da pasta, com a revisão da Ester do mesmo dia. 104 testes. Falta validar com a primeira cliente de ILPI. |
+| 04/12/2026 | PV-047 | **Parcial** | `ab8f5fb` (Formulários) | `dpl_5mAmqjcUX7bEe2umV7K5bcW4msoE` `READY` | Copiar o link da cliente, abrir para editar, gerar outro link (pasta e triagem), apagar formulário e logo voltando ao início. Coluna `tokenCifrado` migrada antes. 113 testes. Falta o uso da Ester no painel. |
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
