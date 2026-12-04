@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Ellipsis } from "lucide-react";
 
 export interface ActionMenuItem {
   label: string;
@@ -70,17 +71,17 @@ export function ActionMenu({
         aria-expanded={aberto}
         disabled={disabled}
         onClick={() => setAberto((v) => !v)}
-        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-lg font-semibold leading-none hover:bg-surface-subtle disabled:cursor-not-allowed disabled:text-ink-subtle disabled:hover:bg-transparent ${
-          variant === "secondary" ? "border border-gray-300 bg-surface-card text-ink shadow-sm" : "text-brand-accent"
+        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg leading-none hover:bg-surface-subtle active:scale-95 disabled:cursor-not-allowed disabled:text-ink-subtle disabled:hover:bg-transparent ${
+          variant === "secondary" ? "btn-secondary border border-gray-300 bg-surface-card text-ink shadow-sm" : "text-brand-accent"
         }`}
       >
-        <span aria-hidden="true">⋯</span>
+        <Ellipsis aria-hidden="true" className="h-5 w-5" />
       </button>
       {aberto && (
         <div
           ref={menuRef}
           role="menu"
-          className="absolute right-0 top-full z-popover mt-1 min-w-[13rem] rounded-md border border-gray-200 bg-surface-card p-1 shadow-lg"
+          className="absolute right-0 top-full z-popover mt-1.5 min-w-[13rem] rounded-lg border border-gray-200 bg-surface-card p-1.5 shadow-xl"
         >
           {items.map((item) => (
             <button
@@ -92,7 +93,7 @@ export function ActionMenu({
                 setAberto(false);
                 item.onSelect();
               }}
-              className={`flex min-h-10 w-full items-center whitespace-nowrap rounded px-3 text-left text-sm font-semibold hover:bg-surface-subtle disabled:cursor-not-allowed disabled:text-ink-subtle disabled:hover:bg-transparent ${
+              className={`flex min-h-10 w-full items-center whitespace-nowrap rounded-md px-3 text-left text-sm font-semibold hover:bg-surface-subtle disabled:cursor-not-allowed disabled:text-ink-subtle disabled:hover:bg-transparent ${
                 item.destrutiva ? "text-status-danger" : "text-ink"
               }`}
             >

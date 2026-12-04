@@ -107,6 +107,10 @@ const config: Config = {
         amber: token("--color-amber"),
         "on-dark": token("--color-on-dark"),
       },
+      band: {
+        DEFAULT: token("--color-band"),
+        muted: token("--color-band-muted"),
+      },
       shell: {
         bg: token("--color-shell-bg"),
         border: token("--color-shell-border"),

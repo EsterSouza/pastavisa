@@ -1,23 +1,24 @@
 import type { ReactNode } from "react";
+import { Check, Circle, CircleDot, TriangleAlert, X, type LucideIcon } from "lucide-react";
 
 export type Tone = "neutro" | "info" | "sucesso" | "atencao" | "erro";
 
-// Cor nunca é o único sinal: cada tom carrega rótulo em texto e um símbolo
+// Cor nunca é o único sinal: cada tom carrega rótulo em texto e um ícone
 // redundante (docs/DESIGN.md). Os tokens fortes trocam de valor no tema escuro.
 const TONE_SURFACE: Record<Tone, string> = {
-  neutro: "border-gray-300 bg-surface-subtle text-ink-muted",
-  info: "border-brand-focus bg-surface-subtle text-brand-accent",
-  sucesso: "border-status-success bg-status-success-soft text-status-success",
-  atencao: "border-status-warning bg-status-warning-soft text-status-warning",
-  erro: "border-status-danger bg-status-danger-soft text-status-danger",
+  neutro: "bg-surface-subtle text-ink-muted ring-gray-300",
+  info: "bg-surface-subtle text-brand-accent ring-brand-focus/60",
+  sucesso: "bg-status-success-soft text-status-success ring-status-success/30",
+  atencao: "bg-status-warning-soft text-status-warning ring-status-warning/30",
+  erro: "bg-status-danger-soft text-status-danger ring-status-danger/30",
 };
 
-const TONE_SYMBOL: Record<Tone, string> = {
-  neutro: "◦",
-  info: "•",
-  sucesso: "✓",
-  atencao: "!",
-  erro: "×",
+const TONE_ICON: Record<Tone, LucideIcon> = {
+  neutro: Circle,
+  info: CircleDot,
+  sucesso: Check,
+  atencao: TriangleAlert,
+  erro: X,
 };
 
 const TONE_BAR: Record<Tone, string> = {
@@ -28,23 +29,25 @@ const TONE_BAR: Record<Tone, string> = {
   erro: "bg-status-danger",
 };
 
+function ToneIcon({ tone, className }: { tone: Tone; className: string }) {
+  const Icone = TONE_ICON[tone];
+  return <Icone aria-hidden="true" className={className} strokeWidth={2.5} />;
+}
+
 export function StatusBadge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${TONE_SURFACE[tone]}`}>
-      <span aria-hidden="true">{TONE_SYMBOL[tone]}</span>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${TONE_SURFACE[tone]}`}>
+      <ToneIcon tone={tone} className="h-3 w-3" />
       {children}
     </span>
   );
 }
 
-/** Só o símbolo do tom, para listas de conferência em que o texto vem ao lado. */
+/** Só o ícone do tom, para listas de conferência em que o texto vem ao lado. */
 export function ToneMark({ tone }: { tone: Tone }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold ${TONE_SURFACE[tone]}`}
-    >
-      {TONE_SYMBOL[tone]}
+    <span aria-hidden="true" className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${TONE_SURFACE[tone]}`}>
+      <ToneIcon tone={tone} className="h-3.5 w-3.5" />
     </span>
   );
 }
@@ -67,15 +70,13 @@ export function Feedback({
     <div
       role={live ? "status" : undefined}
       aria-live={live ? "polite" : undefined}
-      className={`rounded-md border px-4 py-3 text-sm ${TONE_SURFACE[tone]} ${className}`}
+      className={`flex gap-3 rounded-lg px-4 py-3 text-sm ring-1 ring-inset ${TONE_SURFACE[tone]} ${className}`}
     >
-      {title && (
-        <p className="font-semibold">
-          <span aria-hidden="true">{TONE_SYMBOL[tone]} </span>
-          {title}
-        </p>
-      )}
-      {children && <div className={title ? "mt-1" : ""}>{children}</div>}
+      <ToneIcon tone={tone} className="mt-0.5 h-4 w-4 shrink-0" />
+      <div className="min-w-0">
+        {title && <p className="font-semibold">{title}</p>}
+        {children && <div className={title ? "mt-1" : ""}>{children}</div>}
+      </div>
     </div>
   );
 }

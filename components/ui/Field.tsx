@@ -4,7 +4,7 @@ import { useId, type ReactNode } from "react";
 
 /** Controle de formulário padrão. A altura mínima de 44 px vem de app/globals.css. */
 export const fieldClass =
-  "w-full rounded-md border border-gray-300 bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-subtle";
+  "w-full rounded-lg border border-gray-300 bg-surface-card px-3.5 py-2 text-sm text-ink shadow-sm placeholder:text-ink-subtle hover:border-gray-400 focus:border-[rgb(var(--color-focus-ring))] focus:outline-none focus:ring-4 focus:ring-[rgb(var(--color-focus-ring)/0.18)] disabled:cursor-not-allowed disabled:bg-surface-subtle";
 
 interface FieldShellProps {
   id: string;
@@ -16,7 +16,7 @@ interface FieldShellProps {
 export function Field({ id, label, hint, children }: FieldShellProps) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-ink">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
         {label}
       </label>
       {children}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 export function ScrollToTopButton() {
   const [showTop, setShowTop] = useState(false);
@@ -37,7 +38,7 @@ export function ScrollToTopButton() {
           title="Ir para o final"
           className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 bg-surface-card text-ink shadow-lg transition-colors hover:bg-surface-subtle"
         >
-          ↓
+          <ArrowDown aria-hidden="true" className="h-5 w-5" />
         </button>
       )}
       {showTop && (
@@ -48,7 +49,7 @@ export function ScrollToTopButton() {
           title="Voltar ao topo"
           className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-action text-brand-on-dark shadow-lg transition-colors hover:bg-brand-navy"
         >
-          ↑
+          <ArrowUp aria-hidden="true" className="h-5 w-5" />
         </button>
       )}
     </div>

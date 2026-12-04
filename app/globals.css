@@ -37,6 +37,10 @@
   --color-shell-muted: 57 82 114;
   --color-shell-hover: 234 243 252;
 
+  /* Faixa navy do topo de cada tela (PageHeader). */
+  --color-band: 11 31 58;
+  --color-band-muted: 206 224 243;
+
   /* Functional colors preserve the manual's green-success/red-error rule. */
   --color-success: 22 101 52;
   --color-success-soft: 231 246 236;
@@ -71,6 +75,8 @@
   --color-shell-hover: 20 46 77;
   --color-accent-text: 143 176 255;
   --color-focus-ring: var(--color-blue-light);
+  /* No escuro o navy sumia no fundo: a faixa clareia um passo. */
+  --color-band: 20 46 84;
 
   /* Os tons fortes de status nasceram para fundo claro; no escuro precisam clarear
      para manter os 4,5:1 exigidos em docs/DESIGN.md. */
@@ -101,6 +107,7 @@
     --color-shell-hover: 20 46 77;
     --color-accent-text: 143 176 255;
     --color-focus-ring: var(--color-blue-light);
+    --color-band: 20 46 84;
     --color-success: 134 239 172;
     --color-success-soft: 10 45 32;
     --color-danger: 252 165 165;
@@ -227,6 +234,31 @@ textarea {
   outline-color: rgb(var(--color-blue-light));
 }
 
+/* Botões dentro da faixa navy (PageHeader): o azul de ação some sobre o navy,
+   então o principal vira branco e o secundário ganha contorno claro. */
+.page-band .btn-primary {
+  background-color: rgb(var(--color-white));
+  color: rgb(var(--color-blue));
+}
+
+.page-band .btn-primary:hover {
+  background-color: rgb(var(--color-blue-pale));
+}
+
+.page-band .btn-secondary {
+  border-color: rgb(var(--color-band-muted) / 0.6);
+  background-color: transparent;
+  color: rgb(var(--color-white));
+}
+
+.page-band .btn-secondary:hover {
+  background-color: rgb(255 255 255 / 0.12);
+}
+
+.page-band .btn-quiet {
+  color: rgb(var(--color-band-muted));
+}
+
 @media (prefers-reduced-motion: no-preference) {
   a,
   button,
@@ -316,6 +348,17 @@ textarea {
     width: 1rem;
     height: 1rem;
   }
+}
+
+/* Seta própria no select: a nativa do Windows destoava do campo arredondado.
+   Fora de @layer para vencer o px-* do campo e manter espaço para a seta. */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566f8e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
 }
 
 input[type="checkbox"] {

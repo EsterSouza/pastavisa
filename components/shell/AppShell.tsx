@@ -61,7 +61,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" aria-label="TreinaVISA, Pastas Sanitárias" className="mb-10 block rounded-md">
           <BrandLogo priority />
           <span className="mt-4 block font-display text-base text-shell-text">Pasta Sanitária</span>
-          <span className="mt-1 block text-sm text-shell-muted">Documentação aplicada</span>
         </Link>
         <NavigationLinks />
         <PlannerLink />

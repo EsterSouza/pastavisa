@@ -41,10 +41,7 @@ export function PlannerLink() {
 
   return (
     <div className="mt-6 rounded-md border border-shell-border p-3">
-      <p className="text-sm font-semibold text-shell-text">Pré-planejamento comercial</p>
-      <p className="mt-1 text-xs text-shell-muted">
-        Página pública, sem login. Copie e envie ao cliente.
-      </p>
+      <p className="text-sm font-semibold text-shell-text">Link do pré-planejamento</p>
       <div className="mt-2 flex gap-1">
         <input
           ref={campo}
