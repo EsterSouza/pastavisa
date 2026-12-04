@@ -35,14 +35,16 @@ export function FormSection({
   description,
   actions,
   children,
+  className = "",
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="rounded-lg border border-gray-200 bg-surface-card">
+    <section className={`rounded-lg border border-gray-200 bg-surface-card ${className}`}>
       <CardHeader title={title} description={description} actions={actions} />
       <div className="space-y-4 p-5">{children}</div>
     </section>

@@ -537,7 +537,7 @@ describe("nova pasta", () => {
     render(createElement(NovaPasta));
 
     expect(screen.getByRole("heading", { name: "Nova Pasta Sanitária", level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Arquivos do cliente" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Arquivos da cliente" })).toBeInTheDocument();
     expect(screen.getByLabelText(/PDF do forms.app/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Documentos em Elaboração/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /analisar necessidades/i })).toBeDisabled();
