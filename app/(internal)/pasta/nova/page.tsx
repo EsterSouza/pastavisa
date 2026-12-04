@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
-import { Button } from "@/components/ui/Button";
+import { ArrowLeft, FolderPlus, Sparkles, Trash2 } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/Button";
+import { fileInputClass } from "@/components/ui/Field";
 import { Card, CardHeader, FormSection, PageHeader } from "@/components/ui/Surface";
 import { describeErrorOrigin, Feedback } from "@/components/ui/Status";
 
@@ -71,9 +73,6 @@ type UploadPlan =
     };
 
 type Fase = "upload" | "revisao";
-
-const FILE_INPUT_CLASS =
-  "block w-full rounded-md border border-gray-300 bg-surface-card p-1 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-surface-subtle file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-accent";
 
 async function readApiResponse<T>(res: Response, fallback: string): Promise<T> {
   const text = await res.text();
@@ -288,49 +287,37 @@ export default function NovaPasta() {
   // ────────────────────────────────────────────────────────────────
   if (fase === "upload") {
     return (
-      <div className="mx-auto max-w-2xl">
-        <PageHeader
-          title="Nova Pasta Sanitária"
-          description="Envie os dois arquivos do cliente. A leitura identifica os dados do estabelecimento e a lista de documentos a gerar."
-        />
+      <div className="mx-auto max-w-[80rem]">
+        <PageHeader title="Nova Pasta Sanitária" />
 
         <form onSubmit={handleAnalisar} className="space-y-6">
-          <FormSection
-            title="Arquivos do cliente"
-            description="Os dois são obrigatórios e vêm da etapa comercial."
-          >
+          <FormSection title="Arquivos da cliente">
+            <div className="grid grid-cols-2 gap-6">
             <div>
-              <label htmlFor="forms-pdf" className="mb-1 block text-sm font-semibold text-ink">
-                PDF do forms.app (obrigatório)
+              <label htmlFor="forms-pdf" className="mb-1.5 block text-sm font-semibold text-ink">
+                PDF do forms.app
               </label>
               <input
                 id="forms-pdf"
                 type="file"
                 accept=".pdf"
-                aria-describedby="forms-pdf-hint"
                 onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
-                className={FILE_INPUT_CLASS}
+                className={fileInputClass}
               />
-              <p id="forms-pdf-hint" className="mt-1 text-sm text-ink-muted">
-                Formulário preenchido pelo cliente no forms.app.
-              </p>
             </div>
 
             <div>
-              <label htmlFor="doc-elaboracao" className="mb-1 block text-sm font-semibold text-ink">
-                Documentos em Elaboração, .docx (obrigatório)
+              <label htmlFor="doc-elaboracao" className="mb-1.5 block text-sm font-semibold text-ink">
+                Documentos em Elaboração (.docx)
               </label>
               <input
                 id="doc-elaboracao"
                 type="file"
                 accept=".docx"
-                aria-describedby="doc-elaboracao-hint"
                 onChange={(e) => setDocxFile(e.target.files?.[0] || null)}
-                className={FILE_INPUT_CLASS}
+                className={fileInputClass}
               />
-              <p id="doc-elaboracao-hint" className="mt-1 text-sm text-ink-muted">
-                Documento com a lista de documentos a gerar para este cliente.
-              </p>
+            </div>
             </div>
           </FormSection>
 
@@ -343,9 +330,11 @@ export default function NovaPasta() {
             {progresso && <Feedback tone="info" title="Em andamento">{progresso}</Feedback>}
           </div>
 
-          <Button type="submit" disabled={analisando || !pdfFile || !docxFile} className="w-full">
-            {analisando ? "Analisando…" : "Analisar necessidades"}
-          </Button>
+          <div className="flex justify-end">
+            <Button type="submit" icon={<Sparkles aria-hidden="true" />} disabled={analisando || !pdfFile || !docxFile}>
+              {analisando ? "Analisando…" : "Analisar necessidades"}
+            </Button>
+          </div>
         </form>
       </div>
     );
@@ -371,32 +360,37 @@ export default function NovaPasta() {
   ].filter(Boolean) as Array<{ rotulo: string; valor: string }>;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-[80rem]">
       <PageHeader
         title="Revisar antes de criar"
-        description={`Leitura concluída com ${resultado!.tokensUsados} tokens. Confirme os documentos que entram na pasta.`}
+        description={`${nomeCliente} · ${resultado!.tokensUsados.toLocaleString("pt-BR")} tokens`}
         actions={
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setFase("upload");
-              setResultado(null);
-              setError("");
-            }}
-          >
-            Voltar ao upload
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              icon={<ArrowLeft aria-hidden="true" />}
+              onClick={() => {
+                setFase("upload");
+                setResultado(null);
+                setError("");
+              }}
+            >
+              Voltar ao upload
+            </Button>
+            <Button onClick={handleConfirmar} disabled={confirmando} icon={<FolderPlus aria-hidden="true" />}>
+              {confirmando ? "Criando pasta…" : `Criar pasta (${docsSelecionados.size})`}
+            </Button>
+          </>
         }
       />
 
-      <div className="space-y-6">
-        <FormSection title={`Dados extraídos — ${nomeCliente}`} description="Todos os campos podem ser editados na próxima tela.">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="flex min-w-0 flex-col gap-6 xl:order-2">
+        <FormSection title="Dados extraídos">
           {camposExtraidos.length === 0 ? (
-            <Feedback tone="atencao" title="Nenhum dado do cliente foi reconhecido">
-              Você ainda pode criar a pasta e preencher o cadastro manualmente na próxima tela.
-            </Feedback>
+            <Feedback tone="atencao" title="Nenhum dado da cliente reconhecido" />
           ) : (
-            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-3 grid-cols-2">
               {camposExtraidos.map((campo) => (
                 <div key={campo.rotulo}>
                   <dt className="text-sm text-ink-muted">{campo.rotulo}</dt>
@@ -408,15 +402,10 @@ export default function NovaPasta() {
         </FormSection>
 
         <Card>
-          <CardHeader
-            title="Referências reconhecidas no documento de elaboração"
-            description="Somente referências já cadastradas entram na geração. Você ainda pode ajustar na tela de geração."
-          />
+          <CardHeader title="Referências reconhecidas" meta={resultado!.legislacoesAssociadas.length} />
           {resultado!.legislacoesAssociadas.length === 0 ? (
             <div className="px-4 py-4 sm:px-5">
-              <Feedback tone="atencao" title="Nenhuma referência cadastrada foi reconhecida">
-                Confira as legislações na tela de geração antes de emitir os arquivos.
-              </Feedback>
+              <Feedback tone="atencao" title="Nenhuma referência cadastrada reconhecida" />
             </div>
           ) : (
             <ul className="divide-y divide-gray-200">
@@ -437,7 +426,6 @@ export default function NovaPasta() {
           <Card>
             <CardHeader
               title="Referências fora da base"
-              description="Encontradas no Documento em Elaboração e sem correspondência cadastrada. Revise e adicione as corretas antes de criar a pasta."
               actions={
                 <Button
                   disabled={salvandoReferencias || referenciasSelecionadas.size === 0}
@@ -476,11 +464,13 @@ export default function NovaPasta() {
           </Card>
         )}
 
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-6 xl:order-1">
         <Card>
           <CardHeader
             title="Documentos sugeridos"
-            description="Desmarque os que não quer gerar agora."
-            meta={`${docsSelecionados.size} de ${docs.length} selecionados`}
+            meta={`${docsSelecionados.size} de ${docs.length}`}
             actions={
               docs.length > 0 ? (
                 <>
@@ -497,10 +487,7 @@ export default function NovaPasta() {
 
           {docs.length === 0 ? (
             <div className="space-y-4 px-4 py-5 sm:px-5">
-              <Feedback tone="atencao" title="Nenhum documento foi identificado no arquivo de elaboração">
-                Veja o diagnóstico abaixo e tente novamente, ou crie a pasta e adicione os documentos
-                manualmente na tela de geração.
-              </Feedback>
+              <Feedback tone="atencao" title="Nenhum documento identificado no arquivo de elaboração" />
 
               {resultado!.elaboracaoTextPreview === null || resultado!.elaboracaoTextPreview === "" ? (
                 <Feedback tone="erro" title="O arquivo .docx veio vazio">
@@ -519,17 +506,13 @@ export default function NovaPasta() {
                   <pre className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">
                     {resultado!.elaboracaoTextPreview}
                   </pre>
-                  <p className="mt-2 text-sm text-ink-muted">
-                    Se o texto acima contém os documentos mas eles não foram reconhecidos, tente
-                    novamente — ou crie a pasta e adicione manualmente.
-                  </p>
                 </div>
               )}
             </div>
           ) : (
             <ul className="divide-y divide-gray-200">
               {docs.map((doc, i) => (
-                <li key={`${doc.nome}-${i}`} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <li key={`${doc.nome}-${i}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-surface-subtle/60">
                   <input
                     type="checkbox"
                     id={`doc-${i}`}
@@ -545,9 +528,7 @@ export default function NovaPasta() {
                       </span>
                     )}
                   </label>
-                  <Button variant="quiet" aria-label={`Remover ${doc.nome}`} onClick={() => removeDoc(i)}>
-                    Remover
-                  </Button>
+                  <IconButton label={`Remover ${doc.nome}`} tone="perigo" icon={<Trash2 aria-hidden="true" />} onClick={() => removeDoc(i)} />
                 </li>
               ))}
             </ul>
@@ -570,10 +551,8 @@ export default function NovaPasta() {
               ? "Criar pasta sem documentos"
               : `Criar pasta com ${docsSelecionados.size} documento${docsSelecionados.size > 1 ? "s" : ""}`}
           </Button>
-          <p className="mt-2 text-center text-sm text-ink-muted">
-            Você vai revisar e completar os dados na próxima tela antes de gerar os arquivos.
-          </p>
         </div>
+      </div>
       </div>
     </div>
   );

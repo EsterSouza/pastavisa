@@ -163,6 +163,10 @@ export function StatCard({
 export const tableHeadClass =
   "border-y border-gray-200 bg-surface-subtle px-5 py-2 text-xs font-bold uppercase tracking-wide text-ink-muted";
 
+/** Tabela de dados dentro de um Card: cabeçalho em faixa azul-clara, números à esquerda como o texto. */
+export const tableClass = "w-full text-left text-sm";
+export const theadClass = "border-b border-gray-200 bg-surface-subtle text-xs uppercase tracking-wide text-ink-muted";
+
 export function EmptyState({
   title,
   description,
