@@ -439,6 +439,8 @@ esta seção que diz se o card fechou.
 | PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6` e `4fc4b49`, segunda revisão). Falta a validação com a primeira cliente de ILPI. |
 | PV-047 | Painel do Formulários: copiar link, editar e apagar resposta | **Parcial** | Publicado em 04/12 (`ab8f5fb`, coluna migrada antes). Apagar validado pela Ester em produção em 04/12. Falta copiar o link de uma cliente que parou no meio. |
 | PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
+| PV-049 | Diagnóstico inicial da vistoria e da Consultoria 360º | **Publicado sem validação** | No ar desde 04/12 (`fbd064c` a `da4c8d4`, Formulários). Card aberto em 05/12. Doc da Ana comparado: alimentação fica de fora. Faltam as três decisões da Ester e a revisão dela. Decisão 1 tomada em 05/12: triagem própria de alimentação (PV-050). |
+| PV-050 | Diagnóstico sanitário da vistoria de alimentação | **Publicado sem validação** | No ar desde 05/12 (`7bc7413`, Formulários) em `/triagem/vistoria-alimentacao`: o doc da Ana em 14 etapas (12 sempre visíveis), com assinatura da Ana. 116 testes. Falta a leitura da Ester e da Ana. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4379,6 +4381,202 @@ em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
 
 ---
 
+## PV-049 — Diagnóstico inicial da vistoria e da Consultoria 360º
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 04/12/2026 no Formulários (`fbd064c` a
+> `da4c8d4`). O card foi aberto em 05/12/2026, depois da publicação (Achado 1). A Ester ainda não
+> passou pelas perguntas.
+
+**Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-036 e PV-047
+**Resultado:** quem compra a vistoria ou a Consultoria 360º preenche o diagnóstico no Formulários,
+e não mais no forms.app. Os links são `formularios.treinavisa.com.br/triagem/vistoria` e
+`/triagem/consultoria-360`.
+
+### Entradas
+
+- Pedido da Ester em 04/12/2026: uma página inicial no painel com a pasta e com a triagem da
+  vistoria e da Consultoria 360.
+- Base: "Diagnóstico Inicial - Consultoria Sanitária" do forms.app, o mesmo para os dois
+  serviços. Aqui virou um formulário só (`modelos/diagnostico-inicial.json`), com um link fixo
+  por serviço. Cada resposta guarda o serviço comprado.
+- Ajustes da Ester em 04/12/2026, nos commits:
+  - situação, intimação e planta (`eeac63e`);
+  - o CNPJ preenche razão social e nome fantasia pela Receita (`0a94a75`);
+  - planta e intimação passam a ser opcionais (`df50b4d`);
+  - nome "Consultoria 360º" (`da4c8d4`).
+- 05/12/2026: o doc da Ana Roberta (a Ester mandou cópia em
+  `OneDrive/Consultoria/Produtos/Ana/Inspeção/Cópia de Formulário de Diagnóstico Sanitário –
+  TreinaVisa.md`). É o diagnóstico da vistoria com plano de ação para **serviços de
+  alimentação**, baseado na RDC 216/2004. Tem 14 seções:
+  1. tipo de serviço;
+  2. dados do negócio;
+  3. situação nos órgãos;
+  4. identidade visual;
+  5. equipe e manipuladores;
+  6. estrutura física;
+  7. produção dentro de casa;
+  8. água, esgoto, gás e segurança;
+  9. equipamentos;
+  10. cardápio e produção;
+  11. fornecedores e armazenamento;
+  12. etiquetas e validade;
+  13. higienização, pragas, resíduos e entrega;
+  14. documentos e fotos.
+
+  Leva de 30 a 45 minutos para preencher.
+
+### O formulário hoje (7 etapas, algumas só aparecem conforme a resposta)
+
+1. **Quem fala com a consultora:** nome, e-mail, telefone e cargo.
+2. **Seu negócio:** atividade (ILPI, estética, saúde ou embelezamento), situação e município.
+3. **Dados da empresa:** CNPJ, razão social, nome fantasia, inscrição municipal e representante
+   legal (nome, RG, CPF e estado civil).
+4. **A intimação:** só aparece para quem recebeu uma.
+5. **Como o negócio funciona hoje:** só aparece para quem já funciona. A ILPI responde a
+   capacidade e os graus de dependência. Estética e saúde respondem sobre procedimentos
+   invasivos e esterilização.
+6. **Como o novo local vai funcionar:** só aparece para quem vai abrir.
+7. **Os objetivos.**
+
+### Comparação com o doc da Ana (05/12/2026)
+
+- **Alimentação fica de fora.** A pergunta "atividade" não tem serviço de alimentação. Uma
+  cliente de alimentação que compre a vistoria não tem resposta que sirva, e o diagnóstico não
+  pergunta nada do que a Ana usa: manipuladores, cardápio, água, frio, etiquetas, fornecedores e
+  entrega. O doc da Ana não cabe como mais um ramo deste formulário: tem o dobro do tamanho e é
+  outro serviço, da Ana.
+- **O que o doc da Ana pergunta e o diagnóstico da Ester não pergunta,** mas serviria a qualquer
+  atividade:
+  - alvará de funcionamento da prefeitura, separado do alvará sanitário;
+  - certificado ou dispensa do Corpo de Bombeiros;
+  - endereço completo do estabelecimento;
+  - se o imóvel é próprio, alugado ou cedido, e se é comercial, residencial ou misto;
+  - CNAE principal, CNAEs secundários e porte da empresa. CNAE e endereço podem vir da Receita
+    pelo CNPJ, como no formulário da pasta (`components/pasta/FormularioCliente.tsx`), sem
+    pergunta nova;
+  - fotos e vídeo do local, além da planta;
+  - lista de documentos para anexar: licença, notificações, contrato social e documentos da
+    equipe.
+- **O diagnóstico da Ester já tem e o doc da Ana não tem:**
+  - o desvio por situação (já funciona, vai abrir, recebeu intimação);
+  - a resposta "não sei";
+  - a busca do CNPJ.
+
+### Decisões que são da Ester
+
+1. Se o diagnóstico da Ana vira triagem própria no Formulários, com link próprio de vistoria de
+   alimentação. A sugestão é usar o conteúdo dela e trocar o "envie pelo WhatsApp" por campos de
+   anexo.
+2. Quais itens da lista acima entram no diagnóstico da vistoria e da Consultoria 360º.
+3. O CPF do representante legal fica gravado em texto na resposta (Achado 2).
+
+### Verificação (ISO 9001 8.3.4)
+
+- 05/12/2026:
+  - 114 testes do Formulários passaram;
+  - `/triagem/consultoria-360` abriu em produção com a tela "Comece seu formulário";
+  - no banco de produção há um formulário da Consultoria 360º aberto, nenhum enviado, e nenhum
+    da vistoria.
+
+### Validação — falta
+
+- A Ester passa pelas perguntas e diz o que muda.
+- Depois, a primeira cliente real da vistoria ou da Consultoria 360º envia o diagnóstico.
+
+### Achados (ISO 9001 10.2)
+
+1. **O formulário foi publicado sem card.** Os cinco commits de 04/12 não abriram um PV, e o
+   card só foi aberto em 05/12, quando a Ester perguntou se o formulário estava redondo.
+   - Correção: a partir de agora, formulário novo no Formulários abre card antes do commit,
+     como a pasta (PV-036 a PV-048).
+2. **CPF do representante legal em texto.** Ele entrou para o contrato e fica no JSON da
+   resposta, visível só no painel, que é restrito a `admin`. Isso difere do CPF da compra, que
+   nunca é gravado em texto. Fica como está até a Ester decidir (Decisão 3).
+3. **A resposta não sai do painel.** Nada vai para o InspecVISA (roteiro da vistoria, previsto em
+   `docs/PLANO.md` do Formulários) nem para a montagem dos documentos da 360º.
+
+---
+
+## PV-050 — Diagnóstico sanitário da vistoria de alimentação
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 05/12/2026 (`7bc7413`, Formulários), com o ok
+> da Ester ("Pode publicar"). Falta a leitura da Ester e da Ana e a primeira cliente real.
+
+**Prioridade:** P1 produto · **Esforço:** médio · **Depende de:** PV-049
+**Resultado:** quem compra a vistoria de serviço de alimentação preenche o diagnóstico da Ana
+Roberta no link fixo `formularios.treinavisa.com.br/triagem/vistoria-alimentacao`. O formulário é
+assinado pela Ana e chega no painel ao lado dos outros.
+
+### Entradas
+
+- Decisão da Ester em 05/12/2026 ("triagem propria para alimentação"): é a Decisão 1 do PV-049.
+- Conteúdo: o doc da Ana "Formulário de Diagnóstico Sanitário" (cópia `.md` no OneDrive da Ester,
+  em `Consultoria/Produtos/Ana/Inspeção`), com 14 seções e base na RDC 216/2004.
+
+### Decisões de projeto
+
+- **Formulário à parte, no motor genérico:** `modelos/diagnostico-alimentacao.json` e uma entrada
+  em `lib/catalogo.ts`. A rota, o painel e a ficha são os mesmos do diagnóstico inicial; não há
+  migration.
+- **Assinatura da Ana:** o catálogo diz quem assina cada formulário (`consultora`). No cabeçalho
+  aparece "Ana Roberta, Consultora sanitária", sobre a marca TreinaVISA (decisão de 03/12/2026).
+  O diagnóstico inicial continua com a Ester.
+- **Do doc da Ana para a tela:**
+  - **14 etapas, 12 sempre visíveis, mais o Envio.** "Identidade visual" entrou em "Dados da empresa". "Fornecedores" e "Etiquetas"
+    viraram uma etapa só, "Compras, estoque e validade".
+  - **Etapas que só aparecem quando valem:**
+    - "Produção dentro de casa" aparece só para quem responde que a cozinha fica dentro de
+      casa ou no mesmo terreno;
+    - "Entrega" aparece só para quem marca "Recebe por entrega".
+  - **Respostas fechadas onde o doc pedia sim ou não**, como ralos, pia das mãos, gás e
+    extintores. Ficaram abertas as perguntas que pedem descrição, como piso, paredes, uniforme e
+    descongelamento.
+  - **A tabela de equipamentos virou duas perguntas:** a lista para marcar e "quantos, marca e
+    estado" em texto.
+  - **"Escreva não sei" virou "Não tenho essa informação"** nas perguntas de dado, como CNPJ,
+    validade, análise da água e caixa de gordura.
+  - **Documentos e fotos em 7 campos de anexo,** no lugar de "envie pelo WhatsApp". O motor não
+    aceita vídeo: a cliente avisa no último campo e manda o vídeo pelo WhatsApp.
+  - **O CNPJ preenche razão social, nome fantasia, endereço e município pela Receita.**
+- **Obrigatórias:** identificação, tipo de serviço, o que vende, como o cliente recebe, cozinha
+  em casa, tempo de funcionamento, CNPJ, razão social, endereço, município, alvará da Prefeitura,
+  licença sanitária, visita da Vigilância, objetivo, número de pessoas e de manipuladores,
+  ambientes, origem da água, equipamentos, alimentos de risco e controle de pragas. O resto é
+  opcional, porque o doc da Ana aceita "pule" e "não se aplica".
+- **Fica de fora o CPF do responsável legal,** que o doc da Ana pede. Ele espera a Decisão 3 do
+  PV-049.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 05/12/2026: 116 testes do Formulários passaram, com dois novos em `tests/triagem.test.ts`:
+  - o link abre o formulário da Ana, grava o serviço "Vistoria de alimentação" e trava o envio
+    sem as obrigatórias;
+  - com tudo respondido, a cliente envia. Quem marca entrega e cozinha em casa vê as duas etapas
+    a mais; quem só atende no local não vê.
+- `tsc` sem erro e lint limpo.
+- Servidor local em `:3200`:
+  - a triagem abriu com "Ana Roberta" no cabeçalho;
+  - as 12 etapas visíveis e o Envio carregaram, sem rolagem lateral e sem erro no console.
+- Produção, 05/12/2026: deploy `dpl_6Uup2gpvynsRcw8fCt6UpL9XhVUB` `READY` no domínio
+  `formularios.treinavisa.com.br`. O link `/triagem/vistoria-alimentacao` abriu com o título
+  "Diagnóstico sanitário da Vistoria de alimentação". O registro do formulário e da Ana no banco
+  nasce no primeiro "Começar" ou quando o painel abre; ninguém entrou no painel de produção nesta
+  conferência, então o cabeçalho com a Ana em produção ainda não foi visto.
+
+### Validação — falta
+
+- A Ester e a Ana leem as perguntas e dizem o que muda.
+- Depois, a primeira cliente real da vistoria de alimentação envia o diagnóstico.
+
+### Achados (ISO 9001 10.2)
+
+- O motor genérico não aceita vídeo como anexo. A Ana pede um vídeo do local. Fica pelo WhatsApp
+  até alguém pedir o vídeo no formulário.
+- O nome do serviço gravado na resposta é "Vistoria de alimentação". O nome do produto no
+  checkout ainda não foi conferido.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -4423,6 +4621,7 @@ em 03/12. No iPhone, o campo deixa de dar zoom quando a cliente toca nele.
 | 04/12/2026 | PV-048 | **Concluído** | `be6f3e3` (Formulários) | sem novo deploy | Validação: a Ester abriu o formulário no próprio celular e o campo não deu zoom ao toque. |
 | 04/12/2026 | PV-038 | **Parcial** | `05e7814` (PastaVISA), `3544e6c` (Formulários) | `dpl_4AfCL2eiwJoNCNeEK13YWY5gWE1U` e `dpl_8zhQ5HHtnpFNcvzbWA9HjXFQJEHW` `READY` | "Trazer do Formulários" no planejamento: PDF pelas seções legíveis, pendências e aceite, mais logo, fotos e termos do Storage; pasta ligada à resposta. Coluna `leitura` migrada antes. 466 + 114 testes. Falta uma cliente real. |
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
+| 05/12/2026 | PV-050 | **Parcial** | `7bc7413` (Formulários) | `dpl_6Uup2gpvynsRcw8fCt6UpL9XhVUB` `READY` | Triagem própria do diagnóstico de alimentação, assinada pela Ana, em `/triagem/vistoria-alimentacao`. Sem CPF do representante. 116 testes. Falta a leitura da Ester e da Ana e a primeira cliente real. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
