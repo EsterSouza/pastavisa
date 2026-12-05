@@ -4250,6 +4250,10 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
   no Cadastro e sem o nome da Ana. Agora a Ana tem link, lista e assinatura próprios.
 - Ao publicar, o formulário `pasta-alimentacao` nasce no banco de produção no primeiro uso do link
   ou do painel da Ana. Não precisa de migration.
+- Corrigido em 05/12 (`eb4da1d`): logo depois de publicar, `/pasta-alimentacao` caía no login do
+  painel em produção, porque a rota não estava na lista de caminhos públicos. No `:3200` não
+  aparecia, porque o painel local está sempre logado. Entrou em `isPublicPath` e no
+  `check-public-boundary`, com teste; conferido deslogado em produção (200, com o nome da Ana).
 - O PastaVISA ainda guarda a cópia antiga do formulário (`components/formulario`), sem a
   alimentação. Não é usada pelo caminho novo.
 
