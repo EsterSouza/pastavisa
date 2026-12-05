@@ -435,7 +435,7 @@ esta seção que diz se o card fechou.
 | PV-042 | Checagens de liberação: arquivo duplicado e Guia × entrega | **Concluído** | `8d89770`, publicado em 03/12/2026 (`c5e63f4`, Vercel `success`). |
 | PV-043 | Registro de alteração depois da entrega | Pendente | Seção 10 do handoff do formulário. |
 | PV-044 | Vendas da Pasta Personalizada vindas do ERP | Bloqueado | Aberto no PV-036. Depende do card 10308 do ERP (fila de vendas e marcação "enviada"). |
-| PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Bloqueado | Decisão da Ester em 03/12. Base achada (formulário da Ana em DOCX e em Google Forms, RDC 216/2004); falta a Ana dizer se muda algo e a Ester validar a lista. |
+| PV-045 | Formulário próprio da pasta de Serviços de Alimentação | Parcial | Desbloqueado em 05/12: a Ana não muda nada. Publicado no Formulários em 05/12 (`823c33c`): formulário separado da Ana, com link `/pasta-alimentacao`, lista própria no painel e assinatura dela; as 17 seções da Ana e um bloco por tipo de serviço. A pasta da Ester não oferece alimentação e segue com a ILPI. 131 testes. Falta a leitura da Ana e a primeira cliente real. |
 | PV-046 | Formulário da pasta personalizada de ILPI | **Parcial** | Publicado no Formulários em 04/12 (`5756ce6` e `4fc4b49`, segunda revisão). Falta a validação com a primeira cliente de ILPI. |
 | PV-047 | Painel do Formulários: copiar link, editar e apagar resposta | **Parcial** | Publicado em 04/12 (`ab8f5fb`, coluna migrada antes). Apagar validado pela Ester em produção em 04/12. Falta copiar o link de uma cliente que parou no meio. |
 | PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
@@ -4070,6 +4070,11 @@ pasta de alimentação só ganha link quando o **PV-045** existir.
 
 ## PV-045 — Formulário próprio da pasta de Serviços de Alimentação
 
+> **Estado: PARCIAL.** Publicado em 05/12/2026 no Formulários (`823c33c`): formulário da Ana,
+> separado do da Ester, no link `/pasta-alimentacao`. Falta a leitura da Ana (a Ester mandou o link)
+> e a primeira cliente real. A seção "Implementação" abaixo é o plano de 03/12,
+> feito para o PastaVISA; o que valeu está em "Execução de 05/12".
+
 **Prioridade:** P2 produto · **Esforço:** médio a alto · **Depende de:** PV-036, PV-037 e a lista de
 perguntas da Ester
 **Resultado:** a cliente da Pasta Sanitária Personalizada para Serviços de Alimentação preenche um
@@ -4120,6 +4125,133 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
 
 - Venda da pasta de alimentação gera formulário `alimentacao`; a da pasta de saúde gera o outro.
 - Os bloqueios de envio do modelo de alimentação são conferidos no servidor, como no PV-036.
+
+### Execução de 05/12/2026
+
+**Entradas:**
+- A Ester confirmou que a Ana não muda nada no formulário. Pediu para otimizar o formulário até
+  ele bastar para personalizar um serviço de alimentação, com os tipos de serviço que a Ana atende
+  e as particularidades de cada um.
+- Fontes:
+  - o documento da Ana, lido no Drive local da Ester, em `CENTRAL DE ARQUIVOS/Operacional/Ana
+    Roberta/Pasta personalizada`;
+  - a lista de documentos do kit da Ana: Manual de Boas Práticas, 11 POPs, checklists, planilhas e
+    treinamentos, no OneDrive da Ester, em `Consultoria/Produtos/Ana/Kit pasta pronta`.
+
+**Decisões de projeto:**
+- **Tudo da Ana é separado (correção da Ester em 05/12/2026).** A primeira versão punha
+  alimentação como atividade no formulário da Ester. A Ester corrigiu: a ILPI fica só no formulário
+  dela, porque as duas fazem juntas, e a alimentação vai para um formulário da Ana. Ficou assim:
+  - link fixo próprio, `/pasta-alimentacao`, com o nome da Ana no cabeçalho;
+  - formulário próprio no banco (`pasta-alimentacao`, consultora Ana Roberta), com a mesma tela da
+    pasta e a atividade já marcada; o Cadastro não pergunta a atividade;
+  - lista própria no painel (`/formularios/pasta-alimentacao`) e cartão próprio no início; o link
+    criado ali nasce na pasta da Ana;
+  - os avisos dizem "Enviar para a Ana" e "fale com a Ana";
+  - CPF e CNPJ repetidos são conferidos dentro de cada pasta: a mesma cliente pode comprar as duas;
+  - o PastaVISA recebe `formulario: "pasta-alimentacao"` no envio;
+  - o formulário da Ester não oferece mais "Serviço de alimentação".
+- **No Formulários, não no PastaVISA.** O plano de 03/12 previa uma coluna `modelo` no PastaVISA, mas
+  o formulário da pasta mudou para o Formulários (PV-036 a PV-038). O caminho seguido é o da ILPI
+  (PV-046):
+  - a resposta da Ana nasce com a atividade "Serviço de alimentação";
+  - com ela, Aparelhos e Serviços viram **Seu serviço** e **Boas práticas**;
+  - Quem atende vira a equipe inteira, como na ILPI.
+
+  As respostas ficam em `resposta.alim`. O painel e o PDF do planejamento (PV-038) leem as seções
+  sem mudança no PastaVISA.
+- **Todas as perguntas das 17 seções da Ana entram.** Algumas foram para outro lugar do formulário:
+  - nome e CNPJ da dedetizadora e da limpeza da caixa d'água: terceirizados da etapa Estrutura,
+    que já são obrigatórios;
+  - dias e horário: Cadastro;
+  - observações: Envio;
+  - as áreas: ambientes da Estrutura, com uma lista própria de alimentação.
+
+  A pergunta que depende de um "Sim" só aparece depois dele. As repetições do Google Forms caíram.
+- **Um bloco por tipo de serviço.** Os tipos são os mesmos do diagnóstico da vistoria (PV-050).
+  Cada bloco só aparece com o tipo marcado:
+  - Distribuição: restaurante, bufê, institucional e escola;
+  - lanchonete, hamburgueria ou pizzaria;
+  - marmitaria;
+  - cozinha compartilhada (dark kitchen);
+  - padaria e confeitaria;
+  - bufê e eventos;
+  - cafeteria, açaiteria e sorveteria;
+  - bar;
+  - food truck;
+  - cozinha institucional, escola ou creche.
+
+  "Produção dentro de casa" aparece para quem tem a cozinha em casa.
+- **Preparos de risco abrem o controle de cada um**, ligado às planilhas do kit da Ana:
+  - fritura: troca e teste do óleo;
+  - hambúrguer: ponto da carne;
+  - peixe cru: origem e congelamento prévio;
+  - maionese caseira;
+  - comida congelada para venda;
+  - produto rotulado: o que vai no rótulo.
+- **Acréscimos fora das 17 seções:**
+  - responsável pela manipulação e o curso dele;
+  - fornecedores e conferência no recebimento;
+  - alergênicos;
+  - sobras;
+  - tempo entre o preparo e a entrega.
+- **Foto ou arquivo no lugar da escrita**, como na ILPI, em cardápio, estoque, estrutura, limpeza e
+  documentos.
+- **Na alimentação, a Estrutura muda:**
+  - não pergunta "Materiais e produtos", porque esterilização e geladeira de produtos são de saúde;
+  - não obriga a empresa de coleta, porque o lixo comum vai para a coleta da prefeitura;
+  - oferece "Coleta de óleo usado", "Limpeza da caixa de gordura" e "Análise da água" nos
+    terceirizados.
+- **Equipe:**
+  - funções de cozinha, atendimento e apoio;
+  - vínculos CLT, PJ, freelancer e sócia ou familiar;
+  - lista da equipe em arquivo dispensa o cadastro de uma por uma;
+  - nutricionista e técnica em nutrição pedem CRN;
+  - horário de trabalho opcional.
+- **Código:** as funções de pendência, painel e anexos da ILPI viraram genéricas
+  (`faltasDasPerguntas`, `secoesDasPerguntas`, `arquivosDasPerguntas`), e o bloco aceita
+  `mostrarSe`. A ILPI segue igual.
+
+**Verificação (ISO 9001 8.3.4):**
+- 05/12/2026, depois da separação: 131 testes passaram. O teste novo em `tests/pasta.test.ts`
+  confere que o link da Ana cria a resposta na pasta dela, com a atividade marcada e a consultora
+  Ana; que a lista da Ana e a da Ester não se misturam; que o painel da Ana cria o link na pasta
+  dela; que o CNPJ só repete dentro da mesma pasta; e que o envio sai como `pasta-alimentacao`.
+  `tsc` e lint sem erro. No `:3200`: `/pasta-alimentacao` mostra Ana Roberta no cabeçalho, o
+  Cadastro sem a pergunta da atividade, as etapas Seu serviço e Boas práticas e o botão "Enviar
+  para a Ana"; a lista da Ana mostra só a cliente dela; a ficha volta para a lista da Ana; o início
+  do painel tem o cartão da pasta de alimentação.
+- 05/12/2026, primeira versão: 130 testes do Formulários passaram, 12 deles novos em `tests/alimentacao.test.ts`:
+  - as 17 seções da Ana estão cobertas;
+  - os blocos só aparecem com o tipo marcado;
+  - os preparos de risco abrem os controles;
+  - o "Sim" abre a pergunta dependente;
+  - o anexo dispensa a escrita;
+  - a lista da equipe dispensa o cadastro;
+  - fora da alimentação nada muda.
+- Os 13 testes da ILPI continuam passando.
+- `tsc` sem erro.
+- Lint sem erro nos arquivos mudados. A pasta `tests` já tinha 5 erros antes desta mudança.
+- Conferência com uma cliente de teste no servidor local `:3200`:
+  - a atividade aparecia no Cadastro (antes da separação);
+  - as etapas viraram Equipe, Seu serviço e Boas práticas;
+  - marcar bufê e food truck abre Distribuição, Bufê e eventos e Food truck;
+  - marcar frituras abre a troca do óleo;
+  - a Estrutura mostra os ambientes de alimentação, sem "Materiais e produtos";
+  - as respostas salvam sozinhas, sem rolagem lateral;
+  - o único erro no console é a Receita sem dados para o CNPJ de teste.
+
+**Validação — falta:**
+- A Ester e a Ana leem as perguntas no link `/pasta-alimentacao`.
+- Depois, a primeira cliente real da pasta de alimentação envia o formulário.
+
+**Achados (ISO 9001 10.2):**
+- Resolvido em 05/12: a primeira versão usava o link da Ester (`/pasta`), com a atividade marcada
+  no Cadastro e sem o nome da Ana. Agora a Ana tem link, lista e assinatura próprios.
+- Ao publicar, o formulário `pasta-alimentacao` nasce no banco de produção no primeiro uso do link
+  ou do painel da Ana. Não precisa de migration.
+- O PastaVISA ainda guarda a cópia antiga do formulário (`components/formulario`), sem a
+  alimentação. Não é usada pelo caminho novo.
 
 ---
 
