@@ -4277,6 +4277,23 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
   `check-public-boundary`, com teste; conferido deslogado em produção (200, com o nome da Ana).
 - O PastaVISA ainda guarda a cópia antiga do formulário (`components/formulario`), sem a
   alimentação. Não é usada pelo caminho novo.
+- **Imagem de compartilhamento dos links (05/12/2026, pedido da Ester: "não tem uma foto de
+  compartilhamento").** Cada link público ganhou título, texto e imagem 1200x630 para a prévia do
+  WhatsApp e do e-mail. A faixa azul traz o nome do formulário e o botão rosa "Preencher agora". Ao
+  lado vai a foto e a assinatura da consultora: Ana em `/pasta-alimentacao` e
+  `/triagem/vistoria-alimentacao`; Ester em `/pasta`, `/triagem/vistoria` e
+  `/triagem/consultoria-360`.
+  - O link individual `/pasta/<código>` busca no banco de qual pasta é o código e mostra a imagem
+    certa; código que não existe recebe a imagem geral, só com o logo.
+  - As fotos são as das páginas de venda (`ana-retrato`, `ester-retrato`). O logo e as fontes vêm
+    do PastaVISA.
+  - As imagens saem de `scripts/imagens-de-compartilhamento.mjs`, que roda o Edge e grava em
+    `public/compartilhar`, de 59 a 110 KB cada.
+  - `/compartilhar` entrou em `isPublicPath` e no `check-public-boundary`, porque o robô do
+    WhatsApp lê a imagem sem login.
+  - 137 testes e tsc sem erro. As etiquetas foram conferidas no `:3200`; lá o endereço da imagem
+    sai `localhost`, por regra do Next em dev, e em produção sai o `metadataBase`.
+  - Falta conferir em produção, deslogado, que as imagens abrem e o endereço é o de produção.
 
 ---
 
