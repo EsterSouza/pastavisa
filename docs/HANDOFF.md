@@ -4250,6 +4250,27 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
   no Cadastro e sem o nome da Ana. Agora a Ana tem link, lista e assinatura próprios.
 - Ao publicar, o formulário `pasta-alimentacao` nasce no banco de produção no primeiro uso do link
   ou do painel da Ana. Não precisa de migration.
+- **Respostas padronizadas (05/12/2026, pedido da Ester: "tem coisas que realmente precisam ser
+  padronizadas").** 36 perguntas escritas viraram opções de marcar (de 55 campos de escrita para
+  19): frequências de limpeza (bancadas, piso, paredes, equipamentos e utensílios, cada uma com
+  "após cada uso" a "uma vez por mês"), produtos de limpeza, uniforme, EPI, treinamento, lixo,
+  fornecedores, estoque, temperaturas da geladeira e do freezer em faixas, amostras, embalagens,
+  tempos de exposição e de entrega em faixas, troca do óleo, maionese, resfriamento,
+  equipamentos e as particularidades de cada tipo. "Outro" abre a escrita. Texto livre só para
+  nomes, cardápio, marcas, endereço e datas. Motivo: menos preguiça para a cliente e resposta
+  igual nos POPs e nas planilhas. Estoque e Estrutura ficaram sem nada a escrever, e o anexo deles
+  passou a pedir foto "para deixar a pasta do jeito do seu negócio". 133 testes, tsc e lint sem
+  erro; tela conferida no `:3200`. Publicado em 05/12 (`0f42259`).
+- **Etapa e seção com obrigatório em branco ficam vermelhas (05/12/2026, pedido da Ester).** Vale
+  para os dois formulários (pasta e triagens), no CSS e na tela comuns. Depois que a cliente passa
+  por uma etapa, ou ao chegar no Envio:
+  - a etapa com obrigatória em branco fica vermelha na lista lateral;
+  - ao voltar a ela, a seção ganha a barra vermelha: na pasta, a faixa do título de cada bloco de
+    perguntas da alimentação e da ILPI; na triagem, a borda de cima do cartão da etapa;
+  - no topo da etapa aparece "Falta nesta etapa" com até 5 itens e "E mais N itens abaixo".
+
+  Antes de a cliente passar pela etapa, nada fica vermelho. Conferido no `:3200` na pasta da Ana e
+  na vistoria de alimentação.
 - Corrigido em 05/12 (`eb4da1d`): logo depois de publicar, `/pasta-alimentacao` caía no login do
   painel em produção, porque a rota não estava na lista de caminhos públicos. No `:3200` não
   aparecia, porque o painel local está sempre logado. Entrou em `isPublicPath` e no
@@ -4703,6 +4724,38 @@ assinado pela Ana e chega no painel ao lado dos outros.
 
 - A Ester e a Ana leem as perguntas e dizem o que muda.
 - Depois, a primeira cliente real da vistoria de alimentação envia o diagnóstico.
+
+### Execução de 05/12/2026, enxugamento
+
+**Entrada:** a Ester pediu o mesmo enxugamento da pasta de alimentação (PV-045) na vistoria, para
+evitar preguiça ao preencher e padronizar as respostas.
+
+**Decisão:** onde a resposta tem poucos jeitos possíveis, a cliente marca. Os campos de escrita
+caíram de 66 para 20, que ficam para nomes, dados da empresa (vários vêm da Receita pelo CNPJ),
+cardápio, objetivo da vistoria, o que a Vigilância pediu e observações. Viraram opções:
+- tamanho da área, piso, paredes e teto, problemas de conservação, telas e ventilação;
+- caixa d'água (tampa, última limpeza, comprovante), potabilidade, filtro, caixa de gordura e
+  botijões;
+- materiais de bancadas, tábuas, utensílios e prateleiras, e lixeiras;
+- antecedência, congelamento, resfriamento, exposição com tempo em faixas e hortifrúti;
+- fornecedores, produtos sem rótulo, embalagens abertas, organização da geladeira e prazos;
+- produtos de limpeza e registro na Anvisa, frequência de limpeza por superfície, panos;
+- última dedetização e certificado, lixo, óleo;
+- embalagens, bag e tempo e distância da entrega;
+- funções da equipe, certificado do curso, uniforme e quem lava, conduta com quem está doente;
+- canais de venda e horário de pico.
+
+"Outro" abre a escrita. A resposta de quem já começou continua na versão em que começou: o motor
+publica versão nova do modelo e não muda a das clientes em andamento.
+
+**Verificação:** 134 testes; um novo confere que essas perguntas são de marcar e que a escrita
+não passa de 20 campos. `tsc` e lint sem erro. No `:3200`, a etapa Estrutura ficou só de marcar,
+exceto o número de pias.
+
+A marcação em vermelho da etapa e da seção com obrigatório em branco está no card PV-045.
+
+**Estado:** publicado em 05/12/2026 com o ok da Ester (`0f42259`, Formulários), junto com a
+padronização da pasta de alimentação e a marcação vermelha.
 
 ### Achados (ISO 9001 10.2)
 
