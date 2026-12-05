@@ -4293,7 +4293,8 @@ serviços com região e via, aparelhos e DML, que não servem a um serviço de a
     WhatsApp lê a imagem sem login.
   - 137 testes e tsc sem erro. As etiquetas foram conferidas no `:3200`; lá o endereço da imagem
     sai `localhost`, por regra do Next em dev, e em produção sai o `metadataBase`.
-  - Falta conferir em produção, deslogado, que as imagens abrem e o endereço é o de produção.
+  - Publicado em 05/12 (`97b7779`). Conferido em produção, deslogado: os 6 links respondem 200,
+    com título e imagem certos e endereço de produção, e as 6 imagens abrem (de 60 a 112 KB).
 
 ---
 
