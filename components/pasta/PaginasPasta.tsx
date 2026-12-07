@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { ContarPaginas, EVENTO_CONTAGEM, type Contagem } from "@/components/pasta/ContarPaginas";
 import { DateField, SelectField } from "@/components/ui/Field";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import {
@@ -19,13 +20,6 @@ import {
 } from "@/lib/contagem-paginas";
 import type { Pagamento } from "@/lib/erp-vendas";
 
-type Contagem = { id: string; versao: string | null; paginas: number; documentos: string; contadaEm: string };
-
-/**
- * Páginas dos PDFs da pasta. Ela escolhe a pasta "PDF" da cliente; o navegador
- * conta as páginas com o pdf-lib, sem enviar os arquivos, e só o resultado vai
- * para o app.
- */
 /** AAAA-MM-DD no fuso de quem está vendo, para o campo de data. */
 function diaLocal(iso: string): string {
   const d = new Date(iso);
@@ -33,9 +27,7 @@ function diaLocal(iso: string): string {
 }
 
 export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string; emImpressao?: boolean }) {
-  const entrada = useRef<HTMLInputElement>(null);
   const [contagem, setContagem] = useState<Contagem | null>(null);
-  const [contando, setContando] = useState("");
   const [erro, setErro] = useState("");
   const [abrir, setAbrir] = useState(false);
   const [custo, setCusto] = useState<CustoPasta | null>(null);
@@ -62,6 +54,16 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => setContagem(d.contagem))
       .catch(() => setErro("Não deu para ler a contagem guardada."));
+  }, [pastaId]);
+
+  // Contada pela tela do e-mail de entrega: o card mostra sem recarregar.
+  useEffect(() => {
+    function aoContar(e: Event) {
+      const { detail } = e as CustomEvent<{ pastaId: string; contagem: Contagem }>;
+      if (detail.pastaId === pastaId) setContagem(detail.contagem);
+    }
+    window.addEventListener(EVENTO_CONTAGEM, aoContar);
+    return () => window.removeEventListener(EVENTO_CONTAGEM, aoContar);
   }, [pastaId]);
 
   // O Kevin e a impressora são divididos pelas pastas contadas no mesmo ciclo da franquia (21 a 20).
@@ -92,49 +94,6 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
       setContagem(d.contagem);
     } catch (e) {
       setErro(`${oQue} não foi guardada: ${e instanceof Error ? e.message : "erro desconhecido"}.`);
-    }
-  }
-
-  async function contar(arquivos: FileList | null) {
-    const pdfs = Array.from(arquivos || []).filter((a) => /\.pdf$/i.test(a.name));
-    if (entrada.current) entrada.current.value = "";
-    if (pdfs.length === 0) {
-      setErro("Não há PDF nessa pasta. Escolha a pasta \"PDF\" da cliente.");
-      return;
-    }
-    setErro("");
-    const { PDFDocument } = await import("pdf-lib");
-    const documentos: DocumentoContado[] = [];
-    const falhas: string[] = [];
-    for (let i = 0; i < pdfs.length; i++) {
-      const arquivo = pdfs[i];
-      setContando(`Contando ${i + 1} de ${pdfs.length}…`);
-      try {
-        const pdf = await PDFDocument.load(await arquivo.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
-        documentos.push({ nome: arquivo.name.replace(/\.pdf$/i, ""), paginas: pdf.getPageCount() });
-      } catch {
-        falhas.push(arquivo.name);
-      }
-    }
-    if (falhas.length > 0) {
-      setContando("");
-      setErro(`Não deu para ler ${falhas.length} PDF(s), e nada foi guardado: ${falhas.join(", ")}`);
-      return;
-    }
-    setContando("Guardando…");
-    try {
-      const r = await fetch(`/api/pastas/${pastaId}/paginas`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentos }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
-      setContagem(d.contagem);
-    } catch (e) {
-      setErro(`A contagem não foi guardada: ${e instanceof Error ? e.message : "erro desconhecido"}.`);
-    } finally {
-      setContando("");
     }
   }
 
@@ -197,25 +156,18 @@ export function PaginasPasta({ pastaId, emImpressao = false }: { pastaId: string
         </p>
       )}
 
-      <input
-        ref={entrada}
-        type="file"
-        multiple
-        className="hidden"
-        {...{ webkitdirectory: "" }}
-        onChange={(e) => void contar(e.target.files)}
-      />
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button variant={pedirContagem ? "primary" : "secondary"} disabled={Boolean(contando)} onClick={() => entrada.current?.click()}>
-          {contagem ? "Contar de novo" : "Contar páginas"}
-        </Button>
+      <div className="mt-3 flex flex-wrap items-start gap-2">
+        <ContarPaginas
+          pastaId={pastaId}
+          rotulo={contagem ? "Contar de novo" : "Contar páginas"}
+          destaque={pedirContagem}
+        />
         {documentos.length > 0 && (
           <Button variant="quiet" onClick={() => setAbrir(!abrir)}>
             {abrir ? "Esconder documentos" : "Ver por documento"}
           </Button>
         )}
       </div>
-      {contando && <p className="mt-2 text-sm text-ink-muted" role="status">{contando}</p>}
       {erro && <p className="mt-2 text-sm text-status-danger">{erro}</p>}
 
       {abrir && (

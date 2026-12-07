@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cicloDe,
   custoDaPasta,
+  faltaContar,
   folhasDa,
   lerDocumentos,
   mesDe,
@@ -104,5 +105,16 @@ describe("contagem de páginas", () => {
     ]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(csv.slice(1).split("\r\n")).toEqual(["Cliente;Custo", '"Clínica ""Bela""; Estética";101,76', "'=SOMA(A1);597"]);
+  });
+
+  it("cobra a contagem de toda pasta entregue, digital ou impressa", () => {
+    const base = { etapa: null, paginasContadas: false };
+    expect(faltaContar({ ...base, status: "concluida", versaoPasta: "Digital" })).toBe(true);
+    expect(faltaContar({ ...base, status: "concluida", versaoPasta: null })).toBe(true);
+    expect(faltaContar({ ...base, status: "concluida", versaoPasta: "Digital + Colorida" })).toBe(true);
+    expect(faltaContar({ ...base, status: "concluida", versaoPasta: "Digital", paginasContadas: true })).toBe(false);
+    expect(faltaContar({ ...base, status: "rascunho", etapa: "impressao", versaoPasta: "Digital + Preto e Branco" })).toBe(true);
+    expect(faltaContar({ ...base, status: "rascunho", etapa: "impressao", versaoPasta: "Digital" })).toBe(false);
+    expect(faltaContar({ ...base, status: "rascunho", etapa: "apreciacao", versaoPasta: "Digital + Colorida" })).toBe(false);
   });
 });

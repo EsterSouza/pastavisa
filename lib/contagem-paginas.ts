@@ -32,6 +32,20 @@ export function pastaImpressa(versao: string | null | undefined): boolean {
   return /colorid|preto/i.test(versao || "");
 }
 
+/**
+ * Pasta que já devia estar contada: toda pasta entregue (digital ou impressa) e a
+ * impressa que está na etapa de impressão.
+ */
+export function faltaContar(pasta: {
+  status: string;
+  etapa: string | null;
+  versaoPasta: string | null;
+  paginasContadas: boolean;
+}): boolean {
+  if (pasta.paginasContadas) return false;
+  return pasta.status === "concluida" || (pasta.etapa === "impressao" && pastaImpressa(pasta.versaoPasta));
+}
+
 /** Ano-mês do calendário em Brasília: o salário do Kevin sai todo dia 1. */
 export function mesDe(data: string | Date): string {
   return new Date(data).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7);

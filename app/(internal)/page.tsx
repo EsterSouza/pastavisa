@@ -9,7 +9,7 @@ import { EmptyState, PageHeader, StatCard, tableHeadClass } from "@/components/u
 import { fieldClass } from "@/components/ui/Field";
 import { describeErrorOrigin, Feedback, StatusBadge, type Tone } from "@/components/ui/Status";
 import { normalizeForMatch } from "@/components/ui/text";
-import { pastaImpressa } from "@/lib/contagem-paginas";
+import { faltaContar } from "@/lib/contagem-paginas";
 import { ETAPA_INFO } from "@/lib/etapas";
 
 // Mesmo prazo de app/api/cron/retencao-pastas: concluída, a pasta some em 30 dias.
@@ -419,7 +419,7 @@ export default function Dashboard() {
                     </div>
                     <div>
                       <StatusBadge tone={situacao.tone}>{situacao.label}</StatusBadge>
-                      {(concluida || pasta.etapa === "impressao") && pastaImpressa(pasta.versaoPasta) && !pasta.paginasContadas && (
+                      {faltaContar(pasta) && (
                         <span className="mt-1 block text-sm font-semibold text-status-warning">Falta contar as páginas</span>
                       )}
                     </div>

@@ -441,7 +441,7 @@ esta seção que diz se o card fechou.
 | PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
 | PV-049 | Diagnóstico inicial da vistoria e da Consultoria 360º | **Publicado sem validação** | No ar desde 04/12 (`fbd064c` a `da4c8d4`, Formulários). Card aberto em 05/12. Doc da Ana comparado: alimentação fica de fora. Faltam as três decisões da Ester e a revisão dela. Decisão 1 tomada em 05/12: triagem própria de alimentação (PV-050). |
 | PV-050 | Diagnóstico sanitário da vistoria de alimentação | **Publicado sem validação** | No ar desde 05/12 (`7bc7413`, Formulários) em `/triagem/vistoria-alimentacao`: o doc da Ana em 14 etapas (12 sempre visíveis), com assinatura da Ana. 116 testes. Falta a leitura da Ester e da Ana. |
-| PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Publicado sem validação** | Publicado em 07/12/2026 (`536d763`, `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`). Falta a primeira entrega real de cliente que não respondeu a apreciação. |
+| PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Publicado sem validação** | Publicado em 07/12/2026 (`536d763`, `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`). Depois, no mesmo dia, a entrega passou a travar até contar as páginas (pronto local, sem publicar). Falta a primeira entrega real de cliente que não respondeu a apreciação. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4830,6 +4830,29 @@ some no período de apreciação, e todo e-mail de entrega traz o aviso fixo de 
 ### Validação — falta
 
 - Usar na primeira entrega real de cliente que não respondeu a apreciação.
+
+### Execução de 07/12/2026, contagem obrigatória na entrega
+
+**Entrada:** a Ester notou que as pastas digitais nunca entram em Impressões e que as outras só
+entram quando ela lembra de apertar "Contar páginas". Decisão dela: o e-mail de entrega "trava até
+contar".
+
+**Decisões:**
+- O app não lê os PDFs sozinho: eles estão no computador ou no OneDrive, e o navegador só lê a
+  pasta que ela escolhe. Por isso a trava fica na hora da entrega.
+- Na tela do e-mail de entrega sem contagem aparece "Conte as páginas antes de entregar" com o
+  botão "Contar páginas". "Enviar e-mail" e "Copiar para o Gmail" ficam travados até contar.
+- O servidor também recusa o envio da entrega sem contagem (`POST /api/pastas/[id]/emails`, 400).
+- A contagem foi para `components/pasta/ContarPaginas.tsx`, usado pelo card de páginas e pelo
+  e-mail; ao contar no e-mail, o card da pasta se atualiza sem recarregar.
+- O aviso "Falta contar as páginas" (lista de pastas e Impressões) agora vale para toda pasta
+  entregue, digital ou impressa, e para a impressa na etapa de impressão (`faltaContar`). As
+  digitais já entregues sem contagem passam a aparecer nesse aviso.
+
+**Verificação:** 469 testes passaram (novo: `faltaContar`), `tsc` e lint limpos. Navegador local
+com a pasta de teste: a trava apareceu, os dois botões ficaram travados e o envio direto pela API
+voltou 400 "Conte as páginas da pasta antes de entregar."; nada foi enviado. O banco local não tem
+pasta entregue, então a lista do aviso em Impressões não foi vista com dado.
 
 ---
 

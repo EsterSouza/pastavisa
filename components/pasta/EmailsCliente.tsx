@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { ContarPaginas } from "@/components/pasta/ContarPaginas";
 import { Drawer } from "@/components/ui/Drawer";
 import { fieldClass, SelectField, TextField, fileInputClass } from "@/components/ui/Field";
 import { Feedback } from "@/components/ui/Status";
@@ -169,6 +170,17 @@ function PrepararEmail({
   const [semCopia, setSemCopia] = useState(false);
   const [anexo, setAnexo] = useState<File | null>(null);
   const [semRetorno, setSemRetorno] = useState(false);
+  // Entrega só sai com as páginas contadas: é o que põe a pasta em Impressões. null = consultando.
+  const entrega = definicao.tipo.startsWith("entrega");
+  const [contada, setContada] = useState<boolean | null>(entrega ? null : true);
+
+  useEffect(() => {
+    if (!entrega) return;
+    fetch(`/api/pastas/${pastaId}/paginas`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setContada(Boolean(d.contagem)))
+      .catch(() => setContada(false));
+  }, [entrega, pastaId]);
 
   // A justificativa cita a data do primeiro e-mail de apreciação (a lista vem do mais novo ao mais antigo).
   const apreciacaoEnviadaEm = (situacao?.enviados || []).filter((enviado) => enviado.tipo === "apreciacao").at(-1)?.enviadoEm;
@@ -184,8 +196,10 @@ function PrepararEmail({
     if (!para.trim()) lista.unshift('Preencha "Para".');
     if (!assunto.trim()) lista.unshift('Preencha "Assunto".');
     if (anexo && anexo.size > ANEXO_MAXIMO) lista.unshift("O PDF anexado passa de 3 MB.");
+    if (contada === null) lista.unshift("Conferindo a contagem de páginas…");
+    if (contada === false) lista.unshift("Conte as páginas da pasta antes de entregar.");
     return lista;
-  }, [tipo, valores, para, assunto, anexo]);
+  }, [tipo, valores, para, assunto, anexo, contada]);
 
   const anteriores = (situacao?.enviados || []).filter((enviado) => enviado.tipo === tipo);
   const podeEnviar = !!situacao?.smtpConfigurado && problemas.length === 0 && !enviando && !enviadoAgora;
@@ -262,6 +276,12 @@ function PrepararEmail({
           {situacao && !situacao.smtpConfigurado && (
             <Feedback tone="atencao" title="Envio ainda não configurado">
               Falta SMTP_USER e SMTP_PASS da Hostinger no servidor.
+            </Feedback>
+          )}
+          {contada === false && (
+            <Feedback tone="atencao" title="Conte as páginas antes de entregar">
+              <p className="mb-3">Escolha a pasta &quot;PDF&quot; da cliente. A pasta entra em Impressões e o envio é liberado.</p>
+              <ContarPaginas pastaId={pastaId} rotulo="Contar páginas" destaque onContada={() => setContada(true)} />
             </Feedback>
           )}
           {erro && <Feedback tone="erro" title="Não enviou">{erro}</Feedback>}

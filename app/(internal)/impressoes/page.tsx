@@ -11,6 +11,7 @@ import {
   custoDaPasta,
   FRANQUIA_PAGINAS,
   ITENS_DE_CUSTO,
+  faltaContar,
   mesDe,
   nomeDoCiclo,
   pastaImpressa,
@@ -46,13 +47,13 @@ export default function Impressoes() {
         setPastasPorMes(d.pastasPorMes || {});
       })
       .catch(() => setErro("Não deu para carregar as contagens."));
-    // Pasta impressa em impressão ou já entregue sem contagem: o aviso fica até alguém contar.
+    // Pasta entregue (digital ou impressa) ou impressa em impressão sem contagem: o aviso fica até alguém contar.
     fetch("/api/pastas")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((pastas: Array<{ id: string; status: string; etapa: string | null; versaoPasta: string | null; paginasContadas: boolean; clienteNomeFantasia: string | null }>) =>
         setFaltam(
           pastas
-            .filter((p) => (p.status === "concluida" || p.etapa === "impressao") && pastaImpressa(p.versaoPasta) && !p.paginasContadas)
+            .filter(faltaContar)
             .map((p) => ({ id: p.id, nome: p.clienteNomeFantasia || "Pasta sem nome" }))
         )
       )
@@ -142,7 +143,7 @@ export default function Impressoes() {
         <Feedback
           tone="atencao"
           className="mb-6"
-          title={faltam.length === 1 ? "1 pasta impressa sem as páginas contadas" : `${faltam.length} pastas impressas sem as páginas contadas`}
+          title={faltam.length === 1 ? "1 pasta sem as páginas contadas" : `${faltam.length} pastas sem as páginas contadas`}
         >
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {faltam.map((p) => (

@@ -66,6 +66,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const pasta = await prisma.pasta.findUnique({ where: { id: params.id }, select: { id: true } });
   if (!pasta) return NextResponse.json({ error: "Pasta não encontrada." }, { status: 404 });
 
+  // A entrega só sai com as páginas contadas: é o que põe a pasta (digital ou impressa) em Impressões.
+  const entrega = definicao.tipo === "entrega-fisica" || definicao.tipo === "entrega-digital";
+  if (entrega && !(await prisma.contagemPaginas.findUnique({ where: { pastaId: pasta.id }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Conte as páginas da pasta antes de entregar." }, { status: 400 });
+  }
+
   let copiaEmEnviados = false;
   try {
     ({ copiaEmEnviados } = await enviarEmailHtml({
@@ -93,7 +99,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       data: { etapa: "apreciacao" },
     });
   }
-  if (definicao.tipo === "entrega-fisica" || definicao.tipo === "entrega-digital") {
+  if (entrega) {
     await prisma.pasta.updateMany({
       where: { id: pasta.id, status: { not: "concluida" } },
       data: { status: "concluida", concluidaEm: new Date() },
