@@ -441,7 +441,7 @@ esta seção que diz se o card fechou.
 | PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
 | PV-049 | Diagnóstico inicial da vistoria e da Consultoria 360º | **Publicado sem validação** | No ar desde 04/12 (`fbd064c` a `da4c8d4`, Formulários). Card aberto em 05/12. Doc da Ana comparado: alimentação fica de fora. Faltam as três decisões da Ester e a revisão dela. Decisão 1 tomada em 05/12: triagem própria de alimentação (PV-050). |
 | PV-050 | Diagnóstico sanitário da vistoria de alimentação | **Publicado sem validação** | No ar desde 05/12 (`7bc7413`, Formulários) em `/triagem/vistoria-alimentacao`: o doc da Ana em 14 etapas (12 sempre visíveis), com assinatura da Ana. 116 testes. Falta a leitura da Ester e da Ana. |
-| PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Pronto local** | Aberto em 07/12/2026. Testes, tipos e lint passaram; prévia conferida no navegador local. Falta publicar e a primeira entrega real sem retorno. |
+| PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Publicado sem validação** | Publicado em 07/12/2026 (`536d763`, `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`). Falta a primeira entrega real de cliente que não respondeu a apreciação. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4785,7 +4785,8 @@ padronização da pasta de alimentação e a marcação vermelha.
 
 ## PV-051 — E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup
 
-> **Estado: PRONTO LOCAL.** Feito em 07/12/2026, ainda sem commit nem publicação.
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 07/12/2026 (`536d763`), com o ok da Ester
+> ("Sim, publique"). Falta a primeira entrega real sem retorno da apreciação.
 
 **Prioridade:** P1 cliente · **Esforço:** pequeno · **Depende de:** nada
 **Resultado:** nos dois e-mails de entrega (só digital e digital + física), a Ester edita os
@@ -4822,10 +4823,13 @@ some no período de apreciação, e todo e-mail de entrega traz o aviso fixo de 
   entrega sem retorno com e sem data). `tsc` sem erro, lint limpo.
 - Servidor local `:3100`, pasta de teste: a caixa trocou o texto, a prévia mostrou a justificativa
   e o aviso de backup abaixo do botão; sem erro no console. Nada foi enviado.
+- Produção, 07/12/2026: deploy `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`, alvo production, com
+  alias `pastavisa.treinavisa.com.br`. A tela em produção pede login da Ester e não foi aberta
+  nesta conferência.
 
 ### Validação — falta
 
-- Publicar e usar na primeira entrega real de cliente que não respondeu a apreciação.
+- Usar na primeira entrega real de cliente que não respondeu a apreciação.
 
 ---
 
@@ -4874,6 +4878,7 @@ some no período de apreciação, e todo e-mail de entrega traz o aviso fixo de 
 | 04/12/2026 | PV-038 | **Parcial** | `05e7814` (PastaVISA), `3544e6c` (Formulários) | `dpl_4AfCL2eiwJoNCNeEK13YWY5gWE1U` e `dpl_8zhQ5HHtnpFNcvzbWA9HjXFQJEHW` `READY` | "Trazer do Formulários" no planejamento: PDF pelas seções legíveis, pendências e aceite, mais logo, fotos e termos do Storage; pasta ligada à resposta. Coluna `leitura` migrada antes. 466 + 114 testes. Falta uma cliente real. |
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
 | 05/12/2026 | PV-050 | **Parcial** | `7bc7413` (Formulários) | `dpl_6Uup2gpvynsRcw8fCt6UpL9XhVUB` `READY` | Triagem própria do diagnóstico de alimentação, assinada pela Ana, em `/triagem/vistoria-alimentacao`. Sem CPF do representante. 116 testes. Falta a leitura da Ester e da Ana e a primeira cliente real. |
+| 07/12/2026 | PV-051 | **Publicado sem validação** | `536d763` | `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY` | E-mails de entrega: abertura editável, caixa "Cliente não respondeu a apreciação" com justificativa e data, aviso fixo de backup. 7 testes do arquivo. Falta a primeira entrega real sem retorno. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
