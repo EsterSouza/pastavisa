@@ -445,7 +445,7 @@ esta seção que diz se o card fechou.
 | PV-052 | Pasta personalizada de clínica ou consultório odontológico | **Publicado sem validação** | Publicado em 07/12/2026: planner aceita odontologia e cirurgia (`6e633b3`, `dpl_DW3FywCDz4h9xsqW8Bnqu9Gm9DcD` `READY`); etapa Odontologia no Formulários (`cc91378`, `dpl_GmGspTTQpHtnhkzFnoEnzKv3dSm7` `READY`). Falta a leitura da Ester e a primeira cliente real. |
 | PV-053 | Representante legal obrigatório nos diagnósticos | **Publicado sem validação** | Publicado em 07/12/2026 (`be97cfd`, `dpl_7nzZRkyjsjsACex6ZVPE2SoGtt6o` `READY`, Formulários): nome completo e CPF ou RG do representante travam o envio da vistoria, da Consultoria 360º e da vistoria de alimentação; rascunho aberto passa para a regra nova. 160 testes. Falta a primeira resposta real com a trava. |
 | PV-054 | Aviso "Seus dados" (LGPD) nos formulários | **Publicado sem validação** | Publicado em 07/12/2026 (`b59ad05`, `dpl_AwB561RVFoeB2BzNBDm8wxAzLC2u` `READY`, Formulários): quadro com uso dos dados, não repasse, contato e link da política na tela de começo e na primeira etapa dos diagnósticos e da pasta. 160 testes. Falta a leitura da Ester em produção. |
-| PV-055 | Link fixo reabre o formulário de quem fechou a página | **Publicado sem validação** | Publicado em 07/12/2026 (`db5197a`, `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY`; `e2f145b`, `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY`, Formulários): diagnóstico reabre pelo mesmo e-mail, e o enviado abre só para leitura; pasta, pelo mesmo e-mail e CPF ou CNPJ. 161 testes. Falta uma cliente real voltando. |
+| PV-055 | Link fixo reabre o formulário de quem fechou a página | **Publicado sem validação** | Publicado em 07/12/2026 (`db5197a`, `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY`; `e2f145b`, `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY`; `7b3f331`, `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY`, Formulários): diagnóstico reabre pelo mesmo e-mail, e o enviado abre só para leitura, com "Liberar para corrigir" no painel; pasta, pelo mesmo e-mail e CPF ou CNPJ. 161 testes. Falta uma cliente real voltando. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -5067,8 +5067,12 @@ formulário dela, de onde parou, em vez de ser barrada.
   que enviou sem opção de editar né"): o link abre o que ela respondeu com os campos travados, o
   aviso "Ele fica só para leitura. Para corrigir, fale com a gente no WhatsApp" e sem os botões de
   salvar e enviar. O servidor recusa salvar, mandar e apagar arquivo (409 `enviada`); enviar de
-  novo devolve a tela sem criar outro evento. Antes, a cliente podia mudar e reenviar. Para a
-  cliente corrigir, hoje não há botão no painel que reabra o diagnóstico.
+  novo devolve a tela sem criar outro evento. Antes, a cliente podia mudar e reenviar.
+- **Liberar para corrigir** (pedido da Ester no mesmo dia): a ficha do diagnóstico enviado no
+  painel tem o card "Corrigir depois do envio", com confirmação. Volta a "Preenchendo" com as
+  respostas (`POST /api/formularios/r/[id]/liberar`, só administradora); a cliente vê "Seu
+  formulário foi liberado para correção. Corrija o que precisar e envie de novo." e envia pelo mesmo
+  link. A pasta segue com a correção pelo CPF da compra.
 - **Pasta:** reabre só com o mesmo e-mail e o mesmo CPF ou CNPJ (`codigoParaVoltar` em
   `lib/pasta/fixo.ts`). Documento igual com outro e-mail segue barrado. A pasta enviada já pede o
   CPF da compra para corrigir.
@@ -5094,6 +5098,7 @@ formulário dela, de onde parou, em vez de ser barrada.
 ### Validação — falta
 
 - Uma cliente real fechando e voltando pelo link fixo.
+- A primeira liberação real pelo painel.
 
 ---
 
@@ -5150,6 +5155,7 @@ formulário dela, de onde parou, em vez de ser barrada.
 | 07/12/2026 | PV-054 | **Publicado sem validação** | `b59ad05` (Formulários) | `dpl_AwB561RVFoeB2BzNBDm8wxAzLC2u` `READY` | Quadro "Seus dados" (LGPD) na tela de começo e na primeira etapa dos diagnósticos e da pasta. 160 testes. |
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `db5197a` (Formulários) | `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY` | Link fixo reabre o formulário de quem fechou a página (mesmo e-mail; na pasta, também o CPF ou CNPJ). 161 testes. |
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `e2f145b` (Formulários) | `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY` | Diagnóstico enviado fica só para leitura: campos travados, servidor recusa salvar e mexer em arquivo, sem reenvio. 161 testes. |
+| 07/12/2026 | PV-055 | **Publicado sem validação** | `7b3f331` (Formulários) | `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY` | Botão "Liberar para corrigir" na ficha do diagnóstico enviado; a cliente corrige pelo mesmo link. 162 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
