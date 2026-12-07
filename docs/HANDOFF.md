@@ -441,7 +441,7 @@ esta seção que diz se o card fechou.
 | PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
 | PV-049 | Diagnóstico inicial da vistoria e da Consultoria 360º | **Publicado sem validação** | No ar desde 04/12 (`fbd064c` a `da4c8d4`, Formulários). Card aberto em 05/12. Doc da Ana comparado: alimentação fica de fora. Faltam as três decisões da Ester e a revisão dela. Decisão 1 tomada em 05/12: triagem própria de alimentação (PV-050). |
 | PV-050 | Diagnóstico sanitário da vistoria de alimentação | **Publicado sem validação** | No ar desde 05/12 (`7bc7413`, Formulários) em `/triagem/vistoria-alimentacao`: o doc da Ana em 14 etapas (12 sempre visíveis), com assinatura da Ana. 116 testes. Falta a leitura da Ester e da Ana. |
-| PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Publicado sem validação** | Publicado em 07/12/2026 (`536d763`, `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`). Depois, no mesmo dia, a entrega passou a travar até contar as páginas (pronto local, sem publicar). Falta a primeira entrega real de cliente que não respondeu a apreciação. |
+| PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Publicado sem validação** | Publicado em 07/12/2026 (`536d763`, `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`). Depois, no mesmo dia, a entrega passou a travar até contar as páginas (`8cda2bb`, `dpl_5JiuWkTJRKpsdDZXGUqS1Mbbt3EE` `READY`). Falta a primeira entrega real de cliente que não respondeu a apreciação. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4854,6 +4854,13 @@ com a pasta de teste: a trava apareceu, os dois botões ficaram travados e o env
 voltou 400 "Conte as páginas da pasta antes de entregar."; nada foi enviado. O banco local não tem
 pasta entregue, então a lista do aviso em Impressões não foi vista com dado.
 
+**Publicação:** 07/12/2026, com o ok da Ester ("Sim, publique"): `8cda2bb`, deploy
+`dpl_5JiuWkTJRKpsdDZXGUqS1Mbbt3EE` `READY`, alvo production, alias `pastavisa.treinavisa.com.br`.
+A tela em produção pede login da Ester e não foi aberta nesta conferência.
+
+**Validação — falta:** a primeira entrega real passando pela trava, e a lista de digitais antigas
+sem contagem em Impressões.
+
 ---
 
 | Data | Card | Estado | Commit | Produção | Observação |
@@ -4902,6 +4909,7 @@ pasta entregue, então a lista do aviso em Impressões não foi vista com dado.
 | 04/12/2026 | PV-046, segunda revisão | **Parcial** | `4fc4b49` (Formulários) | `dpl_GBpDopUNbeoY8vfCkhAMCJVuqfpP` `READY` | Responsável técnico em três campos, equipe por nível, lista da equipe em arquivo e anexo no lugar da escrita. 106 testes. Falta validar com a primeira cliente de ILPI. |
 | 05/12/2026 | PV-050 | **Parcial** | `7bc7413` (Formulários) | `dpl_6Uup2gpvynsRcw8fCt6UpL9XhVUB` `READY` | Triagem própria do diagnóstico de alimentação, assinada pela Ana, em `/triagem/vistoria-alimentacao`. Sem CPF do representante. 116 testes. Falta a leitura da Ester e da Ana e a primeira cliente real. |
 | 07/12/2026 | PV-051 | **Publicado sem validação** | `536d763` | `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY` | E-mails de entrega: abertura editável, caixa "Cliente não respondeu a apreciação" com justificativa e data, aviso fixo de backup. 7 testes do arquivo. Falta a primeira entrega real sem retorno. |
+| 07/12/2026 | PV-051 | **Publicado sem validação** | `8cda2bb` | `dpl_5JiuWkTJRKpsdDZXGUqS1Mbbt3EE` `READY` | Entrega trava até contar as páginas (tela e servidor); aviso de contagem vale para toda pasta entregue, inclusive digital. 469 testes. Falta a primeira entrega real pela trava. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
