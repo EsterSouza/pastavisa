@@ -1,13 +1,14 @@
 /**
  * Fronteira do trabalho.
  *
- * A pasta sanitária atende estética, embelezamento e atendimento ambulatorial de
- * baixo risco. Fora dela ficam atividades com outro regime sanitário: saúde bucal,
- * cirurgia, internação, diagnóstico por imagem, análises clínicas, hemoterapia e
- * terapias de alta complexidade.
+ * A pasta sanitária atende estética, embelezamento, atendimento ambulatorial,
+ * odontologia e cirurgia (as duas desde 07/12/2026, PV-052). Fora dela ficam
+ * atividades com outro regime sanitário: internação, diagnóstico por imagem, análises
+ * clínicas, hemoterapia e terapias de alta complexidade. O raio X odontológico entra
+ * com a odontologia (RDC 1.002/2025).
  *
  * Isso é barrado no código, e não só pedido no prompt: se o cliente declara
- * "lipoaspiração", nenhum POP ou TCLE de lipoaspiração pode ser criado. O comercial
+ * "hemodiálise", nenhum POP ou TCLE de hemodiálise pode ser criado. O comercial
  * recebe um aviso de que aquilo não entra nesta pasta.
  *
  * O cuidado que os padrões exigem é o "não": em estética existe blefaroplastia sem
@@ -22,6 +23,8 @@ interface ScopeGroup {
   pattern: RegExp;
   /** Vizinhança que desfaz o acerto. Sem isso vale o contexto estético. */
   contexto?: RegExp;
+  /** O que, escrito logo depois do termo, desfaz o acerto ("raio x intraoral"). */
+  seguidoDe?: RegExp;
 }
 
 /**
@@ -33,17 +36,18 @@ interface ScopeGroup {
 const CONTEXTO_ESTETICO =
   /\b(nao|sem|pos|apos)\b|\bsem corte\b|\bnao invasiv|\bnao cirurgic|\bpos operator|\bpos cirurgic|\bpos procediment|\bretirada de pontos\b|\bcurativo\b|\binstrumental\b|\bferida\w*\b/;
 
+/**
+ * Odontologia entrou na pasta em 07/12/2026 (PV-052). Raio X e tomografia
+ * odontológicos são da clínica odontológica, não de outro regime: quando a palavra
+ * seguinte é da odontologia, o acerto não vale. Só a palavra seguinte: numa lista
+ * ("clareamento dental, ultrassonografia") a odontologia vizinha não salva a
+ * ultrassonografia.
+ */
+const SEGUIDO_DE_ODONTO =
+  /^ (de |do |da |com )?(estetica )?(odontolog\w*|dentari\w*|dental|dentes|intraora\w*|extraora\w*|periapica\w*|interproxima\w*|panoramic\w*|cefalometric\w*|cone beam|orofacia\w*|bucomaxil\w*|oral|terceiro molar|siso|implante\w*|enxerto osseo)\b/;
+
+// Cirurgia entrou na pasta em 07/12/2026 (PV-052), por decisão da Ester: o grupo saiu daqui.
 const FORA_DO_ESCOPO: ScopeGroup[] = [
-  {
-    label: "saúde bucal e odontologia têm regime sanitário próprio e não entram nesta pasta",
-    pattern:
-      /\b(odontolog\w*|dentist\w*|dent[aá]ri\w*|saude bucal|clareamento dental|ortodont\w*|implante dent\w*|endodont\w*|periodont\w*|protese dent\w*|exodontia|canal dentari\w*)\b/,
-  },
-  {
-    label: "procedimento cirúrgico exige outro tipo de licenciamento e não entra nesta pasta",
-    pattern:
-      /\b(cirurgia\w*|cirurgic\w*|lipoaspira\w*|lipo hd|abdominoplastia|mamoplastia|mastopexia|rinoplastia|otoplastia|dermolipectomia|enxerto capilar|transplante capilar|implante capilar|centro cirurgico|sala cirurgica|bloco cirurgico)\b/,
-  },
   {
     label: "internação e permanência de paciente não entram nesta pasta",
     pattern:
@@ -53,6 +57,7 @@ const FORA_DO_ESCOPO: ScopeGroup[] = [
     label: "diagnóstico por imagem não entra nesta pasta",
     pattern:
       /\b(diagnostico por imagem|radiolog\w*|raio ?x|raios ?x|tomografia|ressonancia|mamografia|densitometria|cintilografia|ultrassonografia|ecografia|doppler|endoscopia|colonoscopia)\b/,
+    seguidoDe: SEGUIDO_DE_ODONTO,
   },
   {
     label: "análises clínicas e laboratório não entram nesta pasta",
@@ -139,7 +144,7 @@ function negado(grupo: ScopeGroup, texto: string, indice: number, tamanho: numbe
   const contexto = grupo.contexto ?? CONTEXTO_ESTETICO;
   const antes = texto.slice(Math.max(0, indice - 30), indice);
   const depois = texto.slice(indice + tamanho, indice + tamanho + 30);
-  return contexto.test(antes) || contexto.test(depois);
+  return contexto.test(antes) || contexto.test(depois) || !!grupo.seguidoDe?.test(depois);
 }
 
 interface Acerto {

@@ -37,23 +37,33 @@ const DENTRO = [
   "Harmonização Facial",
   "Body Piercing",
   "Podologia",
+  // Odontologia entrou na pasta em 07/12/2026 (PV-052), com o raio X dela.
+  "Clareamento dental",
+  "Ortodontia",
+  "Aplicação de toxina botulínica por dentista em consultório odontológico",
+  "Raio X odontológico intraoral",
+  "Raio X panorâmico",
+  "Tomografia odontológica (cone beam)",
+  // Cirurgia também entrou em 07/12/2026 (PV-052), por decisão da Ester.
+  "Centro cirúrgico odontológico",
+  "Cirurgia de terceiro molar (siso)",
+  "Cirurgia estética orofacial",
+  "Lipoaspiração",
+  "Lipo HD",
+  "Abdominoplastia",
+  "Rinoplastia",
+  "Blefaroplastia cirúrgica",
+  "Implante capilar",
+  "Centro cirúrgico",
 ];
 
 const FORA: Array<[string, RegExp]> = [
-  ["Lipoaspiração", /cir[úu]rgic/i],
-  ["Lipo HD", /cir[úu]rgic/i],
-  ["Abdominoplastia", /cir[úu]rgic/i],
-  ["Rinoplastia", /cir[úu]rgic/i],
-  ["Blefaroplastia cirúrgica", /cir[úu]rgic/i],
-  ["Implante capilar", /cir[úu]rgic/i],
-  ["Clareamento dental", /bucal|odontolog/i],
-  ["Ortodontia", /bucal|odontolog/i],
-  ["Aplicação de toxina botulínica por dentista em consultório odontológico", /bucal|odontolog/i],
   ["Internação de curta permanência", /interna/i],
   ["Day hospital com leitos", /interna/i],
   ["Diagnóstico por imagem", /imagem/i],
   ["Ultrassonografia diagnóstica", /imagem/i],
-  ["Raio X odontológico", /bucal|odontolog|imagem/i],
+  ["Raio X de tórax", /imagem/i],
+  ["Tomografia computadorizada", /imagem/i],
   ["Laboratório de análises clínicas", /an[áa]lises cl[íi]nicas|laborat/i],
   ["Biópsia de pele", /an[áa]lises cl[íi]nicas|laborat/i],
   ["Hemoterapia e transfusão", /hemoterapia|sangue/i],
@@ -80,10 +90,12 @@ describe("fronteira do escopo da pasta", () => {
 
   it("avisa o comercial sobre o que o cliente declarou e não entra na pasta", () => {
     const avisos = outOfScopeAlerts(
-      "limpeza de pele, botox, lipoaspiração, clareamento dental e ultrassonografia diagnóstica"
+      "limpeza de pele, botox, lipoaspiração, clareamento dental, ultrassonografia diagnóstica e hemodiálise"
     );
 
-    expect(avisos).toHaveLength(3);
+    // Odontologia e cirurgia entraram na pasta em 07/12/2026 (PV-052); o "dental" vizinho
+    // não salva a ultrassonografia nem a hemodiálise.
+    expect(avisos).toHaveLength(2);
     for (const aviso of avisos) {
       expect(aviso).toMatch(/não é atendida por esta pasta/);
       expect(aviso).toMatch(/separadamente com a equipe técnica/);
@@ -105,26 +117,26 @@ describe("fronteira do escopo da pasta", () => {
 describe("aviso de escopo como rede de segurança", () => {
   it("fica calado quando a análise já explicou o termo pelo nome", () => {
     const jaExplicado = [
-      "Lipoaspiração é procedimento cirúrgico e não entra nesta pasta sanitária.",
+      "Ultrassonografia é diagnóstico por imagem e não entra nesta pasta sanitária.",
     ];
 
-    expect(outOfScopeAlerts("limpeza de pele e lipoaspiracao", jaExplicado)).toEqual([]);
+    expect(outOfScopeAlerts("limpeza de pele e ultrassonografia", jaExplicado)).toEqual([]);
   });
 
   it("fala quando a análise deixou o termo passar em silêncio", () => {
     const outroAssunto = ["Cliente não reutiliza materiais e não possui autoclave."];
-    const avisos = outOfScopeAlerts("limpeza de pele e lipoaspiracao", outroAssunto);
+    const avisos = outOfScopeAlerts("limpeza de pele e ultrassonografia", outroAssunto);
 
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toMatch(/cirúrgico/);
+    expect(avisos[0]).toMatch(/imagem/);
   });
 
   it("fala só do que sobrou, quando a análise cobriu parte", () => {
-    const parcial = ["Clareamento dental é atividade odontológica e não entra nesta pasta."];
-    const avisos = outOfScopeAlerts("clareamento dental, lipoaspiracao e botox", parcial);
+    const parcial = ["Hemodiálise é terapia de alta complexidade e não entra nesta pasta."];
+    const avisos = outOfScopeAlerts("hemodialise, ultrassonografia e botox", parcial);
 
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toMatch(/cirúrgico/);
+    expect(avisos[0]).toMatch(/imagem/);
   });
 });
 

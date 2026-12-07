@@ -68,7 +68,7 @@ export async function extractExplicitTechniques(
   }
 
   // Duas barreiras, ambas no código e não confiadas ao prompt. Técnica de outro
-  // regime sanitário — cirurgia, odontologia, imagem, laboratório — e produto ou
+  // regime sanitário — internação, imagem, laboratório — e produto ou
   // prática que a legislação não permite para fins estéticos não podem virar POP nem
   // TCLE, ainda que a análise os devolva como procedimento.
   const alerts = [

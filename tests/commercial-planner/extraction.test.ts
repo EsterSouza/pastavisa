@@ -138,12 +138,12 @@ function mencao(name: string, kind: string, canonicalName = name) {
 describe("extração das técnicas declaradas", () => {
   it("não deixa atividade fora do escopo virar técnica, mesmo se a análise insistir", async () => {
     const resultado = await extractExplicitTechniques(
-      pedido("limpeza de pele e lipoaspiracao"),
+      pedido("limpeza de pele e ultrassonografia"),
       [],
       analisador({
         mentions: [
           mencao("limpeza de pele", "procedure", "Limpeza de Pele"),
-          mencao("lipoaspiracao", "procedure", "Lipoaspiração"),
+          mencao("ultrassonografia", "procedure", "Ultrassonografia"),
         ],
       })
     );
@@ -154,9 +154,9 @@ describe("extração das técnicas declaradas", () => {
 
   it("não pede confirmação de item fora do escopo", async () => {
     const resultado = await extractExplicitTechniques(
-      pedido("clareamento dental"),
+      pedido("hemodiálise"),
       [],
-      analisador({ mentions: [mencao("clareamento dental", "uncertain")] })
+      analisador({ mentions: [mencao("hemodiálise", "uncertain")] })
     );
 
     expect(resultado.alerts.some((alerta) => /Confirme se/.test(alerta))).toBe(false);
