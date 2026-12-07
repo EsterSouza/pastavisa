@@ -444,6 +444,7 @@ esta seção que diz se o card fechou.
 | PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Publicado sem validação** | Publicado em 07/12/2026 (`536d763`, `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`). Depois, no mesmo dia, a entrega passou a travar até contar as páginas (`8cda2bb`, `dpl_5JiuWkTJRKpsdDZXGUqS1Mbbt3EE` `READY`). Falta a primeira entrega real de cliente que não respondeu a apreciação. |
 | PV-052 | Pasta personalizada de clínica ou consultório odontológico | **Publicado sem validação** | Publicado em 07/12/2026: planner aceita odontologia e cirurgia (`6e633b3`, `dpl_DW3FywCDz4h9xsqW8Bnqu9Gm9DcD` `READY`); etapa Odontologia no Formulários (`cc91378`, `dpl_GmGspTTQpHtnhkzFnoEnzKv3dSm7` `READY`). Falta a leitura da Ester e a primeira cliente real. |
 | PV-053 | Representante legal obrigatório nos diagnósticos | **Publicado sem validação** | Publicado em 07/12/2026 (`be97cfd`, `dpl_7nzZRkyjsjsACex6ZVPE2SoGtt6o` `READY`, Formulários): nome completo e CPF ou RG do representante travam o envio da vistoria, da Consultoria 360º e da vistoria de alimentação; rascunho aberto passa para a regra nova. 160 testes. Falta a primeira resposta real com a trava. |
+| PV-054 | Aviso "Seus dados" (LGPD) nos formulários | **Publicado sem validação** | Publicado em 07/12/2026 (`b59ad05`, `dpl_AwB561RVFoeB2BzNBDm8wxAzLC2u` `READY`, Formulários): quadro com uso dos dados, não repasse, contato e link da política na tela de começo e na primeira etapa dos diagnósticos e da pasta. 160 testes. Falta a leitura da Ester em produção. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4992,6 +4993,54 @@ já começou e ainda não enviou.
 
 ---
 
+## PV-054 — Aviso "Seus dados" (LGPD) nos formulários
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 07/12/2026 (`b59ad05`, Formulários). A Ester
+> aprovou o texto e mandou publicar. Quadro conferido em produção nas triagens da vistoria e da
+> vistoria de alimentação. Falta a leitura da Ester na tela.
+
+**Prioridade:** P1 conformidade · **Esforço:** pequeno · **Depende de:** nada
+**Resultado:** a cliente vê, antes de responder, quem usa os dados, para quê, que não são
+repassados e como pedir para ver, corrigir ou apagar, com link para a política de privacidade.
+
+### Entradas
+
+- Pedido da Ester em 07/12/2026: "temos precisamos adicionar as informações de tratamento de dados
+  e LGPD em algum cantinho não?"; depois indicou a política
+  `https://inspecvisa.consultorasanitaria.com.br/privacidade` e corrigiu: "consultora é do treinavisa
+  é uma coisa só".
+- A política nomeia como controladora a HUB TreinaVISA Serviços e o contato
+  suporte@consultorasanitaria.com.br.
+
+### Decisões de projeto
+
+- **Onde:** um quadro só (`components/SeusDados.tsx`) na tela de começo (triagem e pasta) e na
+  primeira etapa de cada formulário, para quem abre direto pelo link. Nos formulários genéricos,
+  só nos de tipo triagem.
+- **Duas versões do primeiro parágrafo:** diagnóstico (diagnóstico, contrato e serviço; CPF ou RG
+  do representante só no contrato) e pasta (respostas, fotos e documentos para a pasta; nomes da
+  equipe só nos documentos; CPF de quem comprou para conferir a compra e enviar a pasta impressa,
+  como em `lib/pasta/cpf.ts`).
+- **Marca:** "A TreinaVISA (HUB TreinaVISA Serviços)", sem citar a Consultora Sanitária como outra
+  empresa.
+- **Visual:** quadro azul-claro com faixa azul da marca na lateral; texto na largura toda do card.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 07/12/2026: 160 testes do Formulários passando, `tsc` e lint limpos. Servidor local `:3200`: tela
+  de começo e primeira etapa do diagnóstico e da pasta com o quadro, link da política abrindo em
+  nova aba, sem erro no console.
+
+### Validação — falta
+
+- Conferir o quadro em produção e a leitura da Ester na tela.
+- A política do InspecVISA não tem seção sobre os dados dos formulários; acrescentá-la é trabalho
+  do projeto InspecVISA.
+- E-mail de contato: o quadro usa o suporte@ da política; a autorização de uso da pasta usa
+  contato@. Unificar se a Ester preferir.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -5042,6 +5091,7 @@ já começou e ainda não enviou.
 | 07/12/2026 | PV-052 | **Publicado sem validação** | `6e633b3` | `dpl_DW3FywCDz4h9xsqW8Bnqu9Gm9DcD` `READY` | Planner aceita odontologia e cirurgia; raio X e tomografia só quando a palavra seguinte é odontológica. 469 testes. |
 | 07/12/2026 | PV-052 | **Publicado sem validação** | `cc91378` (Formulários) | `dpl_GmGspTTQpHtnhkzFnoEnzKv3dSm7` `READY` | Atividade "Clínica ou consultório odontológico" e etapa Odontologia na pasta personalizada, sem dica do RJ. 149 testes. Falta a leitura da Ester e a primeira cliente real. |
 | 07/12/2026 | PV-053 | **Publicado sem validação** | `be97cfd` (Formulários) | `dpl_7nzZRkyjsjsACex6ZVPE2SoGtt6o` `READY` | Nome completo e CPF ou RG do representante obrigatórios nos diagnósticos; rascunho aberto vai para a regra nova. 160 testes. |
+| 07/12/2026 | PV-054 | **Publicado sem validação** | `b59ad05` (Formulários) | `dpl_AwB561RVFoeB2BzNBDm8wxAzLC2u` `READY` | Quadro "Seus dados" (LGPD) na tela de começo e na primeira etapa dos diagnósticos e da pasta. 160 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
