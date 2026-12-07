@@ -441,6 +441,7 @@ esta seção que diz se o card fechou.
 | PV-048 | Formulários da cliente no celular | **Concluído** | Publicado em 04/12 (`be6f3e3`): campos e botões voltaram a 16 px (o CSS descartava a regra); links "Ir para…" maiores. Validado pela Ester no celular em 04/12: sem zoom ao tocar no campo. |
 | PV-049 | Diagnóstico inicial da vistoria e da Consultoria 360º | **Publicado sem validação** | No ar desde 04/12 (`fbd064c` a `da4c8d4`, Formulários). Card aberto em 05/12. Doc da Ana comparado: alimentação fica de fora. Faltam as três decisões da Ester e a revisão dela. Decisão 1 tomada em 05/12: triagem própria de alimentação (PV-050). |
 | PV-050 | Diagnóstico sanitário da vistoria de alimentação | **Publicado sem validação** | No ar desde 05/12 (`7bc7413`, Formulários) em `/triagem/vistoria-alimentacao`: o doc da Ana em 14 etapas (12 sempre visíveis), com assinatura da Ana. 116 testes. Falta a leitura da Ester e da Ana. |
+| PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Pronto local** | Aberto em 07/12/2026. Testes, tipos e lint passaram; prévia conferida no navegador local. Falta publicar e a primeira entrega real sem retorno. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4781,6 +4782,50 @@ padronização da pasta de alimentação e a marcação vermelha.
   até alguém pedir o vídeo no formulário.
 - O nome do serviço gravado na resposta é "Vistoria de alimentação". O nome do produto no
   checkout ainda não foi conferido.
+
+## PV-051 — E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup
+
+> **Estado: PRONTO LOCAL.** Feito em 07/12/2026, ainda sem commit nem publicação.
+
+**Prioridade:** P1 cliente · **Esforço:** pequeno · **Depende de:** nada
+**Resultado:** nos dois e-mails de entrega (só digital e digital + física), a Ester edita os
+parágrafos da abertura antes de enviar, marca "Cliente não respondeu a apreciação" quando a cliente
+some no período de apreciação, e todo e-mail de entrega traz o aviso fixo de que o link é o backup.
+
+### Entradas
+
+- Pedido da Ester em 07/12/2026: há cliente que passa dois meses sem responder a apreciação; a
+  entrega precisa justificar que sai sem a apreciação (caso eventual). O e-mail também precisa
+  explicar que a pasta do link é o BACKUP, que a versão original não pode ser modificada direto
+  nela, que a cliente faz uma cópia ou baixa para a nuvem ou o dispositivo dela, e que não fazemos
+  controle das cópias modificadas por terceiros (padrão em toda entrega).
+
+### Decisões de projeto
+
+- **Os modelos HTML da Ester não foram tocados.** `lib/emails/modelos-html.ts` é gerado por
+  `scripts/importar-modelos-email.js`; a troca da abertura e o aviso entram em `montarEmail`
+  (`lib/emails/pasta-emails.ts`), então sobrevivem a uma nova importação.
+- **Abertura editável:** campo "Texto de abertura" com o texto atual dos modelos. Linha em branco
+  separa parágrafos; `**texto**` sai em negrito. O resto do e-mail (cartões, guia, assinatura)
+  segue fixo.
+- **Sem retorno:** a caixa troca o primeiro parágrafo por "Enviamos sua pasta para apreciação em
+  DD/MM/AAAA e não recebemos seu retorno. Por isso, estamos concluindo e liberando ... na versão
+  enviada para apreciação, sem modificações." A data é a do primeiro e-mail de apreciação enviado
+  pelo app; sem ele, a frase sai sem data.
+- **Aviso de backup:** bloco azul-claro com borda azul da marca, logo abaixo do botão da pasta
+  digital, antes do Guia de Utilização.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 07/12/2026: `tests/lib/pasta-emails.test.ts` com 7 testes passando (2 novos: abertura padrão,
+  editada com escape e negrito, aviso de backup na posição certa e fora da apreciação; texto da
+  entrega sem retorno com e sem data). `tsc` sem erro, lint limpo.
+- Servidor local `:3100`, pasta de teste: a caixa trocou o texto, a prévia mostrou a justificativa
+  e o aviso de backup abaixo do botão; sem erro no console. Nada foi enviado.
+
+### Validação — falta
+
+- Publicar e usar na primeira entrega real de cliente que não respondeu a apreciação.
 
 ---
 

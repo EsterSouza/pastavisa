@@ -8,6 +8,8 @@ import { fieldClass, SelectField, TextField, fileInputClass } from "@/components
 import { Feedback } from "@/components/ui/Status";
 import { Card, CardHeader } from "@/components/ui/Surface";
 import {
+  ABERTURA,
+  aberturaInicial,
   assuntoInicial,
   definicaoEmail,
   entregaDaVersao,
@@ -166,6 +168,15 @@ function PrepararEmail({
   const [copiado, setCopiado] = useState("");
   const [semCopia, setSemCopia] = useState(false);
   const [anexo, setAnexo] = useState<File | null>(null);
+  const [semRetorno, setSemRetorno] = useState(false);
+
+  // A justificativa cita a data do primeiro e-mail de apreciação (a lista vem do mais novo ao mais antigo).
+  const apreciacaoEnviadaEm = (situacao?.enviados || []).filter((enviado) => enviado.tipo === "apreciacao").at(-1)?.enviadoEm;
+
+  function marcarSemRetorno(marcado: boolean) {
+    setSemRetorno(marcado);
+    setValores((atual) => ({ ...atual, [ABERTURA]: aberturaInicial(tipo, marcado, apreciacaoEnviadaEm) }));
+  }
 
   const previa = useMemo(() => montarEmail(tipo, valores, "previa"), [tipo, valores]);
   const problemas = useMemo(() => {
@@ -307,6 +318,32 @@ function PrepararEmail({
               onChange={(v) => setValores((atual) => ({ ...atual, [campo.chave]: v }))}
             />
           ))}
+          {definicao.abertura && (
+            <>
+              <label className="flex items-start gap-2 rounded-lg bg-surface-subtle p-3 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={semRetorno}
+                  disabled={!!enviadoAgora}
+                  onChange={(e) => marcarSemRetorno(e.target.checked)}
+                />
+                <span>
+                  <span className="font-semibold">Cliente não respondeu a apreciação</span>
+                  <br />
+                  <span className="text-ink-muted">Troca a abertura pela justificativa da entrega sem retorno.</span>
+                </span>
+              </label>
+              <TextField
+                label="Texto de abertura"
+                multiline
+                rows={10}
+                value={valores[ABERTURA] || ""}
+                onChange={(v) => setValores((atual) => ({ ...atual, [ABERTURA]: v }))}
+                hint="Linha em branco separa parágrafos. **texto** sai em negrito."
+              />
+            </>
+          )}
           <Link href={`/pasta/${pastaId}/editar`} className={buttonClass("quiet", "-ml-2 self-start")}>
             Corrigir links e dados da pasta ›
           </Link>

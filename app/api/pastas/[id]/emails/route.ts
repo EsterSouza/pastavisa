@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { definicaoEmail, montarEmail, problemasDoEmail } from "@/lib/emails/pasta-emails";
+import { ABERTURA, definicaoEmail, montarEmail, problemasDoEmail } from "@/lib/emails/pasta-emails";
 import { enviarEmailHtml, remetente, smtpConfigurado, type AnexoEmail } from "@/lib/emails/smtp";
 
 export const runtime = "nodejs";
@@ -41,6 +41,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   for (const campo of definicao.campos) {
     const valor = body?.valores?.[campo.chave];
     valores[campo.chave] = typeof valor === "string" ? valor : "";
+  }
+  if (definicao.abertura) {
+    const abertura = body?.valores?.[ABERTURA];
+    valores[ABERTURA] = typeof abertura === "string" ? abertura : "";
   }
   const problemas = problemasDoEmail(definicao.tipo, valores);
   if (problemas.length > 0) return NextResponse.json({ error: problemas.join(" ") }, { status: 400 });
