@@ -442,6 +442,8 @@ esta seção que diz se o card fechou.
 | PV-049 | Diagnóstico inicial da vistoria e da Consultoria 360º | **Publicado sem validação** | No ar desde 04/12 (`fbd064c` a `da4c8d4`, Formulários). Card aberto em 05/12. Doc da Ana comparado: alimentação fica de fora. Faltam as três decisões da Ester e a revisão dela. Decisão 1 tomada em 05/12: triagem própria de alimentação (PV-050). |
 | PV-050 | Diagnóstico sanitário da vistoria de alimentação | **Publicado sem validação** | No ar desde 05/12 (`7bc7413`, Formulários) em `/triagem/vistoria-alimentacao`: o doc da Ana em 14 etapas (12 sempre visíveis), com assinatura da Ana. 116 testes. Falta a leitura da Ester e da Ana. |
 | PV-051 | E-mail de entrega: abertura editável, entrega sem apreciação e aviso de backup | **Publicado sem validação** | Publicado em 07/12/2026 (`536d763`, `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY`). Depois, no mesmo dia, a entrega passou a travar até contar as páginas (`8cda2bb`, `dpl_5JiuWkTJRKpsdDZXGUqS1Mbbt3EE` `READY`). Falta a primeira entrega real de cliente que não respondeu a apreciação. |
+| PV-052 | Pasta personalizada de clínica ou consultório odontológico | **Publicado sem validação** | Publicado em 07/12/2026: planner aceita odontologia e cirurgia (`6e633b3`, `dpl_DW3FywCDz4h9xsqW8Bnqu9Gm9DcD` `READY`); etapa Odontologia no Formulários (`cc91378`, `dpl_GmGspTTQpHtnhkzFnoEnzKv3dSm7` `READY`). Falta a leitura da Ester e a primeira cliente real. |
+| PV-053 | Representante legal obrigatório nos diagnósticos | **Publicado sem validação** | Publicado em 07/12/2026 (`be97cfd`, `dpl_7nzZRkyjsjsACex6ZVPE2SoGtt6o` `READY`, Formulários): nome completo e CPF ou RG do representante travam o envio da vistoria, da Consultoria 360º e da vistoria de alimentação; rascunho aberto passa para a regra nova. 160 testes. Falta a primeira resposta real com a trava. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -4863,6 +4865,133 @@ sem contagem em Impressões.
 
 ---
 
+## PV-052 — Pasta personalizada de clínica ou consultório odontológico
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 07/12/2026, com o ok da Ester ("Sim, publique"):
+> planner `6e633b3` e Formulários `cc91378`. Falta a leitura da Ester e a primeira cliente real.
+
+**Prioridade:** P1 cliente · **Esforço:** médio · **Depende de:** nada
+**Resultado:** "Clínica ou consultório odontológico" vira opção de atividade no Cadastro. Marcada
+essa opção, a etapa Serviços dá lugar a "Odontologia", com as perguntas da clínica; Aparelhos
+continua. O planner comercial deixa de recusar odontologia e cirurgia.
+
+### Entradas
+
+- Pedido da Ester em 07/12/2026: a sessão de pastas personalizadas levantou 45 perguntas para
+  serviços odontológicos. Analisar contra o formulário atual e o guia
+  `GUIA DE ESTUDO · Odontologia no Rio de Janeiro.pdf` (Drive, só leitura): tirar o que já é
+  perguntado, padronizar o que der, agilizar o preenchimento e deixar odontologia explícita nas
+  atividades.
+- Depois da análise, a Ester: achava que o RT substituto só é pedido em consultório coletivo,
+  "mas tem que confirmar lá no guia"; pacientes por dia e kits de instrumental são estimativa,
+  porque a clínica pode ainda não funcionar; "Pode montar, então. E aí, você vai precisar, então,
+  primeiro tirar essas restrições, tá? Do scope.ts 2.38."
+
+### Decisões de projeto
+
+- **RT substituto, resolvido pela fonte.** O guia diz que a RDC 1.002/2025 (art. 5º, § 1º) pede
+  substituto quando há mais de um dentista, em qualquer modalidade, e que no estado do RJ a
+  Resolução SES-RJ 1.219/2015 (art. 2º) pede sempre (guia, p. 55 e 64). A pergunta é obrigatória,
+  com a opção "Não tem substituto" e a dica "Com mais de um dentista, a vigilância pede um RT
+  substituto." A Ester pediu em 07/12 que nenhuma dica fale do RJ.
+- **Estimativa:** pacientes por dia e kits de instrumental são faixas de marcar, com a dica "Se
+  ainda não abriu, faça uma estimativa."
+- **Tirado por já existir no formulário:** CNPJ e endereço, horário, equipe com conselho,
+  aparelhos com registro, ambientes, coleta de resíduos e terceirizados. TSB, ASB e TPD entram na
+  lista de profissões, com CRO; laboratório de prótese, esterilização terceirizada e laudo do raio
+  X entram nos terceirizados.
+- **Padronizado:** quase tudo é de marcar. Só se escreve o número de equipos, o hospital de
+  referência, o que fazer em acidente com material biológico e o sistema de prontuário.
+- **Nomes da equipe:** RT, substituto, quem faz harmonização, quem faz sedação, suporte de vida e
+  supervisor do raio X são escolhidos da equipe cadastrada (`daEquipe`). Se a pessoa sai da
+  equipe, a pendência pede "Escolha de novo".
+- **Sedação abre perguntas:** marcada sedação, aparecem quem seda e os equipamentos de emergência
+  (a classe da sala depende da sedação, guia p. 66). Sem raio X, não pede supervisor nem laudo.
+- **Escopo do planner (`lib/commercial-planner/scope.ts`):** o grupo de odontologia saiu de
+  FORA_DO_ESCOPO. Raio X e tomografia só passam quando a palavra seguinte é dental (`seguidoDe`);
+  a janela de contexto de 30 letras foi descartada porque "clareamento dental" ao lado salvava
+  ultrassonografia e hemodiálise.
+- **Cirurgia entra na pasta.** Primeiro a cirurgia passava só quando era odontológica. A Ester
+  pediu em 07/12 ("cirurgia tbm pode ser aceita") e escolheu "Toda cirurgia": o grupo de cirurgia
+  saiu de FORA_DO_ESCOPO. Lipoaspiração, abdominoplastia, rinoplastia, implante capilar e centro
+  cirúrgico deixam de gerar aviso e podem virar POP e TCLE.
+- **Sem dica do RJ:** a Ester pediu em 07/12 que nenhuma dica do formulário fale do RJ.
+- **Card de materiais que entram na pele:** some na odontologia.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 07/12/2026, PASTAVISA: suíte inteira com 469 testes passando, `tsc` sem erro. Novos dentro:
+  clareamento, ortodontia, toxina por dentista, raio X intraoral e panorâmico, tomografia cone
+  beam, centro cirúrgico odontológico, siso, cirurgia orofacial, lipoaspiração, lipo HD,
+  abdominoplastia, rinoplastia, blefaroplastia cirúrgica, implante capilar e centro cirúrgico.
+  Novos fora: raio X de tórax e tomografia computadorizada. Os testes de aviso que usavam
+  lipoaspiração passaram a usar ultrassonografia.
+- 07/12/2026, Formulários: `tests/odontologia.test.ts` com 12 testes (atividade, ids e condições,
+  só 4 campos escritos, CRO, anexos, pendências, RT que saiu, leitura no painel); suíte com 149
+  testes passando.
+- Servidor local `:3200`, link de teste local: a etapa 4 virou "Odontologia", TSB, ASB e TPD
+  apareceram nas profissões, o RT mostrou a pessoa cadastrada, a sedação abriu as duas perguntas
+  e Estrutura escondeu "Materiais e produtos". Sem erro no console.
+
+### Validação — falta
+
+- Leitura da Ester nas perguntas da etapa Odontologia.
+- Primeira cliente odontológica real passando pelo formulário e pelo planner.
+- O acervo do PASTAVISA ainda não tem templates odontológicos: a pasta dessa cliente sai pelo
+  planejamento, com os documentos que existirem.
+
+---
+
+## PV-053 — Representante legal obrigatório nos diagnósticos
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 07/12/2026 (`be97cfd`, Formulários). A Ester
+> pediu como urgente e para aplicar já. Falta a primeira resposta real passando pela trava.
+
+**Prioridade:** P0 contrato · **Esforço:** pequeno · **Depende de:** nada
+**Resultado:** nos diagnósticos da vistoria, da Consultoria 360º e da vistoria de alimentação, o
+envio trava sem o nome completo do representante legal e sem o CPF ou o RG. Vale também para quem
+já começou e ainda não enviou.
+
+### Entradas
+
+- Pedido da Ester em 07/12/2026: "urgente, vc tbm não pode deixar que a pessoa de vistoria ou
+  consultoria não preencha nome completo do representante legal e pelo menos o CPF ou RG, pq
+  preciso disso para o contrato de prestação de serviços né"; depois, "é pra ser aplicado agora,
+  mesmo nos que estão em aberto".
+- Isso fecha a decisão 3 do PV-049 (CPF do representante), que estava em aberto.
+
+### Decisões de projeto
+
+- **CPF ou RG:** o motor genérico ganhou o campo `ou` (`lib/definicao.ts`, `lib/regras.ts`):
+  obrigatório com alternativa. O CPF leva a obrigação e a dica "Preencha o CPF ou o RG."; sem os
+  dois, a pendência é "Falta responder: CPF ou RG do representante legal.". O CPF preenchido
+  continua conferido pelos dígitos.
+- **Nome completo:** obrigatório, com a dica "Usamos no contrato.". Nenhum dos três campos tem
+  "Não tenho essa informação".
+- **Alimentação:** o diagnóstico da Ana não tinha CPF nem RG; os dois entraram logo depois do nome.
+- **Quem está no meio:** antes, o rascunho ficava na versão em que começou. Agora, ao abrir o link,
+  quem ainda não enviou passa para a versão mais nova do modelo, desde que nenhuma pergunta da
+  versão antiga tenha sumido (nada se perde). A versão nova é publicada no primeiro acesso depois
+  do deploy. Quem já enviou fica na versão em que respondeu e não é cobrado.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 07/12/2026: 160 testes do Formulários passando, `tsc` e lint limpos, fronteira pública conferida.
+  Novos: `tests/representante.test.ts` (os dois modelos: trava sem nome e sem documento, RG sozinho
+  basta, CPF sozinho basta e precisa existir; alternativa inexistente recusada) e, em
+  `tests/triagem.test.ts`, rascunho aberto na versão antiga indo para a nova e travando sem o
+  documento, enquanto a resposta já enviada fica na versão 1. O teste que proibia CPF na
+  alimentação (PV-049, decisão 3) foi invertido.
+- Servidor local `:3200`, vistoria nova: etapa Empresa com nome e CPF marcados como obrigatórios e
+  as duas pendências na lista.
+
+### Validação — falta
+
+- Primeira resposta real de vistoria ou consultoria passando pela trava.
+- Respostas já enviadas antes de 07/12 sem CPF ou RG: a equipe pede à cliente na hora do contrato.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -4910,6 +5039,9 @@ sem contagem em Impressões.
 | 05/12/2026 | PV-050 | **Parcial** | `7bc7413` (Formulários) | `dpl_6Uup2gpvynsRcw8fCt6UpL9XhVUB` `READY` | Triagem própria do diagnóstico de alimentação, assinada pela Ana, em `/triagem/vistoria-alimentacao`. Sem CPF do representante. 116 testes. Falta a leitura da Ester e da Ana e a primeira cliente real. |
 | 07/12/2026 | PV-051 | **Publicado sem validação** | `536d763` | `dpl_J9gPyx1JY7Qs6zadY4JdWtz6rb7T` `READY` | E-mails de entrega: abertura editável, caixa "Cliente não respondeu a apreciação" com justificativa e data, aviso fixo de backup. 7 testes do arquivo. Falta a primeira entrega real sem retorno. |
 | 07/12/2026 | PV-051 | **Publicado sem validação** | `8cda2bb` | `dpl_5JiuWkTJRKpsdDZXGUqS1Mbbt3EE` `READY` | Entrega trava até contar as páginas (tela e servidor); aviso de contagem vale para toda pasta entregue, inclusive digital. 469 testes. Falta a primeira entrega real pela trava. |
+| 07/12/2026 | PV-052 | **Publicado sem validação** | `6e633b3` | `dpl_DW3FywCDz4h9xsqW8Bnqu9Gm9DcD` `READY` | Planner aceita odontologia e cirurgia; raio X e tomografia só quando a palavra seguinte é odontológica. 469 testes. |
+| 07/12/2026 | PV-052 | **Publicado sem validação** | `cc91378` (Formulários) | `dpl_GmGspTTQpHtnhkzFnoEnzKv3dSm7` `READY` | Atividade "Clínica ou consultório odontológico" e etapa Odontologia na pasta personalizada, sem dica do RJ. 149 testes. Falta a leitura da Ester e a primeira cliente real. |
+| 07/12/2026 | PV-053 | **Publicado sem validação** | `be97cfd` (Formulários) | `dpl_7nzZRkyjsjsACex6ZVPE2SoGtt6o` `READY` | Nome completo e CPF ou RG do representante obrigatórios nos diagnósticos; rascunho aberto vai para a regra nova. 160 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
