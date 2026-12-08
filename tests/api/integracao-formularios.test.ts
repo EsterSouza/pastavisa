@@ -6,6 +6,11 @@ const banco = vi.hoisted(() => {
   let seq = 0;
   return {
     linhas,
+    pasta: {
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        where.id.in.map((id) => ({ id, versaoPasta: id === "pasta_1" ? "Digital + Colorida" : null }))
+      ),
+    },
     respostaFormulario: {
       findUnique: vi.fn(async ({ where }: { where: { origemId: string } }) => {
         const l = Array.from(linhas.values()).find((x) => x.origemId === where.origemId);
@@ -23,12 +28,12 @@ const banco = vi.hoisted(() => {
       findMany: vi.fn(async ({ where }: { where: { origemId: { in: string[] } } }) =>
         Array.from(linhas.values())
           .filter((x) => where.origemId.in.includes(x.origemId as string) && x.pastaId)
-          .map((x) => ({ origemId: x.origemId }))
+          .map((x) => ({ origemId: x.origemId, pastaId: x.pastaId }))
       ),
     },
   };
 });
-vi.mock("@/lib/prisma", () => ({ prisma: { respostaFormulario: banco.respostaFormulario } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { respostaFormulario: banco.respostaFormulario, pasta: banco.pasta } }));
 
 import { GET as consultar, POST as receber } from "@/app/api/integracao/formularios/route";
 
@@ -142,13 +147,13 @@ describe("integração: o FichaVISA pergunta o que já está em produção", () 
     expect(banco.respostaFormulario.findMany).not.toHaveBeenCalled();
   });
 
-  it("devolve só os ids que já viraram pasta", async () => {
+  it("devolve só os ids que já viraram pasta, com a versão marcada nela", async () => {
     await pedir(corpo());
     await pedir(corpo({ origemId: "resp_2" }));
     Array.from(banco.linhas.values()).find((l) => l.origemId === "resp_2")!.pastaId = "pasta_1";
     const res = await perguntar("resp_1,resp_2,resp_3");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ emProducao: ["resp_2"] });
+    expect(await res.json()).toEqual({ emProducao: ["resp_2"], versoes: { resp_2: "Digital + Colorida" } });
   });
 
   it("recusa id fora do formato", async () => {

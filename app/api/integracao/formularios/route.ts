@@ -60,7 +60,7 @@ const ID = /^[A-Za-z0-9_-]{1,40}$/;
 /**
  * O FichaVISA pergunta quais respostas já viraram pasta (08/12/2026, pedido da Ester: etiqueta
  * "Em produção" na lista do painel). `?ids=a,b,c` com os ids de lá (até 200); devolve só os que
- * têm pasta. Nada da cliente sai daqui.
+ * têm pasta e a versão marcada nela. Nada da cliente sai daqui.
  */
 export async function GET(req: NextRequest) {
   const negado = conferirChaveIntegracao(req, "FORMULARIOS_INTEGRACAO_CHAVE");
@@ -68,10 +68,17 @@ export async function GET(req: NextRequest) {
 
   const ids = Array.from(new Set((req.nextUrl.searchParams.get("ids") || "").split(",").map((i) => i.trim()).filter(Boolean)));
   if (ids.length > 200 || ids.some((i) => !ID.test(i))) return NextResponse.json({ error: "ids inválidos." }, { status: 400, headers: SEM_CACHE });
-  if (!ids.length) return NextResponse.json({ emProducao: [] }, { headers: SEM_CACHE });
+  if (!ids.length) return NextResponse.json({ emProducao: [], versoes: {} }, { headers: SEM_CACHE });
   const linhas = await prisma.respostaFormulario.findMany({
     where: { origemId: { in: ids }, pastaId: { not: null } },
-    select: { origemId: true },
+    select: { origemId: true, pastaId: true },
   });
-  return NextResponse.json({ emProducao: linhas.map((l) => l.origemId) }, { headers: SEM_CACHE });
+  // A versão que a Ester marcou no planejamento (Digital, Digital + Colorida...), para a lista de lá.
+  const pastas = await prisma.pasta.findMany({
+    where: { id: { in: linhas.map((l) => l.pastaId!) } },
+    select: { id: true, versaoPasta: true },
+  });
+  const versaoDa = new Map(pastas.map((p) => [p.id, p.versaoPasta]));
+  const versoes = Object.fromEntries(linhas.flatMap((l) => (versaoDa.get(l.pastaId!) ? [[l.origemId, versaoDa.get(l.pastaId!)!]] : [])));
+  return NextResponse.json({ emProducao: linhas.map((l) => l.origemId), versoes }, { headers: SEM_CACHE });
 }
