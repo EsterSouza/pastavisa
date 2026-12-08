@@ -20,12 +20,17 @@ const banco = vi.hoisted(() => {
         Object.assign(linhas.get(where.id)!, data);
         return { id: where.id };
       }),
+      findMany: vi.fn(async ({ where }: { where: { origemId: { in: string[] } } }) =>
+        Array.from(linhas.values())
+          .filter((x) => where.origemId.in.includes(x.origemId as string) && x.pastaId)
+          .map((x) => ({ origemId: x.origemId }))
+      ),
     },
   };
 });
 vi.mock("@/lib/prisma", () => ({ prisma: { respostaFormulario: banco.respostaFormulario } }));
 
-import { POST as receber } from "@/app/api/integracao/formularios/route";
+import { GET as consultar, POST as receber } from "@/app/api/integracao/formularios/route";
 
 const CHAVE = "chave-de-teste-integracao";
 const corpo = (extra: Record<string, unknown> = {}) => ({
@@ -114,5 +119,39 @@ describe("integração: resposta do app Formulários chega ao PastaVISA", () => 
 
   it("recusa corpo grande demais", async () => {
     expect((await pedir(corpo({ dados: { texto: "x".repeat(1_000_001) } }))).status).toBe(413);
+  });
+});
+
+describe("integração: o FichaVISA pergunta o que já está em produção", () => {
+  const perguntar = (ids: string, chave: string | null = CHAVE) =>
+    consultar(
+      new NextRequest(`http://localhost/api/integracao/formularios?ids=${ids}`, {
+        headers: chave === null ? {} : { Authorization: `Bearer ${chave}` },
+      })
+    );
+
+  beforeEach(() => {
+    banco.linhas.clear();
+    vi.clearAllMocks();
+    vi.stubEnv("FORMULARIOS_INTEGRACAO_CHAVE", CHAVE);
+  });
+
+  it("sem chave ou com chave errada, não responde", async () => {
+    expect((await perguntar("resp_1", null)).status).toBe(401);
+    expect((await perguntar("resp_1", "errada")).status).toBe(401);
+    expect(banco.respostaFormulario.findMany).not.toHaveBeenCalled();
+  });
+
+  it("devolve só os ids que já viraram pasta", async () => {
+    await pedir(corpo());
+    await pedir(corpo({ origemId: "resp_2" }));
+    Array.from(banco.linhas.values()).find((l) => l.origemId === "resp_2")!.pastaId = "pasta_1";
+    const res = await perguntar("resp_1,resp_2,resp_3");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ emProducao: ["resp_2"] });
+  });
+
+  it("recusa id fora do formato", async () => {
+    expect((await perguntar("resp_1,a%20b")).status).toBe(400);
   });
 });
