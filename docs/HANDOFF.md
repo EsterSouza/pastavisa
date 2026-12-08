@@ -447,6 +447,7 @@ esta seção que diz se o card fechou.
 | PV-054 | Aviso "Seus dados" (LGPD) nos formulários | **Publicado sem validação** | Publicado em 07/12/2026 (`b59ad05`, `dpl_AwB561RVFoeB2BzNBDm8wxAzLC2u` `READY`, Formulários): quadro com uso dos dados, não repasse, contato e link da política na tela de começo e na primeira etapa dos diagnósticos e da pasta. 160 testes. Falta a leitura da Ester em produção. |
 | PV-055 | Link fixo reabre o formulário de quem fechou a página | **Publicado sem validação** | Publicado em 07/12/2026 (`db5197a`, `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY`; `e2f145b`, `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY`; `7b3f331`, `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY`, Formulários): diagnóstico reabre pelo mesmo e-mail, e o enviado abre só para leitura, com "Liberar para corrigir" no painel; pasta, pelo mesmo e-mail e CPF ou CNPJ. 161 testes. Falta uma cliente real voltando. |
 | PV-056 | Resposta do Formulários chega ao PastaVISA na hora | **Publicado sem validação** | Publicado em 08/12/2026 (`4a5ab9b`, `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY`, Formulários): a fila de envio passa pelo `waitUntil` da Vercel e o painel entrega o pendente. Antes, respostas chegavam com até 21 h de atraso. 163 testes. Falta uma cliente real. |
+| PV-057 | Etiquetas do PastaVISA, apagar na lista e limpar assinatura | **Publicado sem validação** | Publicado em 08/12/2026 (`7628d55` FichaVISA, `609fde6` PastaVISA, `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY`): "No PastaVISA" e "Em produção" na lista, Apagar na linha, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -5144,6 +5145,58 @@ formulário dela, de onde parou, em vez de ser barrada.
 
 ---
 
+## PV-057 — Etiquetas do PastaVISA, apagar na lista e limpar assinatura
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 08/12/2026 (`7628d55` FichaVISA, `609fde6` PastaVISA).
+> A Ester mandou publicar. Falta ela ver as etiquetas numa resposta real e uma cliente assinando.
+
+**Prioridade:** P1 · **Esforço:** pequeno · **Depende de:** PV-038, PV-056
+**Resultado:** na lista do FichaVISA, a Ester vê de relance o que já chegou ao PastaVISA e o que já
+virou pasta; apaga sem abrir a ficha; a cliente limpa a assinatura sem mandar quadro em branco.
+
+### Entradas
+
+- Pedido da Ester em 08/12/2026: "ele deveria ter uma etiqueta pastavisa ou em produção, alguma
+  coisa assim que sinalizasse rápido e fácil"; "novamente, vou te pedir a opção de excluir os
+  formulários sem ter que abrir eles diretamente lá na página inicial".
+- No mesmo dia, sobre a assinatura: "o pessoal tá fazendo umas coisas muito estranhas [...] Não sei
+  se tem um botão fácil de apagar".
+- Achados no código: `travadaEm` ("Em produção") existia mas nada o preenchia; o limpar da
+  assinatura era um link pequeno, e limpar até 1,2 s depois de riscar mandava o quadro em branco
+  como rubrica e marcava "Li e concordo".
+
+### Decisões de projeto
+
+- **"No PastaVISA"**: resposta enviada com evento de entrega `entregue` (`sincronizarComPastavisa`
+  em `lib/fila.ts`).
+- **"Em produção"**: o FichaVISA pergunta ao PastaVISA (`GET /api/integracao/formularios?ids=`,
+  mesma chave, devolve só os `origemId` com pasta) ao abrir a lista; os que viraram pasta ganham
+  `travadaEm`, que já impede a cliente de mudar. Selo em bloco azul da marca. PastaVISA fora do ar:
+  a lista abre sem perguntar (4 s de limite).
+- **Apagar na linha** (`components/painel/ApagarNaLinha.tsx`): nas listas das pastas e dos
+  diagnósticos, dois passos ("Apagar" → "Apagar de vez? Não tem como desfazer." → "Sim, apagar"),
+  usando as rotas de apagar que a ficha já usava.
+- **Assinatura**: botão "Limpar assinatura" no canto do quadro; limpar cancela o envio pendente;
+  quadro sem traço não é enviado; avisos "Assinatura recebida. Para trocar, clique em Limpar
+  assinatura e assine de novo." e "Quadro limpo. Assine de novo."
+- O que a Ester chamou de "coisas estranhas" na assinatura não foi visto; pedido um exemplo.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 08/12/2026: 164 testes do FichaVISA (teste novo: etiqueta, consulta com a chave, trava e
+  PastaVISA fora do ar) e 10 da integração no PastaVISA (consulta com e sem chave, só ids com
+  pasta, id inválido). `tsc` e lint limpos nos dois; fronteira pública do PastaVISA OK.
+- Servidor local `:3200`: lista com "No PastaVISA" e "Em produção" (marcas de teste no banco
+  local, desfeitas depois), botão Apagar e confirmação na linha; assinatura riscada e limpa em
+  seguida não foi enviada nem marcou o aceite; assinada e solta, foi recebida e marcou.
+
+### Validação — falta
+
+- A Ester ver "No PastaVISA" e "Em produção" numa resposta real.
+- Uma cliente assinando com o botão novo; exemplo das "coisas estranhas".
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -5200,6 +5253,7 @@ formulário dela, de onde parou, em vez de ser barrada.
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `7b3f331` (Formulários) | `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY` | Botão "Liberar para corrigir" na ficha do diagnóstico enviado; a cliente corrige pelo mesmo link. 162 testes. |
 | 08/12/2026 | PV-056 | **Publicado sem validação** | `4a5ab9b` (Formulários) | `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY` | Envio ao PastaVISA não congela depois de responder (`waitUntil`); lista do painel entrega o pendente. 163 testes. |
 | 08/12/2026 | Nome FichaVISA | **Publicado** | `9512f38` (FichaVISA), `60e6778` (PastaVISA) | `dpl_BZLCXovqAvz7HdfpDg5c1hc3UWBK` e `dpl_FxDAnUFnK3DFEjaTuuHEUN5ZtTsF` `READY` | Decisão da Ester: o app Formulários passa a se chamar FichaVISA. Painel (barra, aba, login), autor do PDF do pacote e "Trazer do FichaVISA" no planejamento. Telas da cliente seguem TreinaVISA; endereço `formularios.treinavisa.com.br` e repositório `formularios` não mudam. 163 + 15 testes. |
+| 08/12/2026 | PV-057 | **Publicado sem validação** | `7628d55` (FichaVISA), `609fde6` (PastaVISA) | `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY` | Etiquetas "No PastaVISA" e "Em produção", Apagar na linha das listas, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
