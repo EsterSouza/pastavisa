@@ -448,6 +448,7 @@ esta seção que diz se o card fechou.
 | PV-055 | Link fixo reabre o formulário de quem fechou a página | **Publicado sem validação** | Publicado em 07/12/2026 (`db5197a`, `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY`; `e2f145b`, `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY`; `7b3f331`, `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY`, Formulários): diagnóstico reabre pelo mesmo e-mail, e o enviado abre só para leitura, com "Liberar para corrigir" no painel; pasta, pelo mesmo e-mail e CPF ou CNPJ. 161 testes. Falta uma cliente real voltando. |
 | PV-056 | Resposta do Formulários chega ao PastaVISA na hora | **Publicado sem validação** | Publicado em 08/12/2026 (`4a5ab9b`, `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY`, Formulários): a fila de envio passa pelo `waitUntil` da Vercel e o painel entrega o pendente. Antes, respostas chegavam com até 21 h de atraso. 163 testes. Falta uma cliente real. |
 | PV-057 | Etiquetas do PastaVISA, apagar na lista e limpar assinatura | **Publicado sem validação** | Publicado em 08/12/2026 (`7628d55` FichaVISA, `609fde6` PastaVISA, `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY`): "No PastaVISA" e "Em produção" na lista, Apagar na linha, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
+| PV-058 | FichaVISA liga a cliente do link fixo à venda do ERP | **Publicado sem validação** | Publicado em 08/12/2026 (`c571c9c`, `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY`, FichaVISA): ERP por `node:https` (o `fetch` levava 401) e nova tentativa ao abrir a lista. 164 testes. Falta a primeira cliente saindo de "Sem venda" sozinha. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -5202,6 +5203,51 @@ virou pasta; apaga sem abrir a ficha; a cliente limpa a assinatura sem mandar qu
 
 ---
 
+## PV-058 — FichaVISA liga a cliente do link fixo à venda do ERP
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 08/12/2026 (`c571c9c`, FichaVISA).
+> A Ester mandou publicar. Falta a primeira cliente do link fixo saindo de "Sem venda" sozinha.
+
+**Prioridade:** P0 defeito · **Esforço:** pequeno · **Depende de:** nada
+**Resultado:** a cliente que começa pelo link fixo `/pasta` fica ligada à venda paga do ERP sem a
+Ester confirmar à mão, mesmo quando começa antes de a venda chegar ao ERP.
+
+### Entradas
+
+- Relato da Ester em 08/12/2026: um cliente comprou direto pela Cakto e "pedro continuar sem
+  aparecer a venda".
+- Medido: a compra existe na Cakto, paga às 16h10 de 08/12, produto "Pasta Sanitária
+  Personalizada (Serviço)", oferta principal. O cliente começou o formulário às 16h11. No banco do
+  FichaVISA, nenhum convite do link fixo tinha venda ligada sozinho; os ligados eram confirmações
+  manuais.
+- Causa 1: `ligarVenda` e `marcarNoErp` chamavam o ERP com `fetch`, que manda `Sec-Fetch-Mode`; o
+  ERP recusa com 401 o que parece navegador (`PareceNavegador` em
+  `ERP/backend/internal/auth/chave_api.go`). O PastaVISA já tinha caído nisso em 04/12.
+- Causa 2: a busca só rodava ao começar e ao enviar; quem começa antes de a venda chegar ao ERP
+  (webhook por produto ou carga diária às 00h05) ficava "Sem venda" até enviar.
+
+### Decisões de projeto
+
+- `transporteErp.pedir` em `lib/pasta/fixo.ts`, por `node:https`, como `getDeServidor` do PastaVISA.
+- A busca usa `GET /api/integracao/pastas?email=` (o ERP procura em todas as identidades da pessoa)
+  e liga só com uma venda paga.
+- Abrir a lista da pasta no painel tenta de novo quem está "Sem venda" (até 20). Se ligar, o evento
+  `aguardando_venda` volta a `pendente` e segue para o PastaVISA.
+- Erro do ERP vai para o log só com o status, sem dado da cliente.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 08/12/2026: 164 testes do FichaVISA, `tsc` e lint limpos. O teste da venda agora proíbe `fetch`
+  para o ERP e cobre a busca por e-mail, o aviso de enviado, duas vendas no mesmo e-mail e a
+  cliente que começa antes da venda e é ligada ao abrir a lista.
+
+### Validação — falta
+
+- O "Sem venda" do cliente da Cakto de 08/12 sumir ao abrir a lista. Se não sumir, conferir no ERP
+  se o produto da Cakto está ligado a um produto com `fila_pasta_formulario`.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -5260,6 +5306,7 @@ virou pasta; apaga sem abrir a ficha; a cliente limpa a assinatura sem mandar qu
 | 08/12/2026 | Nome FichaVISA | **Publicado** | `9512f38` (FichaVISA), `60e6778` (PastaVISA) | `dpl_BZLCXovqAvz7HdfpDg5c1hc3UWBK` e `dpl_FxDAnUFnK3DFEjaTuuHEUN5ZtTsF` `READY` | Decisão da Ester: o app Formulários passa a se chamar FichaVISA. Painel (barra, aba, login), autor do PDF do pacote e "Trazer do FichaVISA" no planejamento. Telas da cliente seguem TreinaVISA; endereço `formularios.treinavisa.com.br` e repositório `formularios` não mudam. 163 + 15 testes. |
 | 08/12/2026 | PV-057 | **Publicado sem validação** | `7628d55` (FichaVISA), `609fde6` (PastaVISA) | `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY` | Etiquetas "No PastaVISA" e "Em produção", Apagar na linha das listas, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
 | 08/12/2026 | PV-057 | **Publicado sem validação** | `738728d` (FichaVISA), `5dd978d` (PastaVISA) | `dpl_6143NJDTdWkZbhBhJwyhkojMovYG` e `dpl_6KX3q2XyhwHgwryVLPJK9fYbmPev` `READY` | Linha "Em produção" destacada (fundo e barra azul, selo em bloco) e versão marcada no PastaVISA na coluna Versão. 164 + 10 testes. |
+| 08/12/2026 | PV-058 | **Publicado sem validação** | `c571c9c` (FichaVISA) | `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY` | Venda do ERP por `node:https` e pelo e-mail; abrir a lista religa quem está "Sem venda". 164 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
