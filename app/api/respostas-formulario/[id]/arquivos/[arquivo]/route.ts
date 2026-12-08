@@ -19,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: { id: string; arq
       tipo = "image/jpeg";
     }
     if (corpo.length > LIMITE) {
-      return NextResponse.json({ error: `${nome} passa de 4 MB. Baixe pelo painel do Formulários.` }, { status: 413 });
+      return NextResponse.json({ error: `${nome} passa de 4 MB. Baixe pelo painel do FichaVISA.` }, { status: 413 });
     }
     return new NextResponse(new Uint8Array(corpo), {
       headers: { "Content-Type": tipo, "X-Nome-Arquivo": encodeURIComponent(nome), "Cache-Control": "no-store" },
@@ -27,6 +27,6 @@ export async function GET(_req: Request, { params }: { params: { id: string; arq
   } catch (error) {
     if (error instanceof RespostaRecebidaErro) return NextResponse.json({ error: error.message }, { status: 404 });
     console.error("[respostas-formulario] arquivo", error);
-    return NextResponse.json({ error: "Não deu para baixar o arquivo do Formulários." }, { status: 500 });
+    return NextResponse.json({ error: "Não deu para baixar o arquivo do FichaVISA." }, { status: 500 });
   }
 }

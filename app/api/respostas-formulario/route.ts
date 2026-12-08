@@ -10,6 +10,6 @@ export async function GET() {
     return NextResponse.json({ respostas: await listarRespostasRecebidas() }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[respostas-formulario] lista", error);
-    return NextResponse.json({ error: "Não deu para consultar as respostas do Formulários." }, { status: 500 });
+    return NextResponse.json({ error: "Não deu para consultar as respostas do FichaVISA." }, { status: 500 });
   }
 }

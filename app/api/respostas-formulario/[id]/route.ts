@@ -15,6 +15,6 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   } catch (error) {
     if (error instanceof RespostaRecebidaErro) return NextResponse.json({ error: error.message }, { status: 404 });
     console.error("[respostas-formulario] resposta", error);
-    return NextResponse.json({ error: "Não deu para ler a resposta do Formulários." }, { status: 500 });
+    return NextResponse.json({ error: "Não deu para ler a resposta do FichaVISA." }, { status: 500 });
   }
 }

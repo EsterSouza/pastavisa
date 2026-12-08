@@ -82,7 +82,7 @@ interface RespostaParaTrazer {
 type OrigemDaResposta = "formularios" | "formsapp";
 
 const ORIGEM: Record<OrigemDaResposta, { api: string; nome: string }> = {
-  formularios: { api: "/api/respostas-formulario", nome: "Formulários" },
+  formularios: { api: "/api/respostas-formulario", nome: "FichaVISA" },
   formsapp: { api: "/api/formsapp/respostas", nome: "forms.app" },
 };
 
@@ -593,7 +593,7 @@ export function PlanejamentoEditor() {
                 icon={<Inbox aria-hidden="true" />}
                 onClick={() => void abrirRespostas("formularios")}
               >
-                {formsCarregando === "lista-formularios" ? "Consultando o Formulários…" : "Trazer do Formulários"}
+                {formsCarregando === "lista-formularios" ? "Consultando o FichaVISA…" : "Trazer do FichaVISA"}
               </Button>
               <Button
                 type="button"
