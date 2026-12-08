@@ -446,6 +446,7 @@ esta seção que diz se o card fechou.
 | PV-053 | Representante legal obrigatório nos diagnósticos | **Publicado sem validação** | Publicado em 07/12/2026 (`be97cfd`, `dpl_7nzZRkyjsjsACex6ZVPE2SoGtt6o` `READY`, Formulários): nome completo e CPF ou RG do representante travam o envio da vistoria, da Consultoria 360º e da vistoria de alimentação; rascunho aberto passa para a regra nova. 160 testes. Falta a primeira resposta real com a trava. |
 | PV-054 | Aviso "Seus dados" (LGPD) nos formulários | **Publicado sem validação** | Publicado em 07/12/2026 (`b59ad05`, `dpl_AwB561RVFoeB2BzNBDm8wxAzLC2u` `READY`, Formulários): quadro com uso dos dados, não repasse, contato e link da política na tela de começo e na primeira etapa dos diagnósticos e da pasta. 160 testes. Falta a leitura da Ester em produção. |
 | PV-055 | Link fixo reabre o formulário de quem fechou a página | **Publicado sem validação** | Publicado em 07/12/2026 (`db5197a`, `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY`; `e2f145b`, `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY`; `7b3f331`, `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY`, Formulários): diagnóstico reabre pelo mesmo e-mail, e o enviado abre só para leitura, com "Liberar para corrigir" no painel; pasta, pelo mesmo e-mail e CPF ou CNPJ. 161 testes. Falta uma cliente real voltando. |
+| PV-056 | Resposta do Formulários chega ao PastaVISA na hora | **Publicado sem validação** | Publicado em 08/12/2026 (`4a5ab9b`, `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY`, Formulários): a fila de envio passa pelo `waitUntil` da Vercel e o painel entrega o pendente. Antes, respostas chegavam com até 21 h de atraso. 163 testes. Falta uma cliente real. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -5102,6 +5103,47 @@ formulário dela, de onde parou, em vez de ser barrada.
 
 ---
 
+## PV-056 — Resposta do Formulários chega ao PastaVISA na hora
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 08/12/2026 (`4a5ab9b`, Formulários).
+> A Ester mandou publicar. Falta uma cliente real enviando e a resposta aparecendo logo no planejamento.
+
+**Prioridade:** P0 defeito · **Esforço:** pequeno · **Depende de:** PV-038
+**Resultado:** a pasta enviada pela cliente aparece em "Trazer do Formulários" assim que ela envia
+(ou assim que a venda é confirmada), sem esperar outro acesso ao Formulários.
+
+### Entradas
+
+- Relato da Ester em 08/12/2026: "PARECE que o pastavisa não tá conseguindo puxar o formulário em
+  pdf do app de formulários".
+- Medido em produção: a tabela `RespostaFormulario` do PastaVISA tinha só 2 respostas, enviadas em
+  07/12 às 20h45 e às 22h00 (horário de Brasília), e as duas chegaram juntas em 08/12 às 18h04.
+  Uma terceira, enviada em 08/12 às 17h55, estava pendente na fila (`formularios."Evento"`) com
+  `TimeoutError` e nenhum pedido registrado no PastaVISA.
+- Causa: o envio e a confirmação da venda disparavam a fila com `void entregarFila()` depois de
+  responder. Na Vercel, a função congela ao responder; o `fetch` ficava parado até outro acesso
+  acordar a instância, e aí o relógio de 15 s já tinha estourado. O PDF em si nunca falhou.
+
+### Decisões de projeto
+
+- `entregarDepois()` em `lib/fila.ts` passa a fila ao `waitUntil` de `@vercel/functions` (pacote
+  oficial da Vercel, dependência nova), que mantém a função viva até a entrega terminar. Usado no
+  envio da cliente e na confirmação da venda.
+- Rede de segurança: abrir a lista do painel do Formulários (`GET /api/formularios`) entrega o
+  que estiver pendente. Duas rodadas ao mesmo tempo não duplicam: o PastaVISA grava por `origemId`.
+- Fora da Vercel (testes, servidor local) a promessa só roda, como antes.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 08/12/2026: 163 testes do Formulários passando, `tsc` e lint limpos. Teste novo
+  `tests/fila-depois.test.ts`: a fila vai ao `waitUntil`; sem a correção, ele falha.
+
+### Validação — falta
+
+- Uma cliente real enviando a pasta e a resposta aparecendo em "Trazer do Formulários" na hora.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -5156,6 +5198,7 @@ formulário dela, de onde parou, em vez de ser barrada.
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `db5197a` (Formulários) | `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY` | Link fixo reabre o formulário de quem fechou a página (mesmo e-mail; na pasta, também o CPF ou CNPJ). 161 testes. |
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `e2f145b` (Formulários) | `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY` | Diagnóstico enviado fica só para leitura: campos travados, servidor recusa salvar e mexer em arquivo, sem reenvio. 161 testes. |
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `7b3f331` (Formulários) | `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY` | Botão "Liberar para corrigir" na ficha do diagnóstico enviado; a cliente corrige pelo mesmo link. 162 testes. |
+| 08/12/2026 | PV-056 | **Publicado sem validação** | `4a5ab9b` (Formulários) | `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY` | Envio ao PastaVISA não congela depois de responder (`waitUntil`); lista do painel entrega o pendente. 163 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
