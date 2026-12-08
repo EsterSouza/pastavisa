@@ -5180,10 +5180,15 @@ virou pasta; apaga sem abrir a ficha; a cliente limpa a assinatura sem mandar qu
   quadro sem traço não é enviado; avisos "Assinatura recebida. Para trocar, clique em Limpar
   assinatura e assine de novo." e "Quadro limpo. Assine de novo."
 - O que a Ester chamou de "coisas estranhas" na assinatura não foi visto; pedido um exemplo.
+- **Segunda rodada, no mesmo dia** (a Ester: "o em produção ficou parecendo muito uma etiqueta
+  comum"; e pediu a versão "pelo que eu coloquei lá na pastavisa"): a linha "Em produção" fica
+  inteira em azul claro com barra azul à esquerda, e o selo vira bloco retangular. A consulta ao
+  PastaVISA devolve também `versoes` (a `versaoPasta` da pasta); a coluna Versão mostra essa versão
+  com "Marcada no PastaVISA" e, sem ela, a da compra.
 
 ### Verificação (ISO 9001 8.3.4)
 
-- 08/12/2026: 164 testes do FichaVISA (teste novo: etiqueta, consulta com a chave, trava e
+- 08/12/2026: 164 testes do FichaVISA (teste novo: etiqueta, consulta com a chave, trava, versão e
   PastaVISA fora do ar) e 10 da integração no PastaVISA (consulta com e sem chave, só ids com
   pasta, id inválido). `tsc` e lint limpos nos dois; fronteira pública do PastaVISA OK.
 - Servidor local `:3200`: lista com "No PastaVISA" e "Em produção" (marcas de teste no banco
@@ -5254,6 +5259,7 @@ virou pasta; apaga sem abrir a ficha; a cliente limpa a assinatura sem mandar qu
 | 08/12/2026 | PV-056 | **Publicado sem validação** | `4a5ab9b` (Formulários) | `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY` | Envio ao PastaVISA não congela depois de responder (`waitUntil`); lista do painel entrega o pendente. 163 testes. |
 | 08/12/2026 | Nome FichaVISA | **Publicado** | `9512f38` (FichaVISA), `60e6778` (PastaVISA) | `dpl_BZLCXovqAvz7HdfpDg5c1hc3UWBK` e `dpl_FxDAnUFnK3DFEjaTuuHEUN5ZtTsF` `READY` | Decisão da Ester: o app Formulários passa a se chamar FichaVISA. Painel (barra, aba, login), autor do PDF do pacote e "Trazer do FichaVISA" no planejamento. Telas da cliente seguem TreinaVISA; endereço `formularios.treinavisa.com.br` e repositório `formularios` não mudam. 163 + 15 testes. |
 | 08/12/2026 | PV-057 | **Publicado sem validação** | `7628d55` (FichaVISA), `609fde6` (PastaVISA) | `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY` | Etiquetas "No PastaVISA" e "Em produção", Apagar na linha das listas, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
+| 08/12/2026 | PV-057 | **Publicado sem validação** | `738728d` (FichaVISA), `5dd978d` (PastaVISA) | `dpl_6143NJDTdWkZbhBhJwyhkojMovYG` e `dpl_6KX3q2XyhwHgwryVLPJK9fYbmPev` `READY` | Linha "Em produção" destacada (fundo e barra azul, selo em bloco) e versão marcada no PastaVISA na coluna Versão. 164 + 10 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
