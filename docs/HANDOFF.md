@@ -5199,6 +5199,7 @@ formulário dela, de onde parou, em vez de ser barrada.
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `e2f145b` (Formulários) | `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY` | Diagnóstico enviado fica só para leitura: campos travados, servidor recusa salvar e mexer em arquivo, sem reenvio. 161 testes. |
 | 07/12/2026 | PV-055 | **Publicado sem validação** | `7b3f331` (Formulários) | `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY` | Botão "Liberar para corrigir" na ficha do diagnóstico enviado; a cliente corrige pelo mesmo link. 162 testes. |
 | 08/12/2026 | PV-056 | **Publicado sem validação** | `4a5ab9b` (Formulários) | `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY` | Envio ao PastaVISA não congela depois de responder (`waitUntil`); lista do painel entrega o pendente. 163 testes. |
+| 08/12/2026 | Nome FichaVISA | **Publicado** | `9512f38` (FichaVISA), `60e6778` (PastaVISA) | `dpl_BZLCXovqAvz7HdfpDg5c1hc3UWBK` e `dpl_FxDAnUFnK3DFEjaTuuHEUN5ZtTsF` `READY` | Decisão da Ester: o app Formulários passa a se chamar FichaVISA. Painel (barra, aba, login), autor do PDF do pacote e "Trazer do FichaVISA" no planejamento. Telas da cliente seguem TreinaVISA; endereço `formularios.treinavisa.com.br` e repositório `formularios` não mudam. 163 + 15 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
