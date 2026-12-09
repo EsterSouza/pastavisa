@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/storage/upload-direto";
+import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/arquivos/upload-direto";
 import { ArrowLeft, FolderPlus, Sparkles, Trash2 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/Button";
 import { fileInputClass } from "@/components/ui/Field";

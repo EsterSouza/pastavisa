@@ -1,7 +1,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import type { RemoteStorage } from "./storage/driver";
+import type { RemoteStorage } from "./arquivos/driver";
 import {
   driverBucket,
   formatStorageRef,
@@ -11,15 +11,15 @@ import {
   storageDriver,
   type RemoteStorageDriver,
   type StorageDriver,
-} from "./storage/refs";
-import { s3Storage } from "./storage/s3-driver";
-import { supabaseStorage } from "./storage/supabase-driver";
+} from "./arquivos/refs";
+import { s3Storage } from "./arquivos/s3-driver";
+import { supabaseStorage } from "./arquivos/supabase-driver";
 import { resolveProjectPath } from "./storage-paths";
 
 /**
  * Arquivos do app: uma interface só (gravar, ler, conferir, assinar upload,
  * assinar download, apagar) sobre três drivers, escolhidos por env em
- * `storageDriver()` (lib/storage/refs.ts):
+ * `storageDriver()` (lib/arquivos/refs.ts):
  *   - `supabase`  Supabase Storage, referências `supabase://pasta-visa/<chave>`;
  *   - `s3`        S3 da infra (Garage), referências `s3://pastavisa/<chave>`;
  *   - `local`     disco, em `./storage/<pasta>/<arquivo>` (desenvolvimento).
@@ -153,7 +153,7 @@ export async function saveStorageBuffer(
 /**
  * Prepara o upload direto do navegador para o storage, sem passar pelo app (na
  * Vercel o corpo do pedido tem limite). Supabase: token de upload assinado.
- * S3: URL pré-assinada de PUT. O navegador usa `enviarDireto` (lib/storage/upload-direto.ts).
+ * S3: URL pré-assinada de PUT. O navegador usa `enviarDireto` (lib/arquivos/upload-direto.ts).
  */
 export async function createSignedStorageUpload(
   folder: StorageFolder,

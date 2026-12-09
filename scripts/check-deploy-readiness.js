@@ -299,8 +299,8 @@ function checkAuthentication() {
 }
 
 function checkSupabaseStorageDriver() {
-  // A interface fica em lib/file-storage.ts; a escolha do driver e cada driver, em lib/storage/.
-  const storage = ["lib/file-storage.ts", "lib/storage/refs.ts", "lib/storage/supabase-driver.ts"].map(read).join("\n");
+  // A interface fica em lib/file-storage.ts; a escolha do driver e cada driver, em lib/arquivos/.
+  const storage = ["lib/file-storage.ts", "lib/arquivos/refs.ts", "lib/arquivos/supabase-driver.ts"].map(read).join("\n");
   const uploadSignRoute = read("app/api/uploads/sign/route.ts");
   const envReadiness = read("lib/env-readiness.ts");
   const supportsSupabase =

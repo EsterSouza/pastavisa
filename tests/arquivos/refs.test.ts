@@ -7,7 +7,7 @@ import {
   parseStorageRef,
   resolveStorageRef,
   storageDriver,
-} from "@/lib/storage/refs";
+} from "@/lib/arquivos/refs";
 
 const ENVS = [
   "FILE_STORAGE_DRIVER",

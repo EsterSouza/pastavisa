@@ -11,7 +11,7 @@ const supabase = vi.hoisted(() => ({
 
 // O driver do Supabase é trocado por um dublê; o do S3 é o de verdade, porque
 // assinar URL não fala com a rede.
-vi.mock("@/lib/storage/supabase-driver", () => ({ supabaseStorage: { name: "supabase", ...supabase } }));
+vi.mock("@/lib/arquivos/supabase-driver", () => ({ supabaseStorage: { name: "supabase", ...supabase } }));
 
 import {
   createSignedStorageDownload,
@@ -21,7 +21,7 @@ import {
   readStorageBuffer,
   saveStorageBuffer,
 } from "@/lib/file-storage";
-import { s3Storage } from "@/lib/storage/s3-driver";
+import { s3Storage } from "@/lib/arquivos/s3-driver";
 
 const ENVS = [
   "FILE_STORAGE_DRIVER",

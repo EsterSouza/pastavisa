@@ -21,7 +21,7 @@ import {
 } from "@/lib/formulario/opcoes";
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/formulario/termos";
 import { pedeEntrega, versaoEscolhida } from "@/lib/formulario/pendencias";
-import { enviarDireto } from "@/lib/storage/upload-direto";
+import { enviarDireto } from "@/lib/arquivos/upload-direto";
 
 /* Formulário da Pasta Personalizada (PV-037): o protótipo v2 ligado às rotas do
    PV-036. A resposta é salva sozinha no servidor; arquivos sobem na hora; as

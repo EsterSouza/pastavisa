@@ -59,7 +59,7 @@ Nada mudou: `NEXT_PUBLIC_SUPABASE_URL`/`SUPABASE_URL`, a chave pública
 - **Upload direto do navegador continua.** A rota de assinatura devolve, no Supabase, o token do
   upload assinado (como antes) e, no S3, uma URL pré-assinada de `PUT`, válida por 2 h. O arquivo
   não passa pelo app, por causa do limite de corpo da Vercel. O navegador usa
-  `enviarDireto` (`lib/storage/upload-direto.ts`) nas quatro telas: nova pasta, correção em lote,
+  `enviarDireto` (`lib/arquivos/upload-direto.ts`) nas quatro telas: nova pasta, correção em lote,
   planejamento e formulário da cliente.
 - **CORS é do bucket (infra):** precisa aceitar `PUT` com o cabeçalho `Content-Type` vindo dos
   domínios da Vercel. Sem isso o upload direto falha no navegador.
@@ -72,8 +72,8 @@ Nada mudou: `NEXT_PUBLIC_SUPABASE_URL`/`SUPABASE_URL`, a chave pública
   `requireRole`, `requireAdmin`), `lib/auth/middleware-session.ts` (sessão no middleware),
   `lib/auth/oidc.ts` e `lib/auth/session.ts` (Keycloak), `lib/supabase/*` (Supabase).
 - Arquivos: `lib/file-storage.ts` (interface: gravar, ler, conferir, assinar upload, assinar
-  download, apagar), `lib/storage/refs.ts` (escolha do driver e referências),
-  `lib/storage/supabase-driver.ts` e `lib/storage/s3-driver.ts`.
+  download, apagar), `lib/arquivos/refs.ts` (escolha do driver e referências),
+  `lib/arquivos/supabase-driver.ts` e `lib/arquivos/s3-driver.ts`.
 
 ## Fora deste contrato
 

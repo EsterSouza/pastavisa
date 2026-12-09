@@ -1,4 +1,7 @@
 /**
+ * (A pasta se chama `arquivos`, e não `storage`, porque o `.vercelignore` tira do
+ * build da Vercel qualquer pasta chamada `storage/`.)
+ *
  * Driver de arquivos e referências gravadas no banco. Sem dependências, para
  * poder ser testado e usado em qualquer lugar.
  *

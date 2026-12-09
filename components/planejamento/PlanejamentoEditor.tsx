@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/storage/upload-direto";
+import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/arquivos/upload-direto";
 import { Copy, Download, FolderOpen, FolderPlus, Inbox, RotateCcw, Scale, Sparkles, Trash2, X } from "lucide-react";
 import { Button, buttonClass, IconButton } from "@/components/ui/Button";
 import { DateField, fieldClass, fileInputClass, SelectField, TextField } from "@/components/ui/Field";

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/storage/upload-direto";
+import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/arquivos/upload-direto";
 import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/DocumentPreviewModal";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { PastaHeader, usePastaCabecalho } from "@/components/pasta/PastaHeader";

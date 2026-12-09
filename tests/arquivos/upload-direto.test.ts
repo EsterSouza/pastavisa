@@ -4,7 +4,7 @@ const supabase = vi.hoisted(() => ({ createClient: vi.fn(), uploadToSignedUrl: v
 
 vi.mock("@supabase/supabase-js", () => ({ createClient: supabase.createClient }));
 
-import { enviarDireto } from "@/lib/storage/upload-direto";
+import { enviarDireto } from "@/lib/arquivos/upload-direto";
 
 afterEach(() => {
   vi.unstubAllGlobals();
