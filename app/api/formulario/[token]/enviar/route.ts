@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { isManagedStorageReference, storageFileExists } from "@/lib/file-storage";
+import { isManagedStorageReference, isRemoteReference, storageFileExists } from "@/lib/file-storage";
 import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
 import { lerArquivos, type ArquivosFormulario } from "@/lib/formulario/arquivos";
 import { bloqueios, calcularPendencias, paraCliente } from "@/lib/formulario/pendencias";
@@ -90,7 +90,7 @@ async function arquivosQueChegaram(id: string, arquivos: ArquivosFormulario): Pr
     CHAVES_OBRIGATORIAS.map(async (chave) => {
       const lista = arquivos[chave] ?? [];
       for (const arquivo of lista) {
-        const local = !arquivo.ref.startsWith("supabase://");
+        const local = !isRemoteReference(arquivo.ref);
         const naArea = local
           ? arquivo.ref.replace(/\\/g, "/").includes(area)
           : isManagedStorageReference(arquivo.ref, "formularios") && arquivo.ref.includes(area);

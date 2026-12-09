@@ -1,35 +1,58 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { createClient } from "@supabase/supabase-js";
+import type { RemoteStorage } from "./storage/driver";
+import {
+  driverBucket,
+  formatStorageRef,
+  isManagedRef,
+  isRemoteReference,
+  resolveStorageRef,
+  storageDriver,
+  type RemoteStorageDriver,
+  type StorageDriver,
+} from "./storage/refs";
+import { s3Storage } from "./storage/s3-driver";
+import { supabaseStorage } from "./storage/supabase-driver";
 import { resolveProjectPath } from "./storage-paths";
 
+/**
+ * Arquivos do app: uma interface só (gravar, ler, conferir, assinar upload,
+ * assinar download, apagar) sobre três drivers, escolhidos por env em
+ * `storageDriver()` (lib/storage/refs.ts):
+ *   - `supabase`  Supabase Storage, referências `supabase://pasta-visa/<chave>`;
+ *   - `s3`        S3 da infra (Garage), referências `s3://pastavisa/<chave>`;
+ *   - `local`     disco, em `./storage/<pasta>/<arquivo>` (desenvolvimento).
+ * Lê as duas formas de referência e grava na forma do driver ativo.
+ */
+
 type StorageFolder = "uploads" | "templates" | "logos" | "output" | "formularios";
-type StorageDriver = "local" | "supabase";
+
+export { isRemoteReference, storageDriver };
+export type { StorageDriver };
 
 export interface SignedStorageUpload {
   bucket: string;
   path: string;
-  token: string;
   ref: string;
+  /** Driver `supabase`: token do upload assinado. */
+  token?: string;
+  /** Driver `s3`: URL pré-assinada para o navegador fazer PUT. */
+  url?: string;
 }
 
-export function storageDriver(): StorageDriver {
-  const configured = (process.env.FILE_STORAGE_DRIVER || "").toLowerCase();
-  if (configured === "supabase") return "supabase";
+const REMOTE: Record<RemoteStorageDriver, RemoteStorage> = { supabase: supabaseStorage, s3: s3Storage };
 
-  const hasSupabaseStorage =
-    !!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) &&
-    !!process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (process.env.VERCEL && hasSupabaseStorage) return "supabase";
-
-  return "local";
+/** O driver remoto ativo, ou nulo no driver `local`. */
+function activeRemote(): RemoteStorage | null {
+  const driver = storageDriver();
+  return driver === "local" ? null : REMOTE[driver];
 }
 
-export function isSupabaseReference(ref?: string | null): boolean {
-  if (!ref) return false;
-  return /^supabase:\/\//i.test(ref);
+/** O driver e o objeto de uma referência remota (ver `resolveStorageRef`). */
+function remoteOf(ref: string): { remote: RemoteStorage; bucket: string; key: string } {
+  const { driver, bucket, key } = resolveStorageRef(ref);
+  return { remote: REMOTE[driver], bucket, key };
 }
 
 export function safeStorageFileName(fileName: string): string {
@@ -52,79 +75,33 @@ function storagePath(folder: StorageFolder, fileName: string): string {
   return `storage/${folder}/${fileName}`.replace(/\\/g, "/");
 }
 
-function supabaseBucket(): string {
-  return process.env.SUPABASE_STORAGE_BUCKET || "pasta-visa";
-}
-
-function supabasePath(folder: StorageFolder, fileName: string): string {
-  return storagePath(folder, fileName);
-}
-
-function supabaseRef(bucket: string, filePath: string): string {
-  return `supabase://${bucket}/${filePath}`;
-}
-
-function parseSupabaseRef(ref: string): { bucket: string; filePath: string } {
-  const withoutScheme = ref.replace(/^supabase:\/\//i, "");
-  const slashIndex = withoutScheme.indexOf("/");
-  if (slashIndex < 0) {
-    throw new Error("Referencia Supabase invalida");
-  }
-  return {
-    bucket: withoutScheme.slice(0, slashIndex),
-    filePath: withoutScheme.slice(slashIndex + 1),
-  };
-}
-
 export function isManagedStorageReference(
   ref: string | null | undefined,
   folder: StorageFolder
 ): boolean {
-  if (!ref || !isSupabaseReference(ref)) return false;
-
-  try {
-    const { bucket, filePath } = parseSupabaseRef(ref);
-    return bucket === supabaseBucket() && filePath.startsWith(storagePath(folder, ""));
-  } catch {
-    return false;
-  }
+  return isManagedRef(ref, folder);
 }
 
-function supabaseAdminClient() {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+/**
+ * O que a rota de assinatura devolve ao navegador junto com os alvos do upload
+ * direto. Nulo = o driver ativo não tem como receber upload direto agora
+ * (`local`, ou `supabase` sem a chave pública).
+ */
+export type DirectUploadContext =
+  | { driver: "supabase"; supabaseUrl: string; supabaseAnonKey: string }
+  | { driver: "s3" };
 
-  if (!url || !key) {
-    throw new Error("Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY para usar Supabase Storage");
-  }
+export function directUploadContext(driver: StorageDriver = storageDriver()): DirectUploadContext | null {
+  if (driver === "s3") return { driver: "s3" };
+  if (driver !== "supabase") return null;
 
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
-}
-
-function supabaseStorageErrorMessage(prefix: string, error: unknown): string {
-  if (!error || typeof error !== "object") return prefix;
-
-  const details = error as {
-    message?: string;
-    statusCode?: string | number;
-    status?: string | number;
-    code?: string;
-    name?: string;
-    error?: string;
-  };
-  const extras = [
-    details.statusCode || details.status ? `status ${details.statusCode || details.status}` : "",
-    details.code ? `code ${details.code}` : "",
-    details.error && details.error !== details.message ? details.error : "",
-  ].filter(Boolean);
-  const suffix = extras.length > 0 ? ` (${extras.join(", ")})` : "";
-
-  return `${prefix}: ${details.message || details.name || "erro desconhecido"}${suffix}`;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) return null;
+  return { driver: "supabase", supabaseUrl, supabaseAnonKey };
 }
 
 /**
@@ -159,16 +136,12 @@ export async function saveStorageBuffer(
 ): Promise<string> {
   const cleanFileName = safeStoragePathName(fileName);
 
-  if (storageDriver() === "supabase") {
-    const bucket = supabaseBucket();
-    const filePath = supabasePath(folder, cleanFileName);
-    const supabase = supabaseAdminClient();
-    const { error } = await supabase.storage.from(bucket).upload(filePath, buffer, {
-      contentType,
-      upsert: true,
-    });
-    if (error) throw new Error(supabaseStorageErrorMessage("Falha ao enviar arquivo ao Supabase Storage", error));
-    return supabaseRef(bucket, filePath);
+  const remote = activeRemote();
+  if (remote) {
+    const bucket = driverBucket(remote.name);
+    const key = storagePath(folder, cleanFileName);
+    await remote.put(bucket, key, buffer, contentType);
+    return formatStorageRef(remote.name, bucket, key);
   }
 
   const filePath = localStoragePath(folder, cleanFileName);
@@ -177,50 +150,47 @@ export async function saveStorageBuffer(
   return filePath;
 }
 
+/**
+ * Prepara o upload direto do navegador para o storage, sem passar pelo app (na
+ * Vercel o corpo do pedido tem limite). Supabase: token de upload assinado.
+ * S3: URL pré-assinada de PUT. O navegador usa `enviarDireto` (lib/storage/upload-direto.ts).
+ */
 export async function createSignedStorageUpload(
   folder: StorageFolder,
   fileName: string
 ): Promise<SignedStorageUpload> {
-  if (storageDriver() !== "supabase") {
-    throw new Error("Upload direto disponivel apenas com Supabase Storage");
+  const remote = activeRemote();
+  if (!remote) {
+    throw new Error("Upload direto disponivel apenas com storage remoto (Supabase ou S3)");
   }
 
-  const cleanFileName = safeStoragePathName(fileName);
-  const bucket = supabaseBucket();
-  const filePath = supabasePath(folder, cleanFileName);
-  const supabase = supabaseAdminClient();
-  const { data, error } = await supabase.storage.from(bucket).createSignedUploadUrl(filePath);
+  const bucket = driverBucket(remote.name);
+  const key = storagePath(folder, safeStoragePathName(fileName));
+  const target = await remote.signUpload(bucket, key);
 
-  if (error || !data?.token) {
-    throw new Error(
-      error
-        ? supabaseStorageErrorMessage("Falha ao preparar upload no Supabase Storage", error)
-        : "Falha ao preparar upload no Supabase Storage: token ausente"
-    );
+  return { bucket, path: key, ...target, ref: formatStorageRef(remote.name, bucket, key) };
+}
+
+/** URL temporária para baixar um arquivo remoto direto do storage. */
+export async function createSignedStorageDownload(ref: string, expiresInSeconds = 300): Promise<string> {
+  if (!isRemoteReference(ref)) {
+    throw new Error("Download assinado disponivel apenas para arquivo em storage remoto");
   }
-
-  return {
-    bucket,
-    path: filePath,
-    token: data.token,
-    ref: supabaseRef(bucket, filePath),
-  };
+  const { remote, bucket, key } = remoteOf(ref);
+  return remote.signDownload(bucket, key, expiresInSeconds);
 }
 
 export async function readStorageBuffer(ref?: string | null): Promise<Buffer> {
   if (!ref) throw new Error("Referencia de arquivo ausente");
 
   const localPath = resolveProjectPath(ref);
-  if (!isSupabaseReference(ref) && fs.existsSync(localPath)) {
+  if (!isRemoteReference(ref) && fs.existsSync(localPath)) {
     return fs.readFileSync(localPath);
   }
 
-  if (isSupabaseReference(ref)) {
-    const { bucket, filePath } = parseSupabaseRef(ref);
-    const supabase = supabaseAdminClient();
-    const { data, error } = await supabase.storage.from(bucket).download(filePath);
-    if (error) throw new Error(`Arquivo nao encontrado no Supabase Storage: ${error.message}`);
-    return Buffer.from(await data.arrayBuffer());
+  if (isRemoteReference(ref)) {
+    const { remote, bucket, key } = remoteOf(ref);
+    return remote.get(bucket, key);
   }
 
   return fs.readFileSync(localPath);
@@ -230,18 +200,13 @@ export async function storageFileExists(ref?: string | null): Promise<boolean> {
   if (!ref) return false;
   try {
     const localPath = resolveProjectPath(ref);
-    if (!isSupabaseReference(ref) && fs.existsSync(localPath)) {
+    if (!isRemoteReference(ref) && fs.existsSync(localPath)) {
       return true;
     }
 
-    if (isSupabaseReference(ref)) {
-      const { bucket, filePath } = parseSupabaseRef(ref);
-      const supabase = supabaseAdminClient();
-      const { data, error } = await supabase.storage.from(bucket).list(path.dirname(filePath), {
-        search: path.basename(filePath),
-        limit: 1,
-      });
-      return !error && !!data?.some((item) => item.name === path.basename(filePath));
+    if (isRemoteReference(ref)) {
+      const { remote, bucket, key } = remoteOf(ref);
+      return await remote.exists(bucket, key);
     }
 
     return false;
@@ -260,14 +225,12 @@ export async function storageFileExists(ref?: string | null): Promise<boolean> {
 async function deleteManagedStorageFile(ref: string | null | undefined, folder: StorageFolder): Promise<void> {
   if (!ref) return;
 
-  if (isSupabaseReference(ref)) {
+  if (isRemoteReference(ref)) {
     if (!isManagedStorageReference(ref, folder)) {
       throw new Error(`Referência de arquivo fora do armazenamento permitido (${folder})`);
     }
-    const { bucket, filePath } = parseSupabaseRef(ref);
-    const supabase = supabaseAdminClient();
-    const { error } = await supabase.storage.from(bucket).remove([filePath]);
-    if (error) throw new Error(supabaseStorageErrorMessage("Falha ao remover arquivo do Supabase Storage", error));
+    const { remote, bucket, key } = remoteOf(ref);
+    await remote.remove(bucket, key);
     return;
   }
 
@@ -313,7 +276,7 @@ export async function deleteFormularioFile(ref?: string | null): Promise<void> {
 export async function materializeStorageFile(ref?: string | null): Promise<string> {
   if (!ref) return "";
   const localPath = resolveProjectPath(ref);
-  if (!isSupabaseReference(ref) && fs.existsSync(localPath)) {
+  if (!isRemoteReference(ref) && fs.existsSync(localPath)) {
     return localPath;
   }
 
@@ -336,7 +299,7 @@ export async function saveGeneratedDocx(
     ? `${path.basename(fileName, ext)}_${safeStorageFileName(versionId)}${ext}`
     : fileName;
 
-  if (storageDriver() === "supabase") {
+  if (storageDriver() !== "local") {
     const pastaId = path.basename(outputDir);
     return saveStorageBuffer("output", `${pastaId}/${fileNameForStorage}`, buffer, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   }

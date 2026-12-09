@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/storage/upload-direto";
 import { ArrowLeft, FolderPlus, Sparkles, Trash2 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/Button";
 import { fileInputClass } from "@/components/ui/Field";
@@ -55,22 +55,15 @@ interface ExtrairResult {
   elaboracaoTextPreview: string | null;
 }
 
-interface DirectUploadFile {
-  path: string;
-  token: string;
-  ref: string;
-}
+type DirectUploadFile = AlvoUploadDireto;
 
 type UploadPlan =
   | { mode: "multipart" }
-  | {
+  | (PlanoUploadDireto & {
       mode: "direct";
-      supabaseUrl: string;
-      supabaseAnonKey: string;
-      bucket: string;
       pdf: DirectUploadFile;
       docx: DirectUploadFile;
-    };
+    });
 
 type Fase = "upload" | "revisao";
 
@@ -137,21 +130,15 @@ export default function NovaPasta() {
       let res: Response;
       if (plan.mode === "direct") {
         setProgresso("Enviando arquivos para armazenamento seguro…");
-        const supabase = createClient(plan.supabaseUrl, plan.supabaseAnonKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
         const uploads: Array<[DirectUploadFile, File]> = [
           [plan.pdf, pdfFile],
           [plan.docx, docxFile],
         ];
 
         for (const [target, file] of uploads) {
-          const { error: uploadError } = await supabase.storage
-            .from(plan.bucket)
-            .uploadToSignedUrl(target.path, target.token, file, {
-              contentType: file.type || undefined,
-            });
-          if (uploadError) throw new Error(`Erro no upload de ${file.name}: ${uploadError.message}`);
+          await enviarDireto(plan, target, file).catch((uploadError: Error) => {
+            throw new Error(`Erro no upload de ${file.name}: ${uploadError.message}`);
+          });
         }
 
         setProgresso("Lendo PDF e identificando dados do cliente com IA…");

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/storage/upload-direto";
 import { DocumentPreviewModal, type DocumentPreviewState } from "@/components/DocumentPreviewModal";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
 import { PastaHeader, usePastaCabecalho } from "@/components/pasta/PastaHeader";
@@ -86,13 +86,10 @@ type AnaliseEntrada = { ok: true; plano: AnalisePlano } | { ok: false; erro: str
 
 type UploadSignPlan =
   | { mode: "multipart" }
-  | {
+  | (PlanoUploadDireto & {
       mode: "direct";
-      supabaseUrl: string;
-      supabaseAnonKey: string;
-      bucket: string;
-      uploads: Array<{ nomeArquivo: string; path: string; token: string; ref: string }>;
-    };
+      uploads: Array<AlvoUploadDireto & { nomeArquivo: string }>;
+    });
 
 interface Confirmacao {
   title: string;
@@ -374,16 +371,12 @@ export default function CorrigirLotePasta() {
       const plan = await readApiResponse<UploadSignPlan>(planRes, "Erro ao preparar o upload dos arquivos");
 
       if (plan.mode === "direct") {
-        const supabase = createClient(plan.supabaseUrl, plan.supabaseAnonKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
         for (let i = 0; i < fileArray.length; i++) {
           const file = fileArray[i];
           const target = plan.uploads[i];
-          const { error } = await supabase.storage
-            .from(plan.bucket)
-            .uploadToSignedUrl(target.path, target.token, file, { contentType: file.type || undefined });
-          if (error) throw new Error(`Erro no upload de ${file.name}: ${error.message}`);
+          await enviarDireto(plan, target, file).catch((error: Error) => {
+            throw new Error(`Erro no upload de ${file.name}: ${error.message}`);
+          });
         }
         const registerRes = await fetch(`/api/pastas/${id}/uploads-corrigidos`, {
           method: "POST",
