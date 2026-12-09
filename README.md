@@ -28,3 +28,13 @@ npm.cmd run check:deploy
 ```
 
 Use `.env.example` apenas como catálogo de nomes. Nunca registre valores, chaves ou credenciais.
+
+## Login e arquivos por env
+
+O mesmo build roda com o Supabase ou com a infra própria (Keycloak e S3), escolhidos por env:
+
+- `AUTH_PROVIDER=supabase|keycloak` — sem a env, Supabase Auth.
+- `FILE_STORAGE_DRIVER=supabase|s3` — sem a env, o bucket do Supabase (na Vercel).
+
+O contrato completo das envs está em
+[`docs/login-e-arquivos-por-env.md`](docs/login-e-arquivos-por-env.md).
