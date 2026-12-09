@@ -476,6 +476,7 @@ esta seção que diz se o card fechou.
 | PV-057 | Etiquetas do PastaVISA, apagar na lista e limpar assinatura | **Publicado sem validação** | Publicado em 08/12/2026 (`7628d55` FichaVISA, `609fde6` PastaVISA, `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY`): "No PastaVISA" e "Em produção" na lista, Apagar na linha, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
 | PV-058 | FichaVISA liga a cliente do link fixo à venda do ERP | **Concluído** | Publicado em 08/12/2026 (`c571c9c`, `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY`, FichaVISA): ERP por `node:https` (o `fetch` levava 401) e nova tentativa ao abrir a lista. 164 testes. Validado pela Ester no mesmo dia. |
 | PV-059 | Diagnóstico inicial separa invasivo cirúrgico e não cirúrgico | **Publicado sem validação** | Publicado em 09/12/2026 (`0f9f62b`, `dpl_CNLq4V1EwdBFY5L8Btmdc5m6aqv4` `READY`, FichaVISA): pergunta de marcar no Negócio, etapa Procedimentos, anestesia e sedação numa pergunta, planta ou medidas da sala, obra de quem amplia. 196 testes. |
+| PV-060 | Pasta aceita foto, PDF e Word em todo campo, até 50 MB | **Publicado sem validação** | Publicado em 09/12/2026 (`c7be61e`, `7222387`, FichaVISA): cronograma da ILPI recusava Word; agora só logo, assinatura e etiqueta ficam fora. 198 testes. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -5325,6 +5326,47 @@ preguiça de responder.
 
 ---
 
+## PV-060 — Pasta personalizada aceita foto, PDF e Word em todo campo, até 50 MB
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 09/12/2026 (`c7be61e` e `7222387`, FichaVISA,
+> deploys `success`). A Ester mandou publicar. Falta uma cliente mandar Word num campo que antes
+> recusava.
+
+**Prioridade:** P0 defeito · **Esforço:** pequeno · **Depende de:** nada
+**Resultado:** a cliente manda o documento no formato que tem, sem o formulário recusar.
+
+### Entradas
+
+- Relato de uma cliente de ILPI em 09/12/2026: não conseguiu enviar o modelo que tem nem o plano
+  de trabalho e cronograma de atividades; "o sistema não aceitou". O formulário dela foi enviado
+  sem nenhum arquivo no cronograma nem em documentos da casa.
+- Causa: `ilpiCronograma` e `ilpiPlanta` (e as fotos, projeto e obra) aceitavam só foto ou PDF.
+- Decisão da Ester: todo campo aceita PDF, Word e foto, até 50 MB.
+
+### Decisões de projeto
+
+- `lib/pasta/arquivos.ts`: todas as chaves fixas passam a `TERMO_PROPRIO` (foto, PDF, Word); a lista
+  da equipe segue com planilha. Ficam fora: `logo` (vai no documento), `rubrica` (desenho da tela)
+  e a etiqueta `et<id>` dos aparelhos.
+- `TAMANHO_MAXIMO` de 25 para 50 MB, o teto do Storage (o bucket não tem limite próprio). O envio
+  maior que 4 MB já vai direto do navegador ao Storage.
+- Dicas que diziam "Foto ou PDF" passam a "Foto, PDF ou Word". O pacote do painel já levava Word
+  como arquivo separado.
+- A pergunta da cliente sobre "planejamento e organização da enfermagem" no pacote é comercial e
+  ficou com a Ester.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 09/12/2026: 198 testes do FichaVISA (novos em `tests/ilpi.test.ts`: Word aceito em espaço,
+  projeto, planta, cronograma, documentos e termos; logo, assinatura e etiqueta recusam Word;
+  50 MB passa e 50 MB + 1 byte recusa), `tsc` e lint limpos.
+
+### Validação — falta
+
+- Uma cliente mandar Word ou PDF grande num campo que antes recusava, e o arquivo aparecer no painel.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -5388,6 +5430,7 @@ preguiça de responder.
 | 09/12/2026 | PV-059 | **Publicado sem validação** | `0f9f62b` (FichaVISA) | `dpl_CNLq4V1EwdBFY5L8Btmdc5m6aqv4` `READY` | Diagnóstico inicial com etapa Procedimentos (cirúrgico e não cirúrgico) e obra de quem amplia. 196 testes. |
 | 09/12/2026 | PV-059 | **Publicado sem validação** | `4df3acc` (FichaVISA) | `dpl_73qvvbh9XDZuLJepWuZFoSmWFJUD` `READY` | Quem opera passa a ser lista de profissões; especialidade fica para a visita. 196 testes. |
 | 09/12/2026 | PV-059 | **Publicado sem validação** | `61121bb` (FichaVISA) | deploy `success` | Exemplo da pergunta da obra trocado por um genérico: o anterior repetia o caso de uma cliente. |
+| 09/12/2026 | PV-060 | **Publicado sem validação** | `c7be61e`, `7222387` (FichaVISA) | deploys `success` | Cronograma da ILPI aceita Word; depois todo campo aceita foto, PDF e Word até 50 MB. 198 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
