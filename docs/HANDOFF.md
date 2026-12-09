@@ -477,6 +477,7 @@ esta seção que diz se o card fechou.
 | PV-058 | FichaVISA liga a cliente do link fixo à venda do ERP | **Concluído** | Publicado em 08/12/2026 (`c571c9c`, `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY`, FichaVISA): ERP por `node:https` (o `fetch` levava 401) e nova tentativa ao abrir a lista. 164 testes. Validado pela Ester no mesmo dia. |
 | PV-059 | Diagnóstico inicial separa invasivo cirúrgico e não cirúrgico | **Publicado sem validação** | Publicado em 09/12/2026 (`0f9f62b`, `dpl_CNLq4V1EwdBFY5L8Btmdc5m6aqv4` `READY`, FichaVISA): pergunta de marcar no Negócio, etapa Procedimentos, anestesia e sedação numa pergunta, planta ou medidas da sala, obra de quem amplia. 196 testes. |
 | PV-060 | Pasta aceita foto, PDF e Word em todo campo, até 50 MB | **Publicado sem validação** | Publicado em 09/12/2026 (`c7be61e`, `7222387`, FichaVISA): cronograma da ILPI recusava Word; agora só logo, assinatura e etiqueta ficam fora. 198 testes. |
+| PV-061 | Diagnóstico com pontos de atenção, Receita completa e baixar arquivos | **Publicado sem validação** | Publicado em 09/12/2026 (`b6ff94e`, `5fb8a8b`, FichaVISA). 203 testes. Falta o primeiro diagnóstico real lido e baixado. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -5367,6 +5368,54 @@ preguiça de responder.
 
 ---
 
+## PV-061 — Diagnóstico mais inteligente: pontos de atenção, Receita completa e baixar arquivos
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 09/12/2026 (`b6ff94e` e `5fb8a8b`, FichaVISA,
+> deploys `success`). A Ester mandou publicar. Falta o primeiro diagnóstico real lido com os
+> pontos de atenção e baixado pelo zip.
+
+**Prioridade:** P1 · **Esforço:** médio · **Depende de:** PV-059
+**Resultado:** a consultora abre a ficha do diagnóstico e já vê o que exige atenção, baixa todos os
+arquivos de uma vez, e a cliente digita menos.
+
+### Entradas
+
+- Pedido da Ester em 09/12/2026: analisar os formulários enviados, principalmente o da Consultoria
+  360º, e deixar o diagnóstico mais inteligente. Amostra: um diagnóstico enviado em 09/12 e um
+  parado desde 07/12 na última etapa.
+- Achados: "Outro" em lista de marcar não abria texto (a cliente marcou "Outro" em cirurgias sem
+  dizer qual); a planta já enviada não dispensava as medidas da sala; procedimentos e aparelhos
+  escritos à mão fora das listas; injetáveis repetidos no texto de serviços; pasta e treinamento
+  escritos no campo livre; o diagnóstico não tinha como baixar os arquivos.
+- Decisões da Ester: fazer tudo; nenhum aviso para a cliente; tudo que vem da Receita (endereço,
+  sócios, CNAE); baixar arquivos em todos os formulários.
+
+### Decisões de projeto
+
+- Motor genérico: múltipla com "Outro" abre o texto e exige escrever; condição `nao` (respondeu e
+  não contém); `ou` aceita vários campos; `alertas` na definição (todas as condições batem,
+  `{campo}` vira a resposta), calculados em `alertasDe` e mostrados só no painel.
+- Diagnóstico: 24 pontos de atenção (intimação, alvará, RT, documentos, obra, esterilização,
+  estrutura e documentos da cirurgia, sedação e CFM 2.471/2026, anestesia geral e CFM 1.886/2008,
+  cirurgia por não médico, glúteo, aparelhos); listas novas; pergunta de aparelhos; objetivos de
+  pasta e treinamento; município, endereço, sócios e CNAEs pelo CNPJ.
+- `app/api/formularios/r/[id]/pacote`: arquivos da triagem para o PDF e o zip, uma pasta por
+  pergunta; `BaixarEnvio` passa a servir pasta e triagens.
+
+### Verificação (ISO 9001 8.3.4)
+
+- 09/12/2026: 203 testes do FichaVISA (Outro com texto, planta de outra etapa, pontos de atenção de
+  um caso de cirurgia, nada para o que não foi respondido, pacote da triagem sem caminho interno,
+  Receita completa), `tsc` e lint limpos. Na tela local: Outro abre o texto; o quadro azul aparece
+  na ficha; o PDF da triagem gera; o CNPJ público do Banco do Brasil preenche endereço, sócios e
+  CNAEs.
+
+### Validação — falta
+
+- Primeiro diagnóstico real com pontos de atenção úteis e arquivos baixados pelo zip.
+
+---
+
 | Data | Card | Estado | Commit | Produção | Observação |
 |---|---|---|---|---|---|
 | 08/08/2026 | PV-000 | Concluído | `146b73c` | Vercel `success`; sem ação funcional | Handoff único publicado; temporários removidos. |
@@ -5431,6 +5480,7 @@ preguiça de responder.
 | 09/12/2026 | PV-059 | **Publicado sem validação** | `4df3acc` (FichaVISA) | `dpl_73qvvbh9XDZuLJepWuZFoSmWFJUD` `READY` | Quem opera passa a ser lista de profissões; especialidade fica para a visita. 196 testes. |
 | 09/12/2026 | PV-059 | **Publicado sem validação** | `61121bb` (FichaVISA) | deploy `success` | Exemplo da pergunta da obra trocado por um genérico: o anterior repetia o caso de uma cliente. |
 | 09/12/2026 | PV-060 | **Publicado sem validação** | `c7be61e`, `7222387` (FichaVISA) | deploys `success` | Cronograma da ILPI aceita Word; depois todo campo aceita foto, PDF e Word até 50 MB. 198 testes. |
+| 09/12/2026 | PV-061 | **Publicado sem validação** | `b6ff94e`, `5fb8a8b` (FichaVISA) | deploys `success` | Pontos de atenção, Outro com texto, listas e aparelhos, Receita completa, baixar PDF e zip em todas as triagens. 203 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
