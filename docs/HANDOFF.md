@@ -474,7 +474,8 @@ esta seção que diz se o card fechou.
 | PV-055 | Link fixo reabre o formulário de quem fechou a página | **Publicado sem validação** | Publicado em 07/12/2026 (`db5197a`, `dpl_ENSMaZ3NaRxWjyTL4wfCvJKBc9Fw` `READY`; `e2f145b`, `dpl_CiLTze7q8Pxk55caTBEjPYxvtm2i` `READY`; `7b3f331`, `dpl_33LGz2R2vn6rRRcpdnDsunsAq1NU` `READY`, Formulários): diagnóstico reabre pelo mesmo e-mail, e o enviado abre só para leitura, com "Liberar para corrigir" no painel; pasta, pelo mesmo e-mail e CPF ou CNPJ. 161 testes. Falta uma cliente real voltando. |
 | PV-056 | Resposta do Formulários chega ao PastaVISA na hora | **Publicado sem validação** | Publicado em 08/12/2026 (`4a5ab9b`, `dpl_BFUh4ZLxNh2hfp4pRAbkKsiPN6Nf` `READY`, Formulários): a fila de envio passa pelo `waitUntil` da Vercel e o painel entrega o pendente. Antes, respostas chegavam com até 21 h de atraso. 163 testes. Falta uma cliente real. |
 | PV-057 | Etiquetas do PastaVISA, apagar na lista e limpar assinatura | **Publicado sem validação** | Publicado em 08/12/2026 (`7628d55` FichaVISA, `609fde6` PastaVISA, `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY`): "No PastaVISA" e "Em produção" na lista, Apagar na linha, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
-| PV-058 | FichaVISA liga a cliente do link fixo à venda do ERP | **Publicado sem validação** | Publicado em 08/12/2026 (`c571c9c`, `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY`, FichaVISA): ERP por `node:https` (o `fetch` levava 401) e nova tentativa ao abrir a lista. 164 testes. Falta a primeira cliente saindo de "Sem venda" sozinha. |
+| PV-058 | FichaVISA liga a cliente do link fixo à venda do ERP | **Concluído** | Publicado em 08/12/2026 (`c571c9c`, `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY`, FichaVISA): ERP por `node:https` (o `fetch` levava 401) e nova tentativa ao abrir a lista. 164 testes. Validado pela Ester no mesmo dia. |
+| PV-059 | Diagnóstico inicial separa invasivo cirúrgico e não cirúrgico | **Publicado sem validação** | Publicado em 09/12/2026 (`0f9f62b`, `dpl_CNLq4V1EwdBFY5L8Btmdc5m6aqv4` `READY`, FichaVISA): pergunta de marcar no Negócio, etapa Procedimentos, anestesia e sedação numa pergunta, planta ou medidas da sala, obra de quem amplia. 196 testes. |
 
 **Cards PV-036 a PV-043, abertos em 03/12/2026.** Vêm de `docs/formulario-proprio/HANDOFF-FORMULARIO-E-SGQ.md`
 (commit `ddedb6f`), que é leitura obrigatória para todos eles. Os números PV-028 a PV-035 já foram
@@ -5231,8 +5232,8 @@ virou pasta; apaga sem abrir a ficha; a cliente limpa a assinatura sem mandar qu
 
 ## PV-058 — FichaVISA liga a cliente do link fixo à venda do ERP
 
-> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 08/12/2026 (`c571c9c`, FichaVISA).
-> A Ester mandou publicar. Falta a primeira cliente do link fixo saindo de "Sem venda" sozinha.
+> **Estado: CONCLUÍDO.** No ar desde 08/12/2026 (`c571c9c`, FichaVISA). Validado no mesmo dia
+> pela Ester: ao abrir a lista, o cliente da Cakto saiu de "Sem venda" ("agora foi").
 
 **Prioridade:** P0 defeito · **Esforço:** pequeno · **Depende de:** nada
 **Resultado:** a cliente que começa pelo link fixo `/pasta` fica ligada à venda paga do ERP sem a
@@ -5267,10 +5268,56 @@ Ester confirmar à mão, mesmo quando começa antes de a venda chegar ao ERP.
   para o ERP e cobre a busca por e-mail, o aviso de enviado, duas vendas no mesmo e-mail e a
   cliente que começa antes da venda e é ligada ao abrir a lista.
 
+### Validação (ISO 9001 8.3.4)
+
+- 08/12/2026: a Ester abriu a lista da pasta no painel de produção e o cliente da Cakto de 08/12
+  saiu de "Sem venda": "agora foi".
+
+---
+
+## PV-059 — Diagnóstico inicial separa procedimento invasivo cirúrgico e não cirúrgico
+
+> **Estado: PUBLICADO SEM VALIDAÇÃO.** No ar desde 09/12/2026 (`0f9f62b`, `dpl_CNLq4V1EwdBFY5L8Btmdc5m6aqv4` `READY`, FichaVISA).
+> A Ester mandou publicar. Falta o primeiro diagnóstico real de clínica com cirurgia.
+
+**Prioridade:** P1 · **Esforço:** pequeno · **Depende de:** nada
+**Resultado:** o diagnóstico inicial da vistoria e da Consultoria 360º traz o que a consultora
+precisa saber de uma clínica com cirurgia antes da visita, sem perguntas que a cliente tenha
+preguiça de responder.
+
+### Entradas
+
+- Pedido da Ester em 09/12/2026, vindo da sessão "Clínica expansão e regulamentação": uma clínica
+  no Rio que vai montar sala de pequenas cirurgias com anestesia local. O diagnóstico só tinha
+  "Há procedimentos invasivos? Sim/Não" e um texto livre para quem vai abrir.
+- Base apurada naquela sessão: CFM 1.886/2008 (consultório Tipo I x Tipo II), Parecer CRM-SC
+  2/2025 e CFM 2.471/2026 (sedação em todos os níveis, inclusive ansiólise).
+- Decisões da Ester: basta perguntar anestesia e sedação, numa pergunta só; duração e quantidade
+  por semana não importam; a planta pode substituir as medidas da sala; mais opções de cirurgia
+  estética; tudo prático como os outros formulários.
+
+### Decisões de projeto
+
+- `modelos/diagnostico-inicial.json`: `invasivosTipo` (múltipla, no Negócio) troca `invasivos` e
+  `invasivosFuturos`. Etapa `invasivos` só abre com invasivo marcado.
+- Não cirúrgico: lista de 11 opções e `anestesiaSedacao`. Cirúrgico: lista de 19 opções,
+  `anestesiaSedacao`, `quemOpera`, `plantaSala` ou `salaCirurgica` (regra `ou`),
+  `estruturaCirurgica`, `registrosCirurgia`, `documentosCirurgia`.
+- Situação nova "Já funciono e vou ampliar ou reformar" abre `obraMudanca`, `obraInicio`,
+  `obraArquiteto` e `obraPlanta`.
+- Fora: detalhes por especialidade, tipo de ar-condicionado e CNAE (vem do CNPJ).
+- Quem já tinha começado fica na versão antiga até enviar (perguntas removidas).
+
+### Verificação (ISO 9001 8.3.4)
+
+- 09/12/2026: 196 testes do FichaVISA (4 novos em `tests/diagnostico-invasivos.test.ts`, mais
+  `tests/triagem.test.ts` ajustado), `tsc` e lint limpos, junto com o PR #1 (login e Storage por
+  env) que entrou antes. Conferido na tela local: clínica que vai ampliar e faz cirurgia vê a
+  etapa Procedimentos com todas as perguntas.
+
 ### Validação — falta
 
-- O "Sem venda" do cliente da Cakto de 08/12 sumir ao abrir a lista. Se não sumir, conferir no ERP
-  se o produto da Cakto está ligado a um produto com `fila_pasta_formulario`.
+- O primeiro diagnóstico real de clínica com cirurgia chegar com as respostas novas no painel.
 
 ---
 
@@ -5333,6 +5380,8 @@ Ester confirmar à mão, mesmo quando começa antes de a venda chegar ao ERP.
 | 08/12/2026 | PV-057 | **Publicado sem validação** | `7628d55` (FichaVISA), `609fde6` (PastaVISA) | `dpl_FrMfuxkxuR8o9k4T7Cw4xGRxyMyM` e `dpl_WNQp6WpE9d3G3K2YTDwW3nz7cvnc` `READY` | Etiquetas "No PastaVISA" e "Em produção", Apagar na linha das listas, "Limpar assinatura" sem envio em branco. 164 + 10 testes. |
 | 08/12/2026 | PV-057 | **Publicado sem validação** | `738728d` (FichaVISA), `5dd978d` (PastaVISA) | `dpl_6143NJDTdWkZbhBhJwyhkojMovYG` e `dpl_6KX3q2XyhwHgwryVLPJK9fYbmPev` `READY` | Linha "Em produção" destacada (fundo e barra azul, selo em bloco) e versão marcada no PastaVISA na coluna Versão. 164 + 10 testes. |
 | 08/12/2026 | PV-058 | **Publicado sem validação** | `c571c9c` (FichaVISA) | `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY` | Venda do ERP por `node:https` e pelo e-mail; abrir a lista religa quem está "Sem venda". 164 testes. |
+| 08/12/2026 | PV-058 | **Concluído** | `c571c9c` (FichaVISA) | sem novo deploy | Validação: a Ester abriu a lista e o cliente da Cakto saiu de "Sem venda" ("agora foi"). |
+| 09/12/2026 | PV-059 | **Publicado sem validação** | `0f9f62b` (FichaVISA) | `dpl_CNLq4V1EwdBFY5L8Btmdc5m6aqv4` `READY` | Diagnóstico inicial com etapa Procedimentos (cirúrgico e não cirúrgico) e obra de quem amplia. 196 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
