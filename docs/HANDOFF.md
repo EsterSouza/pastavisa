@@ -5301,11 +5301,15 @@ preguiça de responder.
 - `modelos/diagnostico-inicial.json`: `invasivosTipo` (múltipla, no Negócio) troca `invasivos` e
   `invasivosFuturos`. Etapa `invasivos` só abre com invasivo marcado.
 - Não cirúrgico: lista de 11 opções e `anestesiaSedacao`. Cirúrgico: lista de 19 opções,
-  `anestesiaSedacao`, `quemOpera`, `plantaSala` ou `salaCirurgica` (regra `ou`),
+  `anestesiaSedacao`, `profissaoCirurgia`, `plantaSala` ou `salaCirurgica` (regra `ou`),
   `estruturaCirurgica`, `registrosCirurgia`, `documentosCirurgia`.
 - Situação nova "Já funciono e vou ampliar ou reformar" abre `obraMudanca`, `obraInicio`,
   `obraArquiteto` e `obraPlanta`.
 - Fora: detalhes por especialidade, tipo de ar-condicionado e CNAE (vem do CNPJ).
+- 09/12/2026, decisão da Ester: quem opera vira lista de profissões (médico, dentista,
+  biomédico, enfermeiro, outro). A profissão diz se a pessoa pode fazer a cirurgia; a
+  especialidade fica para a visita. Id novo `profissaoCirurgia` no lugar de `quemOpera` (texto)
+  (`4df3acc`, `dpl_73qvvbh9XDZuLJepWuZFoSmWFJUD` `READY`).
 - Quem já tinha começado fica na versão antiga até enviar (perguntas removidas).
 
 ### Verificação (ISO 9001 8.3.4)
@@ -5382,6 +5386,7 @@ preguiça de responder.
 | 08/12/2026 | PV-058 | **Publicado sem validação** | `c571c9c` (FichaVISA) | `dpl_Ho7LhEGANByjvaqMnh6hyyFWcEHd` `READY` | Venda do ERP por `node:https` e pelo e-mail; abrir a lista religa quem está "Sem venda". 164 testes. |
 | 08/12/2026 | PV-058 | **Concluído** | `c571c9c` (FichaVISA) | sem novo deploy | Validação: a Ester abriu a lista e o cliente da Cakto saiu de "Sem venda" ("agora foi"). |
 | 09/12/2026 | PV-059 | **Publicado sem validação** | `0f9f62b` (FichaVISA) | `dpl_CNLq4V1EwdBFY5L8Btmdc5m6aqv4` `READY` | Diagnóstico inicial com etapa Procedimentos (cirúrgico e não cirúrgico) e obra de quem amplia. 196 testes. |
+| 09/12/2026 | PV-059 | **Publicado sem validação** | `4df3acc` (FichaVISA) | `dpl_73qvvbh9XDZuLJepWuZFoSmWFJUD` `READY` | Quem opera passa a ser lista de profissões; especialidade fica para a visita. 196 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
