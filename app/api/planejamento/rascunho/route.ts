@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     if (req.headers.get("content-type")?.includes("application/json")) {
       bruto = await req.json();
       const lista = Array.isArray(bruto.arquivos) ? (bruto.arquivos as Array<{ ref?: unknown; nome?: unknown }>) : [];
-      if (storageDriver() !== "supabase") {
+      if (storageDriver() === "local") {
         return NextResponse.json({ error: "Envio direto indisponível neste servidor." }, { status: 400 });
       }
       for (const item of lista) {

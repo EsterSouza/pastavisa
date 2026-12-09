@@ -1,4 +1,6 @@
 import { storageDriver } from "./file-storage";
+import { isOidcConfigured } from "./auth/oidc";
+import { authProvider } from "./auth/provider";
 
 export interface ReadinessCheck {
   name: string;
@@ -17,6 +19,10 @@ function hasSupabaseStorageEnv(): boolean {
   );
 }
 
+function hasS3StorageEnv(): boolean {
+  return hasEnv("S3_ENDPOINT") && hasEnv("S3_ACCESS_KEY_ID") && hasEnv("S3_SECRET_ACCESS_KEY");
+}
+
 function hasSupabaseAuthEnv(): boolean {
   return (
     (hasEnv("NEXT_PUBLIC_SUPABASE_URL") || hasEnv("SUPABASE_URL")) &&
@@ -32,6 +38,7 @@ function isProductionRuntime(): boolean {
 
 export function getReadinessChecks(): ReadinessCheck[] {
   const driver = storageDriver();
+  const keycloak = authProvider() === "keycloak";
   const checks: ReadinessCheck[] = [
     {
       name: "anthropic",
@@ -49,17 +56,22 @@ export function getReadinessChecks(): ReadinessCheck[] {
       name: "storage",
       ok:
         (driver === "supabase" && hasSupabaseStorageEnv()) ||
+        (driver === "s3" && hasS3StorageEnv()) ||
         (driver === "local" && !isProductionRuntime()),
       message: driver === "supabase"
         ? "Supabase Storage configurado"
+        : driver === "s3"
+        ? "Storage S3 configurado (S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY)"
         : isProductionRuntime()
         ? "Storage local nao atende uploads grandes em producao; configure Supabase Storage"
         : "Usando storage local; configure FILE_STORAGE_DRIVER=supabase para producao",
     },
     {
       name: "authentication",
-      ok: hasSupabaseAuthEnv(),
-      message: "Supabase Auth configurado com chave publicavel ou anon legada",
+      ok: keycloak ? isOidcConfigured() : hasSupabaseAuthEnv(),
+      message: keycloak
+        ? "Login pelo Keycloak configurado (OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, APP_URL, SESSION_SECRET)"
+        : "Supabase Auth configurado com chave publicavel ou anon legada",
     },
     {
       name: "planner-signing",

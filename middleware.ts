@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getUserRole,
-  isAdminOnlyPath,
-  isPublicPath,
-  isSupabaseAuthConfigured,
-} from "./lib/auth/authorization";
-import { updateSession } from "./lib/supabase/middleware";
+import { isAdminOnlyPath, isAuthConfigured, isPublicPath } from "./lib/auth/authorization";
+import { resolveRequestSession } from "./lib/auth/middleware-session";
 
 function unauthorized(req: NextRequest, sessionResponse?: NextResponse) {
   let response: NextResponse;
@@ -41,17 +36,18 @@ export async function middleware(req: NextRequest) {
     return response;
   }
 
-  if (!isSupabaseAuthConfigured()) {
+  if (!isAuthConfigured()) {
     if (req.nextUrl.pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Application authentication is not configured" }, { status: 503 });
     }
     return new NextResponse("Aplicacao temporariamente indisponivel.", { status: 503 });
   }
 
-  const { response, user } = await updateSession(req);
+  // Supabase Auth ou Keycloak, conforme AUTH_PROVIDER; daqui para baixo é igual.
+  const { response, user } = await resolveRequestSession(req);
   if (!user) return unauthorized(req, response);
 
-  const role = getUserRole(user);
+  const role = user.role;
   if (!role || (isAdminOnlyPath(path) && role !== "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

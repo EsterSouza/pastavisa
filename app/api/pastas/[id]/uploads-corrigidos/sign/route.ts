@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSignedStorageUpload, safeStorageFileName, storageDriver } from "@/lib/file-storage";
+import { createSignedStorageUpload, directUploadContext, safeStorageFileName, storageDriver } from "@/lib/file-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    if (storageDriver() !== "supabase") {
+    const driver = storageDriver();
+    if (driver === "local") {
       if (process.env.VERCEL || process.env.NODE_ENV === "production") {
         return NextResponse.json(
           {
             error:
-              "Uploads grandes exigem Supabase Storage em producao. Configure FILE_STORAGE_DRIVER=supabase, SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
+              "Uploads grandes exigem Supabase Storage em producao. Configure FILE_STORAGE_DRIVER=supabase, SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (ou FILE_STORAGE_DRIVER=s3 e as envs S3_*).",
           },
           { status: 503 }
         );
@@ -19,12 +20,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return NextResponse.json({ mode: "multipart" });
     }
 
-    const publicUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const publicKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      process.env.SUPABASE_ANON_KEY;
-    if (!publicUrl || !publicKey) {
+    // Supabase: URL e chave pública para o navegador usar o token. S3: só a URL pré-assinada.
+    const contexto = directUploadContext(driver);
+    if (!contexto) {
       return NextResponse.json(
         { error: "Configure SUPABASE_ANON_KEY para habilitar uploads grandes em producao." },
         { status: 503 }
@@ -52,8 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     return NextResponse.json({
       mode: "direct",
-      supabaseUrl: publicUrl,
-      supabaseAnonKey: publicKey,
+      ...contexto,
       bucket: uploads[0]?.bucket,
       uploads,
     });

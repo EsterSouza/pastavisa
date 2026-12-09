@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     if (req.headers.get("content-type")?.includes("application/json")) {
       const body = (await req.json()) as StoredUploadRequest;
       if (
-        storageDriver() !== "supabase" ||
+        storageDriver() === "local" ||
         !isManagedStorageReference(body.pdfPath, "uploads") ||
         !isManagedStorageReference(body.docxPath, "uploads")
       ) {

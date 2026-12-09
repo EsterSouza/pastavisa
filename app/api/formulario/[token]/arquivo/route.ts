@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createSignedStorageUpload, deleteFormularioFile, saveStorageBuffer, storageDriver } from "@/lib/file-storage";
+import {
+  createSignedStorageUpload,
+  deleteFormularioFile,
+  directUploadContext,
+  saveStorageBuffer,
+  storageDriver,
+} from "@/lib/file-storage";
 import { formularioPorToken, limitar, logFormulario, naoEncontrado, SEM_CACHE } from "@/lib/formulario/acesso";
 import {
   caminhoArquivo,
@@ -22,8 +28,9 @@ type Formulario = NonNullable<Awaited<ReturnType<typeof formularioPorToken>>>;
 /**
  * Sobe um arquivo da cliente. Dois caminhos, como o `/api/uploads/sign`:
  * - multipart (`chave` + `arquivo`, até 4 MB): o servidor grava no Storage;
- * - JSON (`chave`, `nome`, `tipo`, `tamanho`): com Supabase, devolve um upload
- *   assinado para o navegador mandar direto, sem passar pelo limite da Vercel.
+ * - JSON (`chave`, `nome`, `tipo`, `tamanho`): com storage remoto (Supabase ou S3),
+ *   devolve um upload assinado para o navegador mandar direto, sem passar pelo
+ *   limite da Vercel.
  * Nos dois, o caminho nasce aqui, debaixo de `storage/formularios/<id>/`.
  */
 export async function POST(req: NextRequest, { params }: Params) {
@@ -127,7 +134,8 @@ async function receberNaRota(req: NextRequest, formulario: Formulario) {
 }
 
 async function prepararUploadDireto(req: NextRequest, formulario: Formulario) {
-  if (storageDriver() !== "supabase") return NextResponse.json({ mode: "multipart" }, { headers: SEM_CACHE });
+  const driver = storageDriver();
+  if (driver === "local") return NextResponse.json({ mode: "multipart" }, { headers: SEM_CACHE });
 
   const corpo = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const { chave, nome, tipo, tamanho } = corpo ?? {};
@@ -135,12 +143,8 @@ async function prepararUploadDireto(req: NextRequest, formulario: Formulario) {
   const recusa = conferirArquivo(lerArquivos(formulario.arquivos), chave, tipo, tamanho);
   if (recusa) return NextResponse.json({ error: recusa }, { status: 400 });
 
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnonKey) {
+  const contexto = directUploadContext(driver);
+  if (!contexto) {
     return NextResponse.json({ error: "Envio de arquivo indisponível agora." }, { status: 503 });
   }
 
@@ -158,7 +162,7 @@ async function prepararUploadDireto(req: NextRequest, formulario: Formulario) {
   if (anotado === "enviado") return jaEnviado();
   if (anotado !== "ok") return NextResponse.json({ error: "Limite de arquivos atingido." }, { status: 400 });
   return NextResponse.json(
-    { mode: "direct", supabaseUrl, supabaseAnonKey, bucket: assinado.bucket, path: assinado.path, token: assinado.token },
+    { mode: "direct", ...contexto, bucket: assinado.bucket, path: assinado.path, token: assinado.token, url: assinado.url },
     { headers: SEM_CACHE }
   );
 }

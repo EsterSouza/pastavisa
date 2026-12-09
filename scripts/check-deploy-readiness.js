@@ -30,7 +30,15 @@ function checkPackage() {
     else fail(`script ${script} ausente`);
   }
 
-  for (const dependency of ["@supabase/ssr", "@supabase/supabase-js", "@prisma/adapter-pg", "pg"]) {
+  for (const dependency of [
+    "@supabase/ssr",
+    "@supabase/supabase-js",
+    "@aws-sdk/client-s3",
+    "@aws-sdk/s3-request-presigner",
+    "jose",
+    "@prisma/adapter-pg",
+    "pg",
+  ]) {
     if (pkg.dependencies?.[dependency]) ok(`dependencia ${dependency} existe`);
     else fail(`dependencia ${dependency} ausente`);
   }
@@ -82,6 +90,16 @@ function checkEnvExample() {
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     "SUPABASE_SERVICE_ROLE_KEY",
     "SUPABASE_STORAGE_BUCKET",
+    "AUTH_PROVIDER",
+    "S3_ENDPOINT",
+    "S3_BUCKET",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+    "OIDC_ISSUER",
+    "OIDC_CLIENT_ID",
+    "OIDC_CLIENT_SECRET",
+    "APP_URL",
+    "SESSION_SECRET",
   ]) {
     if (env.includes(key)) ok(`.env.example contem ${key}`);
     else fail(`.env.example nao contem ${key}`);
@@ -241,6 +259,10 @@ function checkAuthentication() {
     "lib/supabase/server.ts",
     "lib/supabase/middleware.ts",
     "lib/auth/authorization.ts",
+    "lib/auth/provider.ts",
+    "lib/auth/middleware-session.ts",
+    "lib/auth/session.ts",
+    "lib/auth/oidc.ts",
   ]) {
     if (fs.existsSync(path.join(root, file))) ok(`${file} existe`);
     else fail(`${file} ausente`);
@@ -250,10 +272,17 @@ function checkAuthentication() {
   else fail("remova lib/session-auth.ts");
 
   const middleware = read("middleware.ts");
-  if (middleware.includes("updateSession") && middleware.includes("isAdminOnlyPath")) {
-    ok("middleware usa Supabase Auth e RBAC");
+  // A sessão vem do provedor ativo (AUTH_PROVIDER): Supabase Auth (updateSession) ou Keycloak.
+  const sessao = read("lib/auth/middleware-session.ts");
+  if (
+    middleware.includes("resolveRequestSession") &&
+    middleware.includes("isAdminOnlyPath") &&
+    sessao.includes("updateSession") &&
+    sessao.includes("readSession")
+  ) {
+    ok("middleware valida a sessao do provedor ativo e RBAC");
   } else {
-    fail("middleware deve validar Supabase Auth e RBAC");
+    fail("middleware deve validar a sessao (Supabase Auth ou Keycloak) e RBAC");
   }
 
   for (const file of routeFiles(path.join(root, "app", "api"))) {
@@ -270,12 +299,13 @@ function checkAuthentication() {
 }
 
 function checkSupabaseStorageDriver() {
-  const storage = read("lib/file-storage.ts");
+  // A interface fica em lib/file-storage.ts; a escolha do driver e cada driver, em lib/arquivos/.
+  const storage = ["lib/file-storage.ts", "lib/arquivos/refs.ts", "lib/arquivos/supabase-driver.ts"].map(read).join("\n");
   const uploadSignRoute = read("app/api/uploads/sign/route.ts");
   const envReadiness = read("lib/env-readiness.ts");
   const supportsSupabase =
     storage.includes('configured === "supabase"') &&
-    storage.includes('storageDriver() === "supabase"') &&
+    storage.includes("supabaseStorage") &&
     storage.includes("createSignedStorageUpload") &&
     storage.includes("supabase.storage.from");
   if (supportsSupabase) ok("storage suporta Supabase");

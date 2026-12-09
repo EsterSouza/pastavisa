@@ -21,6 +21,7 @@ import {
 } from "@/lib/formulario/opcoes";
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/formulario/termos";
 import { pedeEntrega, versaoEscolhida } from "@/lib/formulario/pendencias";
+import { enviarDireto } from "@/lib/arquivos/upload-direto";
 
 /* Formulário da Pasta Personalizada (PV-037): o protótipo v2 ligado às rotas do
    PV-036. A resposta é salva sozinha no servidor; arquivos sobem na hora; as
@@ -398,10 +399,9 @@ export function FormularioCliente({ token }: { token: string }) {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || "Não conseguimos receber o arquivo.");
     if (d.mode !== "direct") throw new Error("Arquivo grande demais. Envie um de até 4 MB.");
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(d.supabaseUrl, d.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await supabase.storage.from(d.bucket).uploadToSignedUrl(d.path, d.token, arquivo, { contentType: tipo || undefined });
-    if (error) throw new Error("O arquivo não terminou de subir. Tente de novo.");
+    await enviarDireto(d, d, arquivo, tipo).catch(() => {
+      throw new Error("O arquivo não terminou de subir. Tente de novo.");
+    });
   }
 
   async function subir(chave: string, lista: FileList | null) {

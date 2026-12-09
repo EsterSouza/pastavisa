@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { enviarDireto, type AlvoUploadDireto, type PlanoUploadDireto } from "@/lib/arquivos/upload-direto";
 import { Copy, Download, FolderOpen, FolderPlus, Inbox, RotateCcw, Scale, Sparkles, Trash2, X } from "lucide-react";
 import { Button, buttonClass, IconButton } from "@/components/ui/Button";
 import { DateField, fieldClass, fileInputClass, SelectField, TextField } from "@/components/ui/Field";
@@ -54,7 +54,7 @@ interface Salvo {
   rascunho: Rascunho;
   plano: Planejamento;
   resolvidas: number[];
-  /** Referências no storage dos arquivos lidos (só no envio direto ao Supabase). */
+  /** Referências no storage dos arquivos lidos (só no envio direto ao storage). */
   enviados?: ArquivoEnviado[];
   /** Resposta do app Formulários trazida para este planejamento; a pasta nasce ligada a ela. */
   respostaFormularioId?: string | null;
@@ -382,13 +382,7 @@ export function PlanejamentoEditor() {
         arquivos.length > 0
           ? await lerResposta<
               | { mode: "multipart" }
-              | {
-                  mode: "direct";
-                  supabaseUrl: string;
-                  supabaseAnonKey: string;
-                  bucket: string;
-                  arquivos: Array<{ path: string; token: string; ref: string }>;
-                }
+              | (PlanoUploadDireto & { mode: "direct"; arquivos: AlvoUploadDireto[] })
             >(
               await fetch("/api/uploads/sign", {
                 method: "POST",
@@ -400,16 +394,12 @@ export function PlanejamentoEditor() {
           : null;
 
       if (planoUpload?.mode === "direct") {
-        const supabase = createClient(planoUpload.supabaseUrl, planoUpload.supabaseAnonKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
         for (let i = 0; i < arquivos.length; i++) {
           setEtapa(`Enviando ${i + 1} de ${arquivos.length}: ${arquivos[i].name}`);
           const alvo = planoUpload.arquivos[i];
-          const { error } = await supabase.storage
-            .from(planoUpload.bucket)
-            .uploadToSignedUrl(alvo.path, alvo.token, arquivos[i], { contentType: arquivos[i].type || undefined });
-          if (error) throw new Error(`Erro no envio de ${arquivos[i].name}: ${error.message}`);
+          await enviarDireto(planoUpload, alvo, arquivos[i]).catch((error: Error) => {
+            throw new Error(`Erro no envio de ${arquivos[i].name}: ${error.message}`);
+          });
         }
         setEnviados(planoUpload.arquivos.map((a, i) => ({ nome: arquivos[i].name, ref: a.ref })));
         iniciarRelogio("Lendo os arquivos e montando o planejamento (leva de 1 a 4 minutos)…");

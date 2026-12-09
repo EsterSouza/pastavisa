@@ -31,8 +31,8 @@ export type RespostaRecebida = {
 
 export const TAMANHO_MAXIMO_RESPOSTA = 1_000_000;
 
-/** Só arquivos do formulário no Storage do mesmo Supabase; nada fora de uma pasta `formularios/`. */
-const REF_DE_FORMULARIO = /^supabase:\/\/[a-z0-9-]{3,63}\/(?:[A-Za-z0-9_-]+\/)*formularios\/[A-Za-z0-9._\/-]+$/;
+/** Só arquivos do formulário no mesmo Storage (Supabase ou S3); nada fora de uma pasta `formularios/`. */
+const REF_DE_FORMULARIO = /^(?:supabase|s3):\/\/[a-z0-9-]{3,63}\/(?:[A-Za-z0-9_-]+\/)*formularios\/[A-Za-z0-9._\/-]+$/;
 
 const objeto = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const texto = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);

@@ -312,6 +312,32 @@ Não rastreados e sem valor de continuidade: `.pv008-dev.log`, `.pv008-dev.err.l
 `tsconfig.tsbuildinfo`, `.next/` e o diretório vazio `entregas/templates-subcisao` (criado em
 16/08/2026, sem conteúdo e sem card correspondente). Ver PV-017.
 
+### 2.9 Login e arquivos por env (dois mundos) — 08/12/2026
+
+> **Estado: em PR, não publicado.** Branch `claude/auth-e-storage-por-env`. Entrou por PR, e não
+> direto na `main`, a pedido do Michel (a saída do Supabase é conduzida pela infra). Substitui o
+> PR #1 (`migra-para-infra`), que trocava o Supabase de vez e tirava o app da Vercel.
+
+O app continua na Vercel e passa a escolher o login e os arquivos por env:
+`AUTH_PROVIDER=supabase|keycloak` e `FILE_STORAGE_DRIVER=supabase|s3`. **Sem as envs novas, nada
+muda:** produção segue no Supabase. O contrato das envs está em
+[`login-e-arquivos-por-env.md`](login-e-arquivos-por-env.md).
+
+O que ainda não foi feito nem verificado:
+
+- nenhum teste contra o Keycloak e o Garage de verdade: só testes unitários, lint, typecheck e
+  build. A primeira prova é a homologação na Vercel, com as envs novas;
+- o CORS do bucket `pastavisa` para o upload direto (`PUT` com `Content-Type`) é da infra;
+- os scripts `sync:templates`, `migrate:*` e `audit-storage-orphans` continuam só para o Supabase;
+- `tests/e2e` não cobre o login pelo Keycloak;
+- a seção 2.3 e o `DEPLOYMENT.md` ainda descrevem só o Supabase.
+
+Achados de passagem, que já estavam assim na `main` e ficaram como estavam:
+
+- `npm run check:deploy` reprova `app/api/formulario/[token]/arquivo/route.ts` ("deve proteger
+  DELETE no handler"): a rota é pública por token e o auditor espera `requireAdmin`;
+- `tests/ui/commercial-planner.test.ts` falha em 4 testes (não acha o rótulo "nome do cliente").
+
 ---
 
 ## 3. Contexto técnico e decisões consolidadas

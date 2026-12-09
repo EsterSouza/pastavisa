@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { authProvider } from "@/lib/auth/provider";
 import { storageDriver } from "@/lib/file-storage";
 import { getReadinessSummary } from "@/lib/env-readiness";
 
@@ -23,6 +24,7 @@ export async function GET() {
       ok: readiness.ok && databaseOk,
       databaseOk,
       storageDriver: storageDriver(),
+      authProvider: authProvider(),
       pastaCount,
       readiness: readiness.checks,
     },

@@ -50,7 +50,7 @@ describe("auth routes", () => {
 
   it("encerra sessao sem expor estado", async () => {
     mocks.signOut.mockResolvedValue({ error: null });
-    const response = await logout();
+    const response = await logout(new NextRequest("https://pastavisa.test/api/auth/logout", { method: "POST" }));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(mocks.signOut).toHaveBeenCalledOnce();
