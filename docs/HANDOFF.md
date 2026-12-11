@@ -5414,6 +5414,19 @@ arquivos de uma vez, e a cliente digita menos.
 
 - Primeiro diagnóstico real com pontos de atenção úteis e arquivos baixados pelo zip.
 
+### Achado e correção — 11/12/2026 (`6a376c0`, FichaVISA)
+
+- A Ester viu diagnósticos sem endereço. Causa: os começados antes de `5fb8a8b` não tinham o campo
+  e a Receita só era consultada ao digitar o CNPJ. A pasta personalizada não tinha o problema
+  (os 4 envios têm endereço).
+- Correção: o formulário completa pela Receita os campos vazios ao abrir a etapa, quando o CNPJ já
+  está digitado; a ficha mostra os dados da Receita mesmo fora da versão da cliente.
+- Dados: os 2 diagnósticos sem endereço (1 enviado em 09/12, 1 em preenchimento na versão 33)
+  completados no banco pela Receita, só nos campos vazios. Limite: o da versão 33 perde o endereço
+  se a cliente salvar de novo (a versão dela não tem o campo); completar de novo após o envio.
+- Verificação: 204 testes (ficha de envio anterior mostra endereço e sócios), tela local
+  (campos apagados voltam ao reabrir a etapa), deploy `success`.
+
 ---
 
 | Data | Card | Estado | Commit | Produção | Observação |
@@ -5481,6 +5494,7 @@ arquivos de uma vez, e a cliente digita menos.
 | 09/12/2026 | PV-059 | **Publicado sem validação** | `61121bb` (FichaVISA) | deploy `success` | Exemplo da pergunta da obra trocado por um genérico: o anterior repetia o caso de uma cliente. |
 | 09/12/2026 | PV-060 | **Publicado sem validação** | `c7be61e`, `7222387` (FichaVISA) | deploys `success` | Cronograma da ILPI aceita Word; depois todo campo aceita foto, PDF e Word até 50 MB. 198 testes. |
 | 09/12/2026 | PV-061 | **Publicado sem validação** | `b6ff94e`, `5fb8a8b` (FichaVISA) | deploys `success` | Pontos de atenção, Outro com texto, listas e aparelhos, Receita completa, baixar PDF e zip em todas as triagens. 203 testes. |
+| 11/12/2026 | PV-061 | **Publicado sem validação** | `6a376c0` (FichaVISA) | deploy `success` | Endereço, sócios e CNAEs em diagnósticos começados antes dos campos; 2 respostas completadas pela Receita. 204 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
