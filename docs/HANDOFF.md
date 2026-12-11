@@ -5426,6 +5426,12 @@ arquivos de uma vez, e a cliente digita menos.
   se a cliente salvar de novo (a versão dela não tem o campo); completar de novo após o envio.
 - Verificação: 204 testes (ficha de envio anterior mostra endereço e sócios), tela local
   (campos apagados voltam ao reabrir a etapa), deploy `success`.
+- Seguimento (`fc02dde`, a pedido da Ester): a resposta em preenchimento passou para a versão 98
+  (todas as respostas cabem; a antiga "invasivos: Sim" saiu e a cliente responde a pergunta nova
+  de tipos na etapa Negócio). Regra nova: troca de versão quando nenhuma RESPOSTA se perde, não
+  quando nenhuma pergunta sai. Achado: o modelo era comparado com a ordem de chaves do jsonb e cada
+  servidor novo publicava versão idêntica (93 a 98 iguais); agora compara sem ordem. 207 testes,
+  deploy `success`.
 
 ---
 
@@ -5495,6 +5501,7 @@ arquivos de uma vez, e a cliente digita menos.
 | 09/12/2026 | PV-060 | **Publicado sem validação** | `c7be61e`, `7222387` (FichaVISA) | deploys `success` | Cronograma da ILPI aceita Word; depois todo campo aceita foto, PDF e Word até 50 MB. 198 testes. |
 | 09/12/2026 | PV-061 | **Publicado sem validação** | `b6ff94e`, `5fb8a8b` (FichaVISA) | deploys `success` | Pontos de atenção, Outro com texto, listas e aparelhos, Receita completa, baixar PDF e zip em todas as triagens. 203 testes. |
 | 11/12/2026 | PV-061 | **Publicado sem validação** | `6a376c0` (FichaVISA) | deploy `success` | Endereço, sócios e CNAEs em diagnósticos começados antes dos campos; 2 respostas completadas pela Receita. 204 testes. |
+| 11/12/2026 | PV-061 | **Publicado sem validação** | `fc02dde` (FichaVISA) | deploy `success` | Troca de versão por resposta; fim das versões repetidas; resposta em preenchimento levada à versão 98. 207 testes. |
 
 **As linhas de 17/08 estão agrupadas por assunto, não em ordem cronológica estrita** — o dia teve várias
 idas e vindas no mesmo tema. A última linha da tabela é sempre o estado mais recente.
